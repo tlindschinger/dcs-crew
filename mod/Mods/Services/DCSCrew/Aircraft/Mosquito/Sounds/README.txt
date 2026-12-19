@@ -1,0 +1,20 @@
+DCSCrew v1.00: the Navigator voice set, atc_* and ref_* clips are shared with the UH-1H and live in
+Scripts\DCSCrew\Common\Sounds\ (included in the DCSCrew zip, no separate download). This folder keeps the
+Mosquito's own volume copies (vol80/60/40/20), which are looked up before Common\Sounds\volNN.
+Sounds are looked up here first, then in Common\Sounds\. The notes below are from MosquitoCrew.
+------------------------------------------------------------------------------------------------
+Copy the Navigator .ogg files into this folder (MosquitoCrew_voice_algenib.zip has the full set, including the
+.cue files and the vol80/vol60/vol40/vol20 copies used by the volume setting - unzip it into Saved Games\DCS\).
+Optional: greeting.ogg plays when you enter a Mosquito.
+v0.32: the six reference-altitude callouts (ref_*.ogg and their volNN copies) come with the mod zip.
+
+atc_*.ogg (v0.34): radar-vector controller (female, Gemini TTS voice "gacrux"), with
+vol80/60/40/20 copies. Played as pieces: atc_vectors, runway digits, atc_qfe, digits,
+atc_millibars, atc_turn_left/right or atc_fly_heading, heading digits, atc_intercept,
+atc_descend, atc_climb, atc_final + runway digits + atc_complete, atc_off.
+
+radio_warming_up.ogg: Navigator (Gemini TTS "algenib", ww2 intercom chain, 150 ms lead-in, 0.5 s tail), "Radio is warming
+up, stand-by.", with vol80/60/40/20 copies.
+
+r1155_tuned_to.ogg (DCSCrew v1.29): Navigator (Gemini TTS "algenib", ww2 intercom chain, 150 ms lead-in, 0.06 s tail),
+"R eleven fifty-five tuned to", with vol80/60/40/20 copies; followed by the Common d_* digits, decimal and kilohertz.

@@ -1,0 +1,1203 @@
+-- CrewWindow.dlg  (v1.35: BtnLess LESS / MORE at x400 y424 72x24 in MenuBox, bottom right of the wheel (the hook hides the rows below the wheel and the Box bar and makes the window 474 high when compact); v1.28: no Menu key box (LblNavMenu / EditNavMenu removed; the Window key opens the menu), Prev / Next at y28, Back / Select at y54, x185 / x317; v1.24: waypoint rows WptEdit / WptTag / WptCheck / WptUse at y506 and WptInfo at y532 in MenuBox (Common\\Waypoint\\Waypoint.lua; the hook makes MenuBox 558 high, window 610 in the wheel view); v1.23: the wheel is the only menu layout - Menu10, BtnPrev / BtnNext and the Options button BtnMenuStyle removed; Menu1-9, the BtnBack hub and the radio / altitude rows are at their wheel places (the hook sets them too; ASSUMED: DCS accepts children below the 204 px MenuBox until the hook makes it 506 high, as it already did for the wheel); Options row Apply / Defaults / Flag test / Own a/c 115 px each at x3/122/241/360; v1.18: "Options" panel (SetBox; button BtnSettings reads Options / Navigate), Sound test hotkey row LblHk2/EditHk2 and the Sound test / Stop buttons removed, Strip map row up to y54, bottom row Map / Navigate / Close 154 px each at x3/163/323; the hook hides NavText and moves MenuBox to y0 outside Options (window 256 / 558 wheel); this file = the Options layout, 480 x 306; v1.12: Settings button BtnMapAuto "Auto strip map: On/Off" at x310 y180 w160 (ends at 470); v1.11: Settings right column ends at x 470 (10 px margin), BtnNavKeys 153 px so "Keyboard menu: Off" fits; v1.10: Settings menu keys EditNavMenu/Prev/Next/Back/Select + BtnNavKeys, hotkey rows narrower; v1.02: Settings button BtnReload "Reload DCSCrew"; v1.00 from MosquitoCrew v0.7 NavigatorWindow.dlg - size must match WIN_W/WIN_H in the hook: 480 x 306)
+-- Layout for the crew window (one for all aircraft). The hook sets the title,
+-- the menu title and the two aircraft-specific tooltips from the profile. Format copied from DCS-Scratchpad.
+-- MenuBox and SetBox share the same space; the hook shows one at a time.
+dialog = {
+    ["type"] = "Window",
+    ["params"] = {
+        ["bounds"] = { [1] = { ["h"] = 306, ["w"] = 480, ["x"] = 0, ["y"] = 0 } },
+        ["draggable"] = true,
+        ["enabled"] = true,
+        ["hasCursor"] = true,
+        ["lockFlow"] = false,
+        ["modal"] = false,
+        ["offscreen"] = false,
+        ["resizable"] = false,
+        ["zOrder"] = 112,
+        ["text"] = "Navigator"
+    },
+    ["skin"] = {
+        ["params"] = { ["name"] = "windowSkin" },
+        ["skins"] = {
+            ["header"] = {
+                ["skinData"] = {
+                    ["params"] = {
+                        ["hasCloseButton"] = false,
+                        ["insets"] = { ["bottom"] = 2, ["left"] = 2, ["right"] = 2, ["top"] = 2 }
+                    },
+                    ["states"] = {
+                        ["released"] = {
+                            [1] = { ["bkg"] = { ["center_center"] = "0x00000066" }, ["text"] = { ["color"] = "0xffffffaa" } },
+                            [2] = { ["bkg"] = { ["center_center"] = "0x00000066" }, ["text"] = { ["color"] = "0xffffffaa" } }
+                        }
+                    }
+                }
+            }
+        },
+        ["states"] = {
+            ["released"] = { [1] = { ["bkg"] = { ["center_center"] = "0x00000000" } } }
+        }
+    },
+    ["children"] = {
+        ["NavText"] = {
+            ["params"] = {
+                ["acceptDecimalPoint"] = false,
+                ["bounds"] = { ["h"] = 48, ["w"] = 480, ["x"] = 0, ["y"] = 0 },
+                ["enabled"] = true,
+                ["multiline"] = true,
+                ["numeric"] = false,
+                ["password"] = false,
+                ["readOnly"] = true,
+                ["tabOrder"] = 80,
+                ["text"] = "",
+                ["textWrapping"] = true,
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "editBoxNew" },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                        }
+                    }
+                }
+            },
+            ["type"] = "EditBox"
+        },
+        ["MenuBox"] = {
+            ["children"] = {
+                ["WheelPic"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 420, ["w"] = 420, ["x"] = 30, ["y"] = 28 },
+                        ["enabled"] = false,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "staticSkin" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = { ["bkg"] = { ["center_center"] = "0x00000000" } }
+                            }
+                        }
+                    },
+                    ["type"] = "Static"
+                },
+                ["MenuTitle"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 240, ["x"] = 0, ["y"] = 0 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 82,
+                        ["text"] = "Navigator menu",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["BtnBack"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 100, ["x"] = 190, ["y"] = 226 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Back",
+                        ["tooltip"] = "Back: up one level (Close at the top)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnRadioSel"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 3, ["y"] = 454 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "R1155",
+                        ["tooltip"] = "Which set the box tunes: R1155 / T1154 / Both",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["EditFreq"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 120, ["x"] = 62, ["y"] = 454 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 90,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["BtnTune"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 186, ["y"] = 454 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Tune",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["RadioInfo"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 232, ["x"] = 246, ["y"] = 454 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["LblRefAlt"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 3, ["y"] = 480 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Ref ft",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["EditRefAlt"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 120, ["x"] = 62, ["y"] = 480 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 91,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["BtnRefSet"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 186, ["y"] = 480 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Set",
+                        ["tooltip"] = "Reference altitude from the box (empty box = present altitude)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnRefCall"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 110, ["x"] = 246, ["y"] = 480 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Calls OFF",
+                        ["tooltip"] = "Altitude callouts 200 / 500 / 1000 ft above or below the reference",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["RefInfo"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 118, ["x"] = 360, ["y"] = 480 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["LblWpt"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 80, ["x"] = 3, ["y"] = 506 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Manual WP:",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["WptEdit"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 153, ["x"] = 86, ["y"] = 506 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 92,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "F10 Alt+click copy (Ctrl+V), lat/long, MGRS or x/z",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["WptTag"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 242, ["y"] = 506 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "None",
+                        ["tooltip"] = "Tag: None / TGT / IP / LZ / PZ / HOME",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["WptCheck"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 301, ["y"] = 506 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Check",
+                        ["tooltip"] = "Show the position before use",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnLess"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 72, ["x"] = 400, ["y"] = 424 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "LESS",
+                        ["tooltip"] = "LESS: only the wheel (hides the rows below); MORE: show them again",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["WptUse"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 118, ["x"] = 360, ["y"] = 506 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Use",
+                        ["tooltip"] = "Use as Direct-to",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["WptInfo"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 22, ["w"] = 475, ["x"] = 3, ["y"] = 532 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["Menu1"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 34, ["w"] = 114, ["x"] = 183, ["y"] = 53 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["Menu2"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 34, ["w"] = 114, ["x"] = 291, ["y"] = 92 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["Menu3"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 34, ["w"] = 114, ["x"] = 348, ["y"] = 192 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["Menu4"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 34, ["w"] = 114, ["x"] = 328, ["y"] = 305 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["Menu5"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 34, ["w"] = 114, ["x"] = 240, ["y"] = 379 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["Menu6"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 34, ["w"] = 114, ["x"] = 126, ["y"] = 379 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["Menu7"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 34, ["w"] = 114, ["x"] = 38, ["y"] = 305 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["Menu8"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 34, ["w"] = 114, ["x"] = 18, ["y"] = 192 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["Menu9"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 34, ["w"] = 114, ["x"] = 75, ["y"] = 92 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+            },
+            ["params"] = {
+                ["bounds"] = { ["h"] = 204, ["w"] = 480, ["x"] = 0, ["y"] = 50 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = { ["params"] = { ["name"] = "panelSkin" } },
+            ["type"] = "Panel"
+        },
+        ["SetBox"] = {
+            ["children"] = {
+                ["LblVol"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 200, ["x"] = 3, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Voice volume: 100%",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["BtnVolDown"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 60, ["x"] = 207, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "-",
+                        ["tooltip"] = "Quieter (20% steps)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnVolUp"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 60, ["x"] = 271, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "+",
+                        ["tooltip"] = "Louder (20% steps)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnVolTest"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 140, ["x"] = 335, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Test voice",
+                        ["tooltip"] = "Play the greeting at this volume",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["LblHk1"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 76, ["x"] = 3, ["y"] = 28 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Window",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Show the crew window on its menu / hide it (one key for both)",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["EditHk1"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 100, ["x"] = 81, ["y"] = 28 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 83,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Show the crew window on its menu (keyboard highlight) / hide it, e.g. Ctrl+Shift+n",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["LblHk3"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 76, ["x"] = 3, ["y"] = 54 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Strip map",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Show/hide the strip-map window",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["EditHk3"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 100, ["x"] = 81, ["y"] = 54 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 85,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Show/hide the strip-map window, e.g. Ctrl+Shift+n",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["LblNavPrev"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 50, ["x"] = 185, ["y"] = 28 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Prev",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Crew menu key: Previous menu item",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["EditNavPrev"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 76, ["x"] = 237, ["y"] = 28 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 87,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Previous menu item (navKeyPrev, this aircraft): a key name, e.g. w or Ctrl+w",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["LblNavNext"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 50, ["x"] = 317, ["y"] = 28 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Next",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Crew menu key: Next menu item",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["EditNavNext"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 76, ["x"] = 369, ["y"] = 28 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 88,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Next menu item (navKeyNext, this aircraft): a key name, e.g. w or Ctrl+w",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["LblNavBack"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 50, ["x"] = 185, ["y"] = 54 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Back",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Crew menu key: Back one level (closes the menu at the top)",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["EditNavBack"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 76, ["x"] = 237, ["y"] = 54 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 89,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Back one level (closes the menu at the top) (navKeyBack, this aircraft): a key name, e.g. w or Ctrl+w",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["LblNavSelect"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 50, ["x"] = 317, ["y"] = 54 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Select",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Crew menu key: Select the highlighted item",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["EditNavSelect"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 76, ["x"] = 369, ["y"] = 54 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 90,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Select the highlighted item (navKeySelect, this aircraft): a key name, e.g. w or Ctrl+w",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["BtnNavKeys"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 153, ["x"] = 317, ["y"] = 80 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Keyboard menu: On",
+                        ["tooltip"] = "Crew-menu keys on / off for this aircraft (navKeys)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnMapAuto"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 22, ["w"] = 160, ["x"] = 310, ["y"] = 180 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Auto strip map: On",
+                        ["tooltip"] = "Draw the strip map for a new nav target by itself (stripMapAuto); the map window is not opened",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnApply"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 115, ["x"] = 3, ["y"] = 106 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Apply keys",
+                        ["tooltip"] = "Use the hotkeys and menu keys typed above (menu keys: this aircraft)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnDefaults"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 115, ["x"] = 122, ["y"] = 106 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Default keys",
+                        ["tooltip"] = "Ctrl+Shift+n / j and this aircraft's default menu keys (A D S W)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnBridge"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 115, ["x"] = 241, ["y"] = 106 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Flag test",
+                        ["tooltip"] = "Set flag 7720 = 1; the mod should play bombs_away.ogg",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnOwnship"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 115, ["x"] = 360, ["y"] = 106 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Own a/c",
+                        ["tooltip"] = "Read heading, height and speed from your aircraft",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnReload"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 22, ["w"] = 140, ["x"] = 3, ["y"] = 180 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Reload DCSCrew",
+                        ["tooltip"] = "Load the DCSCrew files again (press twice to confirm)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["SetInfo"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 46, ["w"] = 480, ["x"] = 0, ["y"] = 132 },
+                        ["enabled"] = true,
+                        ["multiline"] = true,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "",
+                        ["textWrapping"] = true,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+            },
+            ["params"] = {
+                ["bounds"] = { ["h"] = 204, ["w"] = 480, ["x"] = 0, ["y"] = 50 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = false,
+                ["zindex"] = 0
+            },
+            ["skin"] = { ["params"] = { ["name"] = "panelSkin" } },
+            ["type"] = "Panel"
+        },
+        ["Box"] = {
+            ["children"] = {
+                ["BtnMap"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 154, ["x"] = 3, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Map",
+                        ["tooltip"] = "Show/hide the strip-map window",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnSettings"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 154, ["x"] = 163, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Options",
+                        ["tooltip"] = "Options: keys, volume and tests; Navigate: back to the menu",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnClose"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 154, ["x"] = 323, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Close",
+                        ["tooltip"] = "Hide the window",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+            },
+            ["params"] = {
+                ["bounds"] = { ["h"] = 28, ["w"] = 480, ["x"] = 0, ["y"] = 256 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = { ["params"] = { ["name"] = "panelSkin" } },
+            ["type"] = "Panel"
+        },
+    }
+}

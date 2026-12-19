@@ -1,0 +1,934 @@
+-- StripMapWindow.dlg  (DCSCrew v1.28 clock in its own window, v1.24 waypoint row, v1.23 Options panel, v1.21; made by tools/make_stripmap_dlg.py - size must match MAP_W/MAP_H in StripMap.lua: 424 x 758)
+-- Strip-map window: the leg picture (MapPic), the options panel (OptBox) or the destination list (DestBox) in the
+-- same place, a status line, the manual waypoint row (WptBox) and three button rows (row 2: Divert,
+-- Show/Hide Stopwatch, Request vectors; row 3: a status label).
+dialog = {
+    ["type"] = "Window",
+    ["params"] = {
+        ["bounds"] = { [1] = { ["h"] = 758, ["w"] = 424, ["x"] = 0, ["y"] = 0 } },
+        ["draggable"] = true,
+        ["enabled"] = true,
+        ["hasCursor"] = true,
+        ["lockFlow"] = false,
+        ["modal"] = false,
+        ["offscreen"] = false,
+        ["resizable"] = false,
+        ["zOrder"] = 111,
+        ["text"] = "Strip map"
+    },
+    ["skin"] = {
+        ["params"] = { ["name"] = "windowSkin" },
+        ["skins"] = {
+            ["header"] = {
+                ["skinData"] = {
+                    ["params"] = {
+                        ["hasCloseButton"] = false,
+                        ["insets"] = { ["bottom"] = 2, ["left"] = 2, ["right"] = 2, ["top"] = 2 }
+                    },
+                    ["states"] = {
+                        ["released"] = {
+                            [1] = { ["bkg"] = { ["center_center"] = "0x00000066" }, ["text"] = { ["color"] = "0xffffffaa" } },
+                            [2] = { ["bkg"] = { ["center_center"] = "0x00000066" }, ["text"] = { ["color"] = "0xffffffaa" } }
+                        }
+                    }
+                }
+            }
+        },
+        ["states"] = {
+            ["released"] = { [1] = { ["bkg"] = { ["center_center"] = "0x00000000" } } }
+        }
+    },
+    ["children"] = {
+        ["MapPic"] = {
+            ["params"] = {
+                ["bounds"] = { ["h"] = 560, ["w"] = 420, ["x"] = 2, ["y"] = 0 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin" },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = { ["bkg"] = { ["center_center"] = "0x203040ff" } }
+                    }
+                }
+            },
+            ["type"] = "Static"
+        },
+        ["OptBox"] = {
+            ["children"] = {
+                ["LblKeys"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 6 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Strip-map keys: DCS Options > Special > DCSCrew",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Map on/off, the Prev / Next leg keys and the clock knob key are set on the Special page",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["KeysInfo"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 48, ["w"] = 404, ["x"] = 10, ["y"] = 34 },
+                        ["enabled"] = true,
+                        ["multiline"] = true,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "",
+                        ["textWrapping"] = true,
+                        ["tooltip"] = "The keys in use now",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["LblMaps"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 92 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Map tiles",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Click a row to choose, then Use and rebuild",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["MapRow1"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 120 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "Click to choose this map-tile setting (Use and rebuild saves it)",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["MapRow2"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 146 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "Click to choose this map-tile setting (Use and rebuild saves it)",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["MapRow3"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 172 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "Click to choose this map-tile setting (Use and rebuild saves it)",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["MapRow4"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 198 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "Click to choose this map-tile setting (Use and rebuild saves it)",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["MapRow5"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 224 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "Click to choose this map-tile setting (Use and rebuild saves it)",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["MapRow6"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 250 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "Click to choose this map-tile setting (Use and rebuild saves it)",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["MapRow7"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 276 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "Click to choose this map-tile setting (Use and rebuild saves it)",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["MapRow8"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 302 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "Click to choose this map-tile setting (Use and rebuild saves it)",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["EditMapPath"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 336, ["x"] = 10, ["y"] = 332 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 84,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Full path of an .mbtiles file in any folder (Ctrl+V pastes), then Use",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["BtnPathUse"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 62, ["x"] = 352, ["y"] = 332 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Use",
+                        ["tooltip"] = "Use the file in the box for this map and rebuild",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnMapUse"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 10, ["y"] = 362 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Use and rebuild",
+                        ["tooltip"] = "Save the choice for this map and build the maps with it",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnMethod"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 254, ["y"] = 362 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Picture method",
+                        ["tooltip"] = "Try the next way of showing the picture (for testing)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["OptInfo"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 162, ["w"] = 404, ["x"] = 10, ["y"] = 392 },
+                        ["enabled"] = true,
+                        ["multiline"] = true,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "",
+                        ["textWrapping"] = true,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+            },
+            ["params"] = {
+                ["bounds"] = { ["h"] = 560, ["w"] = 424, ["x"] = 0, ["y"] = 0 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = false,
+                ["zindex"] = 0
+            },
+            ["skin"] = { ["params"] = { ["name"] = "panelSkin" } },
+            ["type"] = "Panel"
+        },
+        ["DestBox"] = {
+            ["children"] = {
+                ["LblDest"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 6 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Nearest airfields, FARPs and ships",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["DestItem1"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 34 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem2"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 62 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem3"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 90 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem4"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 118 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem5"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 146 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem6"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 174 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem7"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 202 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem8"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 230 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem9"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 258 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem10"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 286 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem11"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 314 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestItem12"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 342 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnDestMore"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 404, ["x"] = 10, ["y"] = 376 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "More...",
+                        ["tooltip"] = "Next page of the list",
+                        ["visible"] = false,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["DestInfo"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 146, ["w"] = 404, ["x"] = 10, ["y"] = 408 },
+                        ["enabled"] = true,
+                        ["multiline"] = true,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "",
+                        ["textWrapping"] = true,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+            },
+            ["params"] = {
+                ["bounds"] = { ["h"] = 560, ["w"] = 424, ["x"] = 0, ["y"] = 0 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = false,
+                ["zindex"] = 0
+            },
+            ["skin"] = { ["params"] = { ["name"] = "panelSkin" } },
+            ["type"] = "Panel"
+        },
+        ["MapInfo"] = {
+            ["params"] = {
+                ["acceptDecimalPoint"] = false,
+                ["bounds"] = { ["h"] = 36, ["w"] = 424, ["x"] = 0, ["y"] = 562 },
+                ["enabled"] = true,
+                ["multiline"] = true,
+                ["numeric"] = false,
+                ["password"] = false,
+                ["readOnly"] = true,
+                ["tabOrder"] = 80,
+                ["text"] = "",
+                ["textWrapping"] = true,
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "editBoxNew" },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                        }
+                    }
+                }
+            },
+            ["type"] = "EditBox"
+        },
+        ["WptBox"] = {
+            ["children"] = {
+                ["LblWpt"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 80, ["x"] = 3, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Manual WP:",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["WptEdit"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 153, ["x"] = 86, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = false,
+                        ["tabOrder"] = 85,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "F10 Alt+click copy (Ctrl+V), lat/long, MGRS or x/z",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x202020e0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["WptTag"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 242, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "None",
+                        ["tooltip"] = "Tag: None / TGT / IP / LZ / PZ / HOME",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["WptCheck"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 301, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Check",
+                        ["tooltip"] = "Show the position before use",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["WptUse"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 61, ["x"] = 360, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Use",
+                        ["tooltip"] = "Use as Direct-to",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["WptInfo"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 22, ["w"] = 418, ["x"] = 3, ["y"] = 28 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+            },
+            ["params"] = {
+                ["bounds"] = { ["h"] = 52, ["w"] = 424, ["x"] = 0, ["y"] = 600 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = { ["params"] = { ["name"] = "panelSkin" } },
+            ["type"] = "Panel"
+        },
+        ["MapBox"] = {
+            ["children"] = {
+                ["BtnPrev"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 72, ["x"] = 3, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Prev Leg",
+                        ["tooltip"] = "Previous leg; the crew steers to its end waypoint (key: see Options)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnNext"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 72, ["x"] = 78, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Next Leg",
+                        ["tooltip"] = "Next leg; the crew steers to its end waypoint (key: see Options)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnFollow"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 153, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Follow",
+                        ["tooltip"] = "Show the leg you are flying (selected waypoint or nearest leg)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnRebuild"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 64, ["x"] = 212, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Rebuild",
+                        ["tooltip"] = "Build the maps again from the current route",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnOptions"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 64, ["x"] = 279, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Options",
+                        ["tooltip"] = "Map options: keys, map tiles, picture method (Back returns to the map)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnClose"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 48, ["x"] = 373, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Close",
+                        ["tooltip"] = "Hide the map window",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnDivert"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 64, ["x"] = 3, ["y"] = 30 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Divert",
+                        ["tooltip"] = "Strip map from here to a destination (crew aircraft: the crew's active target)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnClock"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 70, ["y"] = 30 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Show/Hide Stopwatch",
+                        ["tooltip"] = "Show or hide the elapsed-time clock window (also on the Special page)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["BtnVectors"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 128, ["x"] = 233, ["y"] = 30 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Request vectors",
+                        ["tooltip"] = "Vectors to a three-mile final (needs an ATC contact first)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["LblRow2"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 418, ["x"] = 3, ["y"] = 56 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x000000a0" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+            },
+            ["params"] = {
+                ["bounds"] = { ["h"] = 82, ["w"] = 424, ["x"] = 0, ["y"] = 654 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = { ["params"] = { ["name"] = "panelSkin" } },
+            ["type"] = "Panel"
+        },
+    }
+}

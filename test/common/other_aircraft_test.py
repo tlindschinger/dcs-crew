@@ -1,0 +1,72 @@
+# DCSCrew v1.00 offline test: an aircraft with no DCSCrew profile.
+# No window, crew hotkeys do nothing (v1.20: the strip-map keys work), no crew script loaded into the mission, no
+# cockpit reads (Export calls counted). Stand-ins only (test/common/env.py), not DCS.
+from env import make_root, Env, check, done
+
+SND = {"Mosquito": ["greeting.ogg"], "UH-1H": ["greeting.ogg"]}
+KEYS = ["Ctrl+Shift+n", "Ctrl+Shift+j", "w", "a", "d", "s"]
+
+print("== 1. Mission flown in an F-16 from the start")
+e = Env(make_root(sounds=SND))
+e.frames(2)
+e.run("HANDLER.onMissionLoadEnd(); TYPE = 'F-16C_50'"); e.frames(1)
+x0, p0 = e.export_calls(), len(e.played())
+e.frames(10)
+check("log: no DCSCrew profile for F-16C_50", e.logs("no DCSCrew profile for F-16C_50 - window, keys and crew off"))
+check("no crew script or MIST sent to the mission", e.scripts_sent() == [])
+check("no cockpit / Export reads in 10 s", e.export_calls() == x0)
+print("    Export calls before / after:", x0, e.export_calls())
+check("no greeting", len(e.played()) == p0 and not any(n == "greeting.ogg" for _, n, _ in e.played()))
+CREW_KEYS = [k for k in KEYS if k != "Ctrl+Shift+j"]
+for k in CREW_KEYS: e.press(k)
+e.frames(1)
+check("window stays hidden after every crew hotkey", not e.shown())
+check("each crew hotkey logged as ignored", all(e.logs(f"hotkey {k} ignored (no DCSCrew profile for F-16C_50)") for k in CREW_KEYS))
+check("no sound played", len(e.played()) == p0)
+check("no Export reads from the crew hotkeys either", e.export_calls() == x0)
+# v1.20: the strip map works in any aircraft (route from the mission, see stripmap_any_test.py)
+e.press("Ctrl+Shift+j"); e.frames(1)
+check("v1.20: Ctrl+Shift+j opens the strip map in the F-16", e.ev("SMWINDOW ~= nil and SMWINDOW.MapBox.visible") is True)
+check("v1.20: crew window still hidden", not e.shown())
+check("v1.20: still no crew script sent", e.scripts_sent() == [])
+e.press("Ctrl+Shift+j"); e.frames(1)
+check("v1.20: Ctrl+Shift+j again hides it", e.ev("SMWINDOW.MapBox.visible") is False)
+
+print("== 2. UH-1H -> F-16 -> UH-1H in one mission")
+e.run("TYPE = 'UH-1H'"); e.frames(4)
+check("Copilot loaded in the Huey", len(e.scripts_sent()) == 1 and e.mission.eval("HUEY_COPILOT_LOADED") == "0.14")
+e.press("Ctrl+Shift+n"); e.frames(1)
+check("window opens in the Huey", e.shown())
+e.run("TYPE = 'F-16C_50'"); e.frames(1)
+check("window closed on entering the F-16", not e.shown())
+x1 = e.export_calls(); e.frames(10)
+check("UH-1H radio / crew calls / RefAlt stop reading the cockpit", e.export_calls() == x1)
+print("    Export calls before / after:", x1, e.export_calls())
+e.mission.execute("trigger.action.setUserFlag('8720', 26)"); n = len(e.played()); e.frames(2)
+check("the profile's sound flag is not played in the F-16", len(e.played()) == n)
+e.press("Ctrl+Shift+n"); e.frames(1)
+check("hotkey ignored", not e.shown() and e.logs("ignored (no DCSCrew profile for F-16C_50)"))
+check("no second crew script", len(e.scripts_sent()) == 1)
+e.run("TYPE = 'UH-1H'"); e.frames(3)
+e.press("Ctrl+Shift+n"); e.frames(1)
+check("back in the Huey: window opens, cockpit read again", e.shown() and e.export_calls() > x1)
+check("crew window title still Copilot", e.window().text == "Copilot")
+
+print("== 3. Mosquito with onlyInMosquito = false (old default): window still off in other aircraft")
+e2 = Env(make_root(sounds=SND))
+e2.frames(2)
+check("Mosquito default onlyInMosquito = false", e2.ev("SAVED_CONFIG.Mosquito.onlyInMosquito") is False)
+e2.run("HANDLER.onMissionLoadEnd(); TYPE = 'SpitfireLFMkIX'"); e2.frames(3)
+e2.press("Ctrl+Shift+n"); e2.frames(1)
+check("Spitfire: no window (DCSCrew v1.00 rule for aircraft without a profile)", not e2.shown())
+check("Spitfire: no Navigator in the mission", e2.scripts_sent() == [])
+
+print("== 4. Spectator / no unit in a mission: nothing is blocked (as before)")
+e3 = Env(make_root(sounds=SND))
+e3.frames(2)
+e3.run("HANDLER.onMissionLoadEnd(); TYPE = nil"); e3.frames(2)
+e3.press("Ctrl+Shift+n"); e3.frames(1)
+check("window opens with no unit (Mosquito profile, onlyInMosquito = false)", e3.shown())
+check("no crew script sent without a unit", e3.scripts_sent() == [])
+
+done()

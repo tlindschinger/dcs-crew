@@ -1,0 +1,258 @@
+-- ClockWindow.dlg  (DCSCrew v1.29 panel arrow ClockArrow, text boxes at 30 % background; v1.28; made by tools/make_stripmap_dlg.py - size must match CLOCK_W/CLOCK_H in StripMap.lua: 424 x 186)
+-- The strip map's elapsed-time clock (StripMapClock.lua) in its own draggable window: the ClockBox panel with the
+-- face and hand pictures laid over each other, the knob button, the readout and a Hide button. v1.29: ClockArrow
+-- (face, lower right) hides / shows the text panel; then the window is 164 wide (StripMap.lua sets it).
+-- ASSUMED (not tested in DCS): the hand PNGs keep their transparency over the face in this window too.
+dialog = {
+    ["type"] = "Window",
+    ["params"] = {
+        ["bounds"] = { [1] = { ["h"] = 186, ["w"] = 424, ["x"] = 0, ["y"] = 0 } },
+        ["draggable"] = true,
+        ["enabled"] = true,
+        ["hasCursor"] = true,
+        ["lockFlow"] = false,
+        ["modal"] = false,
+        ["offscreen"] = false,
+        ["resizable"] = false,
+        ["zOrder"] = 112,
+        ["text"] = "Stopwatch"
+    },
+    ["skin"] = {
+        ["params"] = { ["name"] = "windowSkin" },
+        ["skins"] = {
+            ["header"] = {
+                ["skinData"] = {
+                    ["params"] = {
+                        ["hasCloseButton"] = false,
+                        ["insets"] = { ["bottom"] = 2, ["left"] = 2, ["right"] = 2, ["top"] = 2 }
+                    },
+                    ["states"] = {
+                        ["released"] = {
+                            [1] = { ["bkg"] = { ["center_center"] = "0x00000066" }, ["text"] = { ["color"] = "0xffffffaa" } },
+                            [2] = { ["bkg"] = { ["center_center"] = "0x00000066" }, ["text"] = { ["color"] = "0xffffffaa" } }
+                        }
+                    }
+                }
+            }
+        },
+        ["states"] = {
+            ["released"] = { [1] = { ["bkg"] = { ["center_center"] = "0x00000000" } } }
+        }
+    },
+    ["children"] = {
+        ["ClockBox"] = {
+            ["children"] = {
+                ["ClockFace"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 160, ["w"] = 160, ["x"] = 2, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "staticSkin" },
+                        ["states"] = { ["released"] = { [1] = { ["bkg"] = { ["center_center"] = "0x00000000" } } } }
+                    },
+                    ["type"] = "Static"
+                },
+                ["ClockMin"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 160, ["w"] = 160, ["x"] = 2, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "staticSkin" },
+                        ["states"] = { ["released"] = { [1] = { ["bkg"] = { ["center_center"] = "0x00000000" } } } }
+                    },
+                    ["type"] = "Static"
+                },
+                ["ClockSec"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 160, ["w"] = 160, ["x"] = 2, ["y"] = 2 },
+                        ["enabled"] = true,
+                        ["text"] = "",
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 2
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "staticSkin" },
+                        ["states"] = { ["released"] = { [1] = { ["bkg"] = { ["center_center"] = "0x00000000" } } } }
+                    },
+                    ["type"] = "Static"
+                },
+                ["ClockKnob"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 30, ["w"] = 30, ["x"] = 6, ["y"] = 128 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "",
+                        ["tooltip"] = "Knob: start, stop, reset (key: Special page)",
+                        ["visible"] = true,
+                        ["zindex"] = 3
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["ClockArrow"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 22, ["w"] = 22, ["x"] = 138, ["y"] = 138 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "<",
+                        ["tooltip"] = "Hide / show the text panel (the window shrinks to the clock)",
+                        ["visible"] = true,
+                        ["zindex"] = 3
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["ClockTitle"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 192, ["x"] = 172, ["y"] = 6 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Elapsed time",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Runs on DCS time: stops when paused, right at accelerated time",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x0000004d" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["ClockHide"] = {
+                    ["params"] = {
+                        ["bounds"] = { ["h"] = 24, ["w"] = 52, ["x"] = 368, ["y"] = 6 },
+                        ["enabled"] = true,
+                        ["tabOrder"] = 0,
+                        ["text"] = "Hide",
+                        ["tooltip"] = "Hide the stopwatch (it keeps running; Show/Hide Stopwatch on the strip map)",
+                        ["visible"] = true,
+                        ["zindex"] = 1
+                    },
+                    ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+                    ["type"] = "Button"
+                },
+                ["ClockRead"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 28, ["w"] = 248, ["x"] = 172, ["y"] = 32 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "0:00",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "Minutes:seconds since start",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x0000004d" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 20, ["lineHeight"] = 19 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["ClockState"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 24, ["w"] = 248, ["x"] = 172, ["y"] = 62 },
+                        ["enabled"] = true,
+                        ["multiline"] = false,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "Reset - knob: start",
+                        ["textWrapping"] = false,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x0000004d" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+                ["ClockHint"] = {
+                    ["params"] = {
+                        ["acceptDecimalPoint"] = false,
+                        ["bounds"] = { ["h"] = 70, ["w"] = 248, ["x"] = 172, ["y"] = 90 },
+                        ["enabled"] = true,
+                        ["multiline"] = true,
+                        ["numeric"] = false,
+                        ["password"] = false,
+                        ["readOnly"] = true,
+                        ["tabOrder"] = 80,
+                        ["text"] = "",
+                        ["textWrapping"] = true,
+                        ["tooltip"] = "",
+                        ["visible"] = true,
+                        ["zindex"] = 0
+                    },
+                    ["skin"] = {
+                        ["params"] = { ["name"] = "editBoxNew" },
+                        ["states"] = {
+                            ["released"] = {
+                                [1] = {
+                                    ["bkg"] = { ["center_center"] = "0x0000004d" },
+                                    ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 12, ["lineHeight"] = 11 }
+                                }
+                            }
+                        }
+                    },
+                    ["type"] = "EditBox"
+                },
+            },
+            ["params"] = {
+                ["bounds"] = { ["h"] = 164, ["w"] = 424, ["x"] = 0, ["y"] = 0 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = { ["params"] = { ["name"] = "panelSkin" } },
+            ["type"] = "Panel"
+        },
+    }
+}

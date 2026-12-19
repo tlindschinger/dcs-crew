@@ -1,0 +1,242 @@
+-- Crosshair.dlg (DCSCrew v1.24, Common\Waypoint\Waypoint.lua): the F10 crosshair window, 260 x 96
+-- below a 22 px title bar. The hook puts it so that the cross (four 2 px red lines round x 130,
+-- y 48, the centre left open) is at the screen centre. Row: Tag / Capture / Use / Close; the
+-- info line at the bottom. Format as CrewWindow.dlg.
+-- ASSUMED (not tested in DCS): the title bar is 22 px (as the crew window's, WH.TITLE) and
+-- thin read-only EditBoxes draw as solid lines.
+dialog = {
+    ["type"] = "Window",
+    ["params"] = {
+        ["bounds"] = { [1] = { ["h"] = 118, ["w"] = 260, ["x"] = 0, ["y"] = 0 } },
+        ["draggable"] = false,
+        ["enabled"] = true,
+        ["hasCursor"] = true,
+        ["lockFlow"] = false,
+        ["modal"] = false,
+        ["offscreen"] = false,
+        ["resizable"] = false,
+        ["zOrder"] = 113,
+        ["text"] = "F10 point"
+    },
+    ["skin"] = {
+        ["params"] = { ["name"] = "windowSkin" },
+        ["skins"] = {
+            ["header"] = {
+                ["skinData"] = {
+                    ["params"] = {
+                        ["hasCloseButton"] = false,
+                        ["insets"] = { ["bottom"] = 2, ["left"] = 2, ["right"] = 2, ["top"] = 2 }
+                    },
+                    ["states"] = {
+                        ["released"] = {
+                            [1] = { ["bkg"] = { ["center_center"] = "0x00000066" }, ["text"] = { ["color"] = "0xffffffaa" } },
+                            [2] = { ["bkg"] = { ["center_center"] = "0x00000066" }, ["text"] = { ["color"] = "0xffffffaa" } }
+                        }
+                    }
+                }
+            }
+        },
+        ["states"] = {
+            ["released"] = { [1] = { ["bkg"] = { ["center_center"] = "0x00000000" } } }
+        }
+    },
+    ["children"] = {
+        ["XhTag"] = {
+            ["params"] = {
+                ["bounds"] = { ["h"] = 24, ["w"] = 62, ["x"] = 0, ["y"] = 0 },
+                ["enabled"] = true,
+                ["tabOrder"] = 0,
+                ["text"] = "None",
+                ["tooltip"] = "Tag: None / TGT / IP / LZ / PZ / HOME",
+                ["visible"] = true,
+                ["zindex"] = 1
+            },
+            ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+            ["type"] = "Button"
+        },
+        ["XhCapture"] = {
+            ["params"] = {
+                ["bounds"] = { ["h"] = 24, ["w"] = 62, ["x"] = 66, ["y"] = 0 },
+                ["enabled"] = true,
+                ["tabOrder"] = 0,
+                ["text"] = "Capture",
+                ["tooltip"] = "Take the map point under the cross",
+                ["visible"] = true,
+                ["zindex"] = 1
+            },
+            ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+            ["type"] = "Button"
+        },
+        ["XhUse"] = {
+            ["params"] = {
+                ["bounds"] = { ["h"] = 24, ["w"] = 62, ["x"] = 132, ["y"] = 0 },
+                ["enabled"] = true,
+                ["tabOrder"] = 0,
+                ["text"] = "Use",
+                ["tooltip"] = "Use as Direct-to",
+                ["visible"] = true,
+                ["zindex"] = 1
+            },
+            ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+            ["type"] = "Button"
+        },
+        ["XhClose"] = {
+            ["params"] = {
+                ["bounds"] = { ["h"] = 24, ["w"] = 62, ["x"] = 198, ["y"] = 0 },
+                ["enabled"] = true,
+                ["tabOrder"] = 0,
+                ["text"] = "Close",
+                ["tooltip"] = "Hide the crosshair",
+                ["visible"] = true,
+                ["zindex"] = 1
+            },
+            ["skin"] = { ["params"] = { ["name"] = "buttonSkinAwacs" } },
+            ["type"] = "Button"
+        },
+        ["XhL"] = {
+            ["params"] = {
+                ["acceptDecimalPoint"] = false,
+                ["bounds"] = { ["h"] = 2, ["w"] = 22, ["x"] = 104, ["y"] = 47 },
+                ["enabled"] = true,
+                ["multiline"] = false,
+                ["numeric"] = false,
+                ["password"] = false,
+                ["readOnly"] = true,
+                ["tabOrder"] = 0,
+                ["text"] = "",
+                ["textWrapping"] = false,
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "editBoxNew" },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0xff3030ff" },
+                            ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 11, ["lineHeight"] = 10 }
+                        }
+                    }
+                }
+            },
+            ["type"] = "EditBox"
+        },
+        ["XhR"] = {
+            ["params"] = {
+                ["acceptDecimalPoint"] = false,
+                ["bounds"] = { ["h"] = 2, ["w"] = 22, ["x"] = 134, ["y"] = 47 },
+                ["enabled"] = true,
+                ["multiline"] = false,
+                ["numeric"] = false,
+                ["password"] = false,
+                ["readOnly"] = true,
+                ["tabOrder"] = 0,
+                ["text"] = "",
+                ["textWrapping"] = false,
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "editBoxNew" },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0xff3030ff" },
+                            ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 11, ["lineHeight"] = 10 }
+                        }
+                    }
+                }
+            },
+            ["type"] = "EditBox"
+        },
+        ["XhT"] = {
+            ["params"] = {
+                ["acceptDecimalPoint"] = false,
+                ["bounds"] = { ["h"] = 16, ["w"] = 2, ["x"] = 129, ["y"] = 28 },
+                ["enabled"] = true,
+                ["multiline"] = false,
+                ["numeric"] = false,
+                ["password"] = false,
+                ["readOnly"] = true,
+                ["tabOrder"] = 0,
+                ["text"] = "",
+                ["textWrapping"] = false,
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "editBoxNew" },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0xff3030ff" },
+                            ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 11, ["lineHeight"] = 10 }
+                        }
+                    }
+                }
+            },
+            ["type"] = "EditBox"
+        },
+        ["XhB"] = {
+            ["params"] = {
+                ["acceptDecimalPoint"] = false,
+                ["bounds"] = { ["h"] = 16, ["w"] = 2, ["x"] = 129, ["y"] = 52 },
+                ["enabled"] = true,
+                ["multiline"] = false,
+                ["numeric"] = false,
+                ["password"] = false,
+                ["readOnly"] = true,
+                ["tabOrder"] = 0,
+                ["text"] = "",
+                ["textWrapping"] = false,
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "editBoxNew" },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0xff3030ff" },
+                            ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 11, ["lineHeight"] = 10 }
+                        }
+                    }
+                }
+            },
+            ["type"] = "EditBox"
+        },
+        ["XhInfo"] = {
+            ["params"] = {
+                ["acceptDecimalPoint"] = false,
+                ["bounds"] = { ["h"] = 24, ["w"] = 260, ["x"] = 0, ["y"] = 72 },
+                ["enabled"] = true,
+                ["multiline"] = false,
+                ["numeric"] = false,
+                ["password"] = false,
+                ["readOnly"] = true,
+                ["tabOrder"] = 0,
+                ["text"] = "",
+                ["textWrapping"] = false,
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "editBoxNew" },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000c0" },
+                            ["text"] = { ["font"] = "CONSOLA.TTF", ["fontSize"] = 11, ["lineHeight"] = 10 }
+                        }
+                    }
+                }
+            },
+            ["type"] = "EditBox"
+        }
+    }
+}
