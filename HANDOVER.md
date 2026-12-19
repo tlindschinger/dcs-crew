@@ -66,9 +66,10 @@ The repo root is the Project's `files/` folder.
 ## Since 18 Dec: work moved to Claude (GitHub)
 
 - Repo: github.com/tlindschinger/dcs-crew (private). Toni collects changes in PENDING.md; nothing is built or pushed until he says publish.
-- On publish: steps 1-6 below, then commit and push to main, then a GitHub release "DCSCrew v1.xx" (tag v1.xx) with the zip
-  `DCSCrew_v1.xx.zip` attached. Toni downloads the release zip; do not send it in chat. The Perplexity steps (pplx project
-  submit, library asset) no longer apply.
+- On publish: steps 1-6 below, then commit and push to main, then send Toni the zip `DCSCrew_v1.xx.zip` in chat with the
+  change list and the numbered DCS check list. Toni makes the GitHub release himself when he is ready to release (this
+  session type can't create releases). Don't commit zips to the repo (Git LFS storage). The Perplexity steps (pplx
+  project submit, library asset) no longer apply.
 - `git lfs pull` before building: sounds, Python binaries and PNGs are LFS files, and GitHub's "Download ZIP" gives pointers.
 - Tests need `pip install lupa pillow`. Run single files or one suite (`bash test/run_all.sh gazelle`) while working; the full
   suite once per build.
