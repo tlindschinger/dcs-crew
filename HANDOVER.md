@@ -63,6 +63,17 @@ The repo root is the Project's `files/` folder.
   - An Azure voice ("Ada", with a ww2_fx2 radio effect chain) for Mosquito-era ATC.
 - Match the lead/tail padding of the existing clips. Check every file starts with `OggS` before zipping.
 
+## Since 18 Dec: work moved to Claude (GitHub)
+
+- Repo: github.com/tlindschinger/dcs-crew (private). Toni collects changes in PENDING.md; nothing is built or pushed until he says publish.
+- On publish: steps 1-6 below, then commit and push to main, then a GitHub release "DCSCrew v1.xx" (tag v1.xx) with the zip
+  `DCSCrew_v1.xx.zip` attached. Toni downloads the release zip; do not send it in chat. The Perplexity steps (pplx project
+  submit, library asset) no longer apply.
+- `git lfs pull` before building: sounds, Python binaries and PNGs are LFS files, and GitHub's "Download ZIP" gives pointers.
+- Tests need `pip install lupa pillow`. Run single files or one suite (`bash test/run_all.sh gazelle`) while working; the full
+  suite once per build.
+- v1.39 built 18 Dec (check list in PENDING.md). Open: the v1.40 test migration (PENDING.md "v1.40 candidates").
+
 ## Build procedure (only on Toni's go)
 
 1. Bump the version:

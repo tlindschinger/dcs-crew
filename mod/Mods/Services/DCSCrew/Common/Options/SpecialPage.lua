@@ -57,7 +57,6 @@ return function(ctx)
         if e.kind == "xhair" then return "F10 point key" end
         if e.kind == "clockkey" then return "strip map clock key" end          -- v1.24
         if e.kind == "clockshow" then return "strip map clock" end
-        if e.kind == "crewenv" then return "Crew runs in" end                  -- Middle Way release 1
         if e.kind == "calls" then return e.call.label end                       -- v1.37
         return key
     end
@@ -69,7 +68,6 @@ return function(ctx)
         if e.kind == "xhair" then return D.xhair(store) end
         if e.kind == "clockkey" then return D.clockKey(store) end              -- v1.24
         if e.kind == "clockshow" then return D.clockShow(store) end
-        if e.kind == "crewenv" then return D.crewEnv(store) end                -- Middle Way release 1
         if e.kind == "calls" then return e.call.get(store) end                  -- v1.37
         return D.mapsFolder(store)
     end
@@ -99,7 +97,6 @@ return function(ctx)
         if e.kind == "xhair" then return D.setXhair(store, v, CHK) end
         if e.kind == "clockkey" then return D.setClockKey(store, v, CHK) end   -- v1.24
         if e.kind == "clockshow" then return D.setClockShow(store, v) end
-        if e.kind == "crewenv" then return D.setCrewEnv(store, v) end          -- Middle Way release 1
         if e.kind == "calls" then return e.call.set(store, v) end               -- v1.37
         return D.setMapsFolder(store, v)
     end
@@ -144,7 +141,7 @@ return function(ctx)
                         if e.kind == "cell" or e.kind == "xhair" or e.kind == "clockkey" then res.keys = true
                         elseif e.kind == "clockshow" then res.clock = true     -- v1.24: the strip map re-reads it
                         elseif e.kind == "units" then res.units = true
-                        elseif e.kind == "crew" or e.kind == "crewenv" then res.crew = true   -- from the next mission
+                        elseif e.kind == "crew" then res.crew = true   -- from the next mission
                         elseif e.kind == "calls" then res.calls = true          -- v1.37: from the next mission
                         else res.tiles = true end
                     end

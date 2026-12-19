@@ -74,13 +74,66 @@ return function(ctx)
 
     function B.up() return on end
 
+    -- v1.39 (Toni, 18 Dec): tell a missing autoexec.cfg line from a protected mission. The bridge needs
+    -- net.allow_dostring_in("server") and ("mission") in Saved Games\DCS\Config\autoexec.cfg.
+    -- Instead of guessing from DCS's error text, the file itself is read (ctx.autoexecPath: a path or a
+    -- function returning one). B.autoexecMissing(text) -> the needed states that have no live line
+    -- (comments after "--" don't count); no file (nil) = both missing.
+    B.NEEDED = { "server", "mission" }
+    function B.autoexecMissing(text)
+        local live = {}
+        if type(text) == "string" then
+            for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+                line = line:gsub("%-%-.*$", "")
+                for st in line:gmatch("allow_dostring_in%s*%(%s*[\"']([%w_]+)[\"']%s*%)") do live[st:lower()] = true end
+            end
+        end
+        local miss = {}
+        for _, st in ipairs(B.NEEDED) do if not live[st] then miss[#miss + 1] = st end end
+        return miss
+    end
+    -- -> list of missing states (empty = both there), the path; nil when the file can't be located
+    local function autoexecCheck()
+        local p = ctx.autoexecPath
+        if type(p) == "function" then local okF, r = pcall(p); p = okF and r or nil end
+        if type(p) ~= "string" or p == "" then return nil end
+        local txt
+        local fh = io.open(p, "r")
+        if fh then txt = fh:read("*a"); fh:close() end
+        return B.autoexecMissing(txt), p, txt ~= nil
+    end
+    B.autoexecCheck = autoexecCheck
+    -- "net.allow_dostring_in("server") and ("mission")" for the log and the on-screen note
+    function B.linesText(miss)
+        local parts = {}
+        for i, st in ipairs(miss or {}) do
+            parts[#parts + 1] = (i == 1 and "net.allow_dostring_in(" or "(") .. string.format("%q", st) .. ")"
+        end
+        return table.concat(parts, " and ")
+    end
+    local function missingLines(what, res)
+        local miss, p, found = autoexecCheck()
+        if miss and #miss > 0 then
+            B.missing = miss
+            log("not started - autoexec.cfg " .. (found and "has no " or "not found, needs ") .. B.linesText(miss) ..
+                " line (" .. tostring(p) .. "); add it, or run \"Set up autoexec.cfg for DCSCrew.bat\", then restart DCS" ..
+                " (" .. what .. " answered: " .. tostring(res) .. ")")
+            return true
+        end
+        return false
+    end
+
     -- ASSUMED (not tested in DCS): the 'mission' state answers "return 'ok'" in an unprotected
     -- mission and fails ("Invalid state name" / an error) in a protected one.
+    -- v1.39: a failure with a line missing from autoexec.cfg -> reason "autoexec" (B.missing = the
+    -- states); with both lines there -> "protected" as before.
     function B.start(why)
         if on then return true end
+        B.missing = nil
         -- a protected (encrypted) mission blocks the 'mission' state: no bridge there (Toni, 16 Dec)
         local okP, resP, successP = pcall(ctx.dostring, "mission", "return 'ok'")
         if not okP or successP == false or tostring(resP):find("Invalid state name", 1, true) then
+            if missingLines("the mission state", resP) then return false, "autoexec" end
             log("not started - the mission state doesn't answer (protected mission?): " .. tostring(resP))
             return false, "protected"
         end
@@ -92,6 +145,7 @@ return function(ctx)
         local src = fh:read("*a"); fh:close()
         local res, err = server(src)
         if not (res and tostring(res):find("^DCSCrew bridge ")) then
+            if missingLines("the server state", res or err) then return false, "autoexec" end
             log("not started - the agent didn't answer: " .. tostring(res or err))
             return false, "no answer"
         end

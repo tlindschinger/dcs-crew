@@ -27,7 +27,6 @@ cdata = {
 	UNITS = "Units (no crew)",
 	CLOCK_KEY = "Strip map clock key",
 	CLOCK_SHOW = "Clock",
-	CREW_ENV = "Crew runs in",
 	CALL_BEACONSND = "Add beacon sound",
 	MAP_CAUCASUS = "Caucasus",
 	MAP_NEVADA = "Nevada",

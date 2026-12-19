@@ -1,25 +1,21 @@
-# Offline test for Middle Way release 1 (15 Dec 2026): DCS Options > Special > DCSCrew
-# "Crew runs in: Auto / Mission scripting / Sandbox" (page option runsIn, config crewRunsIn).
-#   A. SpecialDefs / the Special page hook: values, page -> config, config -> page, bad text kept out.
-#   B. The full hook, single player, every crew aircraft (Mosquito, UH-1H, Mi-8, OH-6) in all three
-#      modes, with the client stand-ins of client_sandbox_test.py and the mission environment answering:
-#        Auto / Mission scripting: the crew script goes to the mission state (net.dostring_in), no sandbox.
-#        Sandbox: client mode forced (one log line), the crew in the client world, nothing to the mission
-#        state, the crew menu received with the same items as in mission mode, a voice played through the
-#        hook, the lost-features note shown once (message box + crew-window status line + log).
-#   D. (Toni, 15 Dec) without the mission bridge (a protected mission) every lost menu item answers
-#      "... not available in Sandbox mode" (Signal Flares, Divert Beacon, DF Mark, DCT Marker, LZ Brief,
-#      the Nearest mark; Mosquito bomb impact reports) - "... on a multiplayer client" on an MP client;
-#      the note is built from what the mission allows (object export off: threat calls / moving ships
-#      added; aircraft export off: said).
-#   Middle Way, 16 Dec 2026: Status > Damage is gone from every crew script (and no F10 menu in any
-#   mode); with the single-player mission bridge (release 2, test/common/mission_bridge_test.py) the
-#   note leaves out F10 marks, DF beacons and flares.
-#   C. Host with Sandbox; the Gazelle always Sandbox (also with Mission scripting); a change mid-mission
-#      applies from the next mission; next mission in Auto: the mission state again.
-# Most crew tests (test/mosquito, huey, mi8, oh6) run the crew script in the mission-runtime harness
-# (env.py's mission Lua state), so they test the Mission scripting path; this file and
-# client_sandbox_test.py / gazelle/sandbox_first_test.py test the Sandbox path. Stand-ins only, not DCS.
+# Offline test for the crew mode. Middle Way release 1 (15 Dec 2026) added DCS Options > Special >
+# DCSCrew "Crew runs in: Auto / Mission scripting / Sandbox"; v1.38 f made Auto = Sandbox; v1.39 (Toni,
+# 18 Dec: "Having sandbox and mission scripting modes is confusing for new users") removed the selector:
+# Sandbox with the mission bridge is the only mode.
+#   A. The selector is gone: no page option runsIn (SpecialDefs, the page hook, optionsDb, options.dlg,
+#      optionsData); a runsIn value left on the page changes nothing.
+#   B. The full hook, single player, every crew aircraft (Mosquito, UH-1H, Mi-8, OH-6), with the client
+#      stand-ins of client_sandbox_test.py and the mission environment answering, with no setting and
+#      with an older config's crewRunsIn = "mission" / "sandbox" / "auto": client mode forced (one log
+#      line), the crew in the client world, nothing to the mission state, the bridge up, the crew menu,
+#      a voice played through the hook, the lost-features note shown once (message box + crew-window
+#      status line + log). crewRunsIn = "mission": one log line says it is ignored.
+#   D. Without the mission bridge (a protected mission) every lost menu item answers "... not available
+#      in Sandbox mode"; "... on a multiplayer client" on an MP client; the note is built from what the
+#      mission allows (object export off: threat calls / moving ships added; aircraft export off: said).
+#   C. Host; the Gazelle (sandbox-first); the next mission; another aircraft in the same mission.
+# Stand-ins only, not DCS. The other crew tests (test/mosquito, huey, mi8, oh6) still run the crew
+# scripts in env.py's stand-in mission state (DCSCREW_DEFAULT_CREW_ENV, offline tests only).
 import os, sys
 import lupa.lua51 as L
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,21 +27,20 @@ MOD = os.path.join(TOP, "mod", "Mods", "Services", "DCSCrew")
 DEFS = os.path.join(MOD, "Common", "Options", "SpecialDefs.lua")
 PAGE = os.path.join(MOD, "Common", "Options", "SpecialPage.lua")
 
-print("== A. SpecialDefs and the page")
+print("== A. The selector is gone (v1.39)")
 l = L.LuaRuntime(unpack_returned_tuples=True)
 l.execute(f"D = dofile({DEFS!r})")
 keys = list(l.eval("D.keys()").values())
-check("runsIn is a page option (after the clock, before the tiles)", "runsIn" in keys
-      and keys.index("runsIn") == keys.index("stripMapClockShow") + 1)
-check("D.index: runsIn kind crewenv", l.eval("D.index().runsIn.kind") == "crewenv")
-check("empty config -> auto", l.eval("D.values({}).runsIn") == "auto")
-check("config crewRunsIn = sandbox -> page sandbox", l.eval("D.values({ crewRunsIn = 'sandbox' }).runsIn") == "sandbox")
-check("unknown config value -> auto", l.eval("D.crewEnv({ crewRunsIn = 'cloud' })") == "auto")
-l.execute("S = {}")
-check("setCrewEnv 'Mission scripting' -> mission", l.eval("D.setCrewEnv(S, ' Mission scripting ')") and l.eval("S.crewRunsIn") == "mission")
-check("setCrewEnv 'SANDBOX' -> sandbox", l.eval("D.setCrewEnv(S, 'SANDBOX')") and l.eval("S.crewRunsIn") == "sandbox")
-ok, why = l.eval("D.setCrewEnv(S, 'elsewhere')")
-check("setCrewEnv bad text refused, config kept", not ok and "Auto / Mission scripting / Sandbox" in why and l.eval("S.crewRunsIn") == "sandbox")
+check("runsIn is not a page option; D.CREW_ENV / D.crewEnv / D.setCrewEnv gone", "runsIn" not in keys
+      and l.eval("D.CREW_ENV") is None and l.eval("D.crewEnv") is None and l.eval("D.setCrewEnv") is None)
+check("D.index / D.values: no runsIn", l.eval("D.index().runsIn") is None and l.eval("D.values({ crewRunsIn = 'mission' }).runsIn") is None)
+OPTS = os.path.join(MOD, "Options")
+for f in ["optionsDb.lua", "options.dlg", "optionsData.lua"]:
+    t = open(os.path.join(OPTS, f), encoding="utf-8").read()
+    check(f"{f}: no Crew runs in / runsIn / Mission scripting", "Crew runs in" not in t and "runsIn" not in t
+          and "Mission scripting" not in t and "CREW_ENV" not in t)
+t = open(PAGE, encoding="utf-8").read()
+check("SpecialPage.lua: no crewenv kind", "crewenv" not in t)
 l.execute('''
 STORE = { hotkey = "Ctrl+Shift+n" }
 PAGEV, SETS, LOGS = {}, {}, {}
@@ -54,14 +49,11 @@ OD = { getPlugin = function(p, k) return PAGEV[k] end, setPlugin = function(p, k
 SP = dofile(PAGEPATH)({ log = function(m) LOGS[#LOGS + 1] = m end, defs = D, optionsData = OD,
   store = function() return STORE end, saveConfig = function() end,
   checkHotkey = function(v) return v end, checkNavKey = function(v) return v end })
-function logs(s) local n = 0 for _, m in ipairs(LOGS) do if m:find(s, 1, true) then n = n + 1 end end return n end
 '''.replace("PAGEPATH", repr(PAGE)))
 l.execute("SP.sync()")
-l.execute("PAGEV.runsIn = 'sandbox'"); r = l.eval("SP.sync()")
-check("page Sandbox -> config crewRunsIn = sandbox, res.crew (next mission)", l.eval("STORE.crewRunsIn") == "sandbox" and r.crew and r.n == 1)
-check("logged: Special page: Crew runs in = sandbox (was auto)", l.eval("logs('Special page: Crew runs in = sandbox (was auto)')") == 1)
-l.execute("STORE.crewRunsIn = 'mission'"); l.eval("SP.sync()")
-check("config mission -> written to the page as text", [(t[1], t[2]) for t in l.eval("SETS").values()] == [("runsIn", "mission")])
+l.execute("PAGEV.runsIn = 'mission'"); r = l.eval("SP.sync()")
+check("a runsIn value left on the page: nothing written to the config, nothing changed",
+      l.eval("STORE.crewRunsIn") is None and (r is None or not r.crew))
 
 OD_LUA = r'''PAGEV = PAGEV or {}
 package.loaded["Options.Data"] = { getPlugin = function(p, k) return PAGEV[k] end,
@@ -97,7 +89,8 @@ def make_env(keys, typ, uid, mode, where="sp", protected=False):
     else:
         e.run("DCS.isMultiplayer = function() return true end; DCS.isServer = function() return true end")
     e.run(OD_LUA)
-    if mode: e.run(f"PAGEV.runsIn = '{mode}'")
+    # v1.39: no selector; mode = an older version's config value crewRunsIn (ignored, Sandbox anyway)
+    if mode: E.put(root + "/Config/DCSCrewConfig.lua", f'config = {{ crewRunsIn = "{mode}" }}\n')
     e.run(f'TYPE = "{typ}"; UNIT_ID = "{uid}"; FL.born = true')
     e.run(f'MISSION.mission.coalition.blue.country[1].helicopter.group[1].units[1].type = "{typ}"')
     e.load_hook()
@@ -136,50 +129,37 @@ def msgs(e):
 
 
 for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
-    for mode in ["mission"]:     # v1.38 f: Auto = Sandbox now (below)
-        print(f"== B. {key}, single player, Crew runs in: {mode}")
+    # v1.39: one mode - with no setting and with an older config's crewRunsIn (mission / auto)
+    for mode in ([None, "mission", "auto"] if key == "UH-1H" else [None, "mission"]):
+        print(f"== B. {key}, single player, config crewRunsIn: {mode or 'not set'} (v1.39: Sandbox only)")
         e = make_env([key], typ, uid, mode)
         e.frames(8)
-        check(f"{key} {mode}: crew script sent to the mission state (net.dostring_in)", len(e.scripts_sent()) >= 1)
-        check(f"{key} {mode}: not loaded into a client world", not e.logs(f"loading {crew} into this client's world"))
-        check(f"{key} {mode}: no Sandbox line, no client mode", not e.logs("Crew runs in: Sandbox")
-              and not e.logs("client mode forced"))
-        check(f"{key} {mode}: {crew} script running in the mission state ({glob})", e.mission.eval(glob) is not None
-              and e.logs(f"{crew} v"))
-        check(f"{key} {mode}: MosquitoAuto sees no client mode", e.ev("DCSCREW_CLIENT_MODE == nil or not DCSCREW_CLIENT_MODE()") is True)
-        check(f"{key} {mode}: no lost-features note", not e.logs("Sandbox mode - not available")
-              and not [m for m in msgs(e) if "Sandbox mode" in m])
-        check(f"{key} {mode}: no errors", not errors(e))
-        if errors(e): print("    ", errors(e)[:4])
-
-    # v1.38 f (Toni, 18 Dec): Auto (and no setting at all) = Sandbox with the SP mission bridge
-    for mode in (["auto", None] if key == "UH-1H" else ["auto"]):
-        print(f"== B. {key}, single player, Crew runs in: {mode or 'not set'} (v1.38: = Sandbox)")
-        e = make_env([key], typ, uid, mode)
-        e.frames(8)
-        one = f"{label}: Crew runs in: Auto (= Sandbox, v1.38) - crew runs in client/sandbox mode (single player), mission environment not used"
+        one = f"{label}: crew runs in client/sandbox mode (single player), mission environment not used"
         check(f"{key} {mode}: one log line '{one}'", len(e.logs(one)) == 1)
         check(f"{key} {mode}: client mode forced, {crew} in the client world, nothing sent to the mission state",
-              e.logs(f"client mode forced for this mission (sandbox (Special page): {key})")
+              e.logs(f"client mode forced for this mission (sandbox: {key})")
               and e.logs(f"loading {crew} into this client's world") and not e.scripts_sent())
         check(f"{key} {mode}: the mission bridge is up", e.logs("mission bridge: up"))
+        ign = "Crew runs in: Mission scripting (DCSCrewConfig.lua, older version) ignored - v1.39 has Sandbox mode only"
+        check(f"{key} {mode}: " + ("the old setting ignored, logged once" if mode == "mission" else "no 'ignored' line"),
+              len(e.logs(ign)) == (1 if mode == "mission" else 0))
         check(f"{key} {mode}: no errors", not errors(e))
         if errors(e): print("    ", errors(e)[:4])
 
-    print(f"== B. {key}, single player, Crew runs in: Sandbox")
-    e = make_env([key], typ, uid, "sandbox")
+    print(f"== B. {key}, single player, Sandbox: the crew's world, the note")
+    e = make_env([key], typ, uid, None)
     e.frames(8)
-    one = f"{label}: Crew runs in: Sandbox (Special page) - crew runs in client/sandbox mode (single player), mission environment not used"
+    one = f"{label}: crew runs in client/sandbox mode (single player), mission environment not used"
     check(f"{key} sandbox: one log line '{one}'", len(e.logs(one)) == 1)
     check(f"{key} sandbox: client mode forced although the mission env answers",
-          e.logs(f"client mode forced for this mission (sandbox (Special page): {key})"))
+          e.logs(f"client mode forced for this mission (sandbox: {key})"))
     check(f"{key} sandbox: {crew} loaded into the client world", e.logs(f"loading {crew} into this client's world")
           and e.ev(f"W().env and W().env.{glob} ~= nil"))
     check(f"{key} sandbox: nothing sent to the mission state (no a_do_script)", not e.scripts_sent())
     check(f"{key} sandbox: {crew} menu received", e.logs(f"{crew} menu received"))
     check(f"{key} sandbox: status 'on this PC (sandbox)'", e.logs("on this PC (sandbox)"))
     # the lost-features note: log, message box, crew-window status line - once
-    note = [m for m in msgs(e) if "Sandbox mode (Special page)" in m]
+    note = [m for m in msgs(e) if "Sandbox mode - the " in m]
     check(f"{key} sandbox: note in the message box once", len(note) == 1 and f"the {crew} runs on this PC" in note[0])
     nt = note[0].replace("\n  ", " ") if note else ""
     check(f"{key} sandbox (mission bridge up): note lists only captures - not DF beacons / Signal Flares / F10 marks / hit / gunfire calls / DCS messages",
@@ -214,7 +194,7 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
     check(f"{key} sandbox: MosquitoAuto sees client mode (DCSCREW_CLIENT_MODE)", e.ev("DCSCREW_CLIENT_MODE ~= nil and DCSCREW_CLIENT_MODE()") is True)
     e.frames(10)
     check(f"{key} sandbox: still one Sandbox line and one note after more frames",
-          len(e.logs("Crew runs in: Sandbox (Special page)")) == 1 and len([m for m in msgs(e) if "Sandbox mode (Special page)" in m]) <= 1
+          len(e.logs(one)) == 1 and len([m for m in msgs(e) if "Sandbox mode - the " in m]) <= 1
           and len(e.logs("Sandbox mode - not available in single player here:")) == 1)
     check(f"{key} sandbox: no errors", not errors(e))
     if errors(e): print("    ", errors(e)[:4])
@@ -244,7 +224,7 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
     e.frames(8)
     e.run(PRESS_LUA)
     NA = "not available in Sandbox mode"
-    nt = " ".join(m.replace("\n  ", " ") for m in msgs(e) if "Sandbox mode (Special page)" in m)
+    nt = " ".join(m.replace("\n  ", " ") for m in msgs(e) if "Sandbox mode - the " in m)
     check(f"{key} protected: the note lists hit / gunfire calls" + (", bomb reports" if bomb else "") + ", F10 marks; no DCS messages (16 Dec)",
           all(x in nt for x in ["We're hit", "Taking fire", "F10 map marks", "Signal Flares"] + (["bomb impact reports"] if bomb else []))
           and "DCS message area" not in nt)
@@ -278,7 +258,7 @@ print("== D. The note from what the mission allows")
 e = make_env(["UH-1H"], "UH-1H", "102", "sandbox")
 e.run("Export.LoIsObjectExportAllowed = function() return true end")
 e.frames(8)
-note = " ".join(m for m in msgs(e) if "Sandbox mode (Special page)" in m)
+note = " ".join(m for m in msgs(e) if "Sandbox mode - the " in m)
 check("object export on: no threat-calls line in the note", note and "missile and threat calls" not in note
       and "aircraft export is off" not in note)
 e.press("Ctrl+Shift+n"); e.frames(0.3)
@@ -286,7 +266,7 @@ check("object export on: status line without 'threat calls'", "Sandbox mode - of
 e = make_env(["UH-1H"], "UH-1H", "102", "sandbox")
 e.run("Export.LoIsObjectExportAllowed = function() return false end")
 e.frames(8)
-note = " ".join(m for m in msgs(e) if "Sandbox mode (Special page)" in m)
+note = " ".join(m for m in msgs(e) if "Sandbox mode - the " in m)
 check("object export off: note adds the missile/threat calls and moving ships", "missile and threat calls, and moving ships" in note
       and "object export is off in this mission" in note)
 check("object export off: logged too", e.logs("missile and threat calls, and moving ships in the divert list (object export is off"))
@@ -295,7 +275,7 @@ check("object export off: status line ends with 'threat calls'", "threat calls" 
 e = make_env(["Mi-8MT"], "Mi-8MT", "102", "sandbox", protected=True)
 e.run("Export.LoIsObjectExportAllowed = function() return true end; FL.allow = false")
 e.frames(8)
-note = " ".join(m for m in msgs(e) if "Sandbox mode (Special page)" in m)
+note = " ".join(m for m in msgs(e) if "Sandbox mode - the " in m)
 check("aircraft export off: the note says so (first), the crew can't start", "Not available here: aircraft export is off in this mission" in note
       and not e.logs("loading Copilot into this client's world"))
 e.frames(10)
@@ -317,58 +297,46 @@ ok, got = answer(e, "Divert>Divert Beacon")
 check("MP client: Divert Beacon keeps the v1.24 text", ok and "Copilot: No DF beacon on a multiplayer client" in got)
 check("MP client: no Sandbox texts", not [m for m in msgs(e) if "Sandbox mode" in m])
 
-print("== C1. Host with Sandbox")
-e = make_env(["UH-1H"], "UH-1H", "102", "sandbox", where="host")
+print("== C1. Host")
+e = make_env(["UH-1H"], "UH-1H", "102", None, where="host")
 e.frames(8)
-check("host: one line '(host)'", len(e.logs("Huey: Crew runs in: Sandbox (Special page) - crew runs in client/sandbox mode (host)")) == 1)
+check("host: one line '(host)'", len(e.logs("Huey: crew runs in client/sandbox mode (host)")) == 1)
 check("host: crew in the client world, nothing to the mission state", e.logs("loading Copilot into this client's world") and not e.scripts_sent())
 check("host: no errors", not errors(e))
 
-print("== C2. The Gazelle stays in Sandbox with Mission scripting")
-e = make_env(["SA342"], "SA342M", "102", "mission")
-e.frames(8)
-check("Gazelle + Mission scripting: sandbox-first line says the setting doesn't apply",
-      len(e.logs("Gazelle: sandbox-first - crew runs in client/sandbox mode (single player), mission environment not used "
-                 "(Crew runs in: Mission scripting doesn't apply to the Gazelle)")) == 1)
-check("Gazelle: crew in the client world, nothing to the mission state",
-      e.logs("loading Copilot into this client's world") and not e.scripts_sent())
-check("Gazelle: no lost-features note (it was built without those features)",
-      not e.logs("Sandbox mode - not available") and not [m for m in msgs(e) if "Sandbox mode (Special page)" in m])
-check("Gazelle: status 'on this PC (sandbox-first)'", e.logs("on this PC (sandbox-first)"))
-e = make_env(["SA342"], "SA342M", "102", "sandbox")
-e.frames(8)
-check("Gazelle + Sandbox: the usual sandbox-first line only", len(e.logs("Gazelle: sandbox-first - crew runs in client/sandbox mode (single player), mission environment not used")) == 1
-      and not e.logs("Crew runs in: Sandbox (Special page)"))
+print("== C2. The Gazelle: sandbox-first, as before (an old crewRunsIn = mission changes nothing)")
+for mode in [None, "mission"]:
+    e = make_env(["SA342"], "SA342M", "102", mode)
+    e.frames(8)
+    check(f"Gazelle {mode}: the sandbox-first line only",
+          len(e.logs("Gazelle: sandbox-first - crew runs in client/sandbox mode (single player), mission environment not used")) == 1
+          and not e.logs("doesn't apply to the Gazelle"))
+    check(f"Gazelle {mode}: crew in the client world, nothing to the mission state",
+          e.logs("loading Copilot into this client's world") and not e.scripts_sent())
+    check(f"Gazelle {mode}: no lost-features note (it was built without those features)",
+          not e.logs("Sandbox mode - not available") and not [m for m in msgs(e) if "Sandbox mode - the " in m])
+    check(f"Gazelle {mode}: status 'on this PC (sandbox-first)'", e.logs("on this PC (sandbox-first)"))
 
-print("== C3. A change mid-mission applies from the next mission")
+print("== C3. The next mission: Sandbox again, the note again, the old setting's line again")
 e = make_env(["OH-6A"], "OH-6A", "102", "mission")
 e.frames(8)
-n0 = len(e.scripts_sent())
-check("mission scripting: Copilot through the mission state", n0 >= 1)
-e.run("PAGEV.runsIn = 'sandbox'"); e.frames(6)
-check("page set to Sandbox mid-mission: logged 'applies from the next mission', still the mission state",
-      len(e.logs("Crew runs in: sandbox (Special page) - applies from the next mission")) == 1
-      and not e.logs("client mode forced") and not e.logs("loading Copilot into this client's world"))
+check("first mission: Sandbox, one 'ignored' line", e.logs("client mode forced for this mission (sandbox: OH-6A)")
+      and len(e.logs("Mission scripting (DCSCrewConfig.lua, older version) ignored")) == 1 and not e.scripts_sent())
 e.run("HANDLER.onSimulationStop()"); e.frames(1)
 e.run("HANDLER.onMissionLoadEnd()"); e.frames(8)
-check("next mission: Sandbox - client mode forced, Copilot in the client world, no new mission script",
-      e.logs("client mode forced for this mission (sandbox (Special page): OH-6A)")
-      and e.logs("loading Copilot into this client's world") and len(e.scripts_sent()) == n0)
-check("next mission: the note again (once for this mission)", len(e.logs("OH-6: Sandbox mode - not available in single player here:")) == 1)
-e.run("PAGEV.runsIn = 'mission'"); e.frames(3)
-e.run("HANDLER.onSimulationStop()"); e.frames(1)
-e.run("HANDLER.onMissionLoadEnd()"); e.frames(8)
-check("and back to Mission scripting: the mission state again", len(e.scripts_sent()) > n0)
+check("next mission: client mode forced again, Copilot in the client world, no mission script",
+      len(e.logs("client mode forced for this mission (sandbox: OH-6A)")) == 2 and not e.scripts_sent())
+check("next mission: the note again (once for this mission)", len(e.logs("OH-6: Sandbox mode - not available in single player here:")) == 2)
 check("no errors", not errors(e))
 if errors(e): print("    ", errors(e)[:4])
 
-print("== C4. Sandbox, then another aircraft in the same mission keeps Sandbox; the Gazelle after it too")
-e = make_env(["UH-1H", "Mi-8MT"], "UH-1H", "102", "sandbox")
+print("== C4. Another aircraft in the same mission keeps Sandbox")
+e = make_env(["UH-1H", "Mi-8MT"], "UH-1H", "102", None)
 e.frames(8)
 e.run('TYPE = "Mi-8MT"; MISSION.mission.coalition.blue.country[1].helicopter.group[1].units[1].type = "Mi-8MT"')
 e.frames(10)
-check("Mi-8 after the Huey (Sandbox): no unforce, no mission script", not e.logs("client mode off") and not e.scripts_sent())
-check("Mi-8: its own Sandbox line", len(e.logs("Mi-8: Crew runs in: Sandbox (Special page)")) == 1)
+check("Mi-8 after the Huey: no unforce, no mission script", not e.logs("client mode off") and not e.scripts_sent())
+check("Mi-8: its own line", len(e.logs("Mi-8: crew runs in client/sandbox mode")) == 1)
 check("no errors", not errors(e))
 if errors(e): print("    ", errors(e)[:4])
 

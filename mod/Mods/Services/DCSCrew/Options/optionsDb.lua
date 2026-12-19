@@ -16,7 +16,7 @@
 local DbOption = require('Options.DbOption')
 local Item = DbOption.Item
 -- v1.36 (Toni's v1.35 log): no DCS gettext (_ / tr) on our labels. DCS's dictionary changes short
--- generic words - "Sandbox" showed as "Bunker 1" in the Crew runs in drop-down. The mod is English
+-- generic words - "Sandbox" showed as "Bunker 1" in a drop-down (v1.35). The mod is English
 -- only, so every label here is the literal string (Options\optionsData.lua too).
 local function plain(s) return tostring(s) end
 
@@ -74,14 +74,6 @@ do
     local items = {}
     for _i, c in ipairs(D.CLOCK_SHOWS) do items[#items + 1] = Item(plain(c.label)):Value(c.value) end
     db[D.CLOCK_SHOW] = DbOption.new():setValue(vals[D.CLOCK_SHOW] or "show"):combo(items)
-end
-
--- Middle Way release 1: "Crew runs in" Auto / Mission scripting / Sandbox (all aircraft, default Auto)
--- ASSUMED: the combo binds and returns its value string as the clock drop-down's does (not tested in DCS)
-if D.CREW_ENV then
-    local items = {}
-    for _i, c in ipairs(D.CREW_ENVS) do items[#items + 1] = Item(plain(c.label)):Value(c.value) end
-    db[D.CREW_ENV] = DbOption.new():setValue(vals[D.CREW_ENV] or "auto"):combo(items)
 end
 
 -- v1.24: crew on/off per aircraft (check boxes, default on). Pattern: DCS-ROLEX /

@@ -1,9 +1,17 @@
-DCSCrew v1.38 - AI crews for DCS World: Mosquito navigator, UH-1H, Mi-8, OH-6A and Gazelle copilot
+DCSCrew v1.39 - AI crews for DCS World: Mosquito navigator, UH-1H, Mi-8, OH-6A and Gazelle copilot
 ==================================================================================================
 One mod that replaces MosquitoCrew v0.44 and HueyCrew v0.02. One hook with a
 shared core; each aircraft has a profile with its own crew script, modules and
 sounds. The behaviour in each aircraft is the same as in the old mod.
 Not yet tested in DCS (the offline tests in the repository pass).
+
+## v1.39 (built 18 Dec; not yet tested in DCS)
+
+- One crew mode: Sandbox with the mission bridge. The "Crew runs in" drop-down is gone from DCS Options > Special > DCSCrew. The crew runs in the client sandbox in single player, as host and as a multiplayer client; in single player and as host the bridge adds F10 marks, flares, DF beacons, hit and gunfire calls. A protected mission or a multiplayer client still runs without the bridge, with the "not available" note once per mission. A crewRunsIn = "mission" left in DCSCrewConfig.lua by an older version is ignored (one log line). DCSCrew.log: "<aircraft>: crew runs in client/sandbox mode (...)".
+- autoexec.cfg: when the mission bridge can't start, DCSCrew now reads Saved Games\DCS\Config\autoexec.cfg to tell a missing line from a protected mission. A missing line is named in DCSCrew.log ("autoexec.cfg has no net.allow_dostring_in(\"mission\") line ...") and on screen once per mission: "DCSCrew: add net.allow_dostring_in("server") and ("mission") to Saved Games\DCS\Config\autoexec.cfg for map marks, flares, DF beacons and hit calls." With both lines there it is still logged as a protected mission.
+- "Set up autoexec.cfg for DCSCrew.bat" in Mods\Services\DCSCrew: finds your Saved Games folder (also on another drive) and DCS / DCS.openbeta, creates Config\autoexec.cfg if missing or backs up an existing one as autoexec.cfg.bak, adds only the missing server / mission lines, keeps everything else, and is safe to run twice. Restart DCS afterwards.
+- Gazelle: Hover in the main menu now requests control at once, as Hover Control does (same 6 kt / 200 fpm gates and calls), and opens the Hover page in the same step. If the copilot already has control, the page just opens. Outside the gates you get the refusal call and the page still opens. Hover Control stays first on the Hover page to request again, or to hand back.
+- Gazelle Viviane heading probe, log only: DCSCrew.log lines "Gazelle: viviane probe: ..." find the Viviane TV display in list_indication(0..20) and log its text once a second for 2 minutes after the Viviane comes on, plus each change. No crew action.
 
 ## v1.38 (built 18 Dec; not yet tested in DCS)
 
@@ -857,13 +865,15 @@ INSTALL
      Mods\Services\DCSCrew\Aircraft\...   (one folder per aircraft)
      Mods\Services\DCSCrew\Python\        (Python 3.12 + Pillow for the strip map)
      Mods\Services\DCSCrew\Install Python for DCSCrew.bat   (only if that Python doesn't work)
+     Mods\Services\DCSCrew\Set up autoexec.cfg for DCSCrew.bat   (v1.39: the two autoexec.cfg lines)
      Scripts\Hooks\DCSCrew_hook.lua        (the loader)
    From v1.22 or older: delete Saved Games\DCS\Scripts\DCSCrew\ (your settings,
    maps and kneeboards are not in it).
-3. Saved Games\DCS\Config\autoexec.cfg: unchanged - the same lines as for MosquitoCrew / HueyCrew:
+3. Saved Games\DCS\Config\autoexec.cfg needs these two lines (v1.39: for the mission bridge -
+   F10 marks, flares, DF beacons and hit calls):
      net.allow_dostring_in("server")
      net.allow_dostring_in("mission")
-     net.allow_dostring_in("export")
+   Run "Set up autoexec.cfg for DCSCrew.bat" in Mods\Services\DCSCrew\ to add them, then restart DCS.
 4. Strip-map tiles (.mbtiles): put them in Saved Games\DCS\DCSCrew\Maps\.
    The optional Caucasus map caucasus_gs200_1980s.mbtiles (Soviet General Staff
    1:200,000, zoom 7-12) goes there too; it is shipped separately, not in the zip.

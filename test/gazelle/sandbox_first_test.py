@@ -163,15 +163,22 @@ check("v1.32: Control - Level Flt at 650 ft in forward flight: 'I have control -
       choose("Control Lvl Flt") and (e.frames(1) or True) and [l for l in e.logs("HoverHold: said:") if "wings level" in l]
       and e.logs("Level Flt holding: altitude"))
 check("v1.32: Hover > Hover Control hands Level Flt back (either item releases whichever hold is on)",
-      choose("Hover") and choose("Hover Control") and "you have control" in msgs().lower() and (e.frames(0.5) or True)
+      choose("Hover") and e.logs("main menu Hover - copilot already has control, page only") and title() == "Copilot > Hover"
+      and "you have control" not in msgs().lower()
+      and choose("Hover Control") and "you have control" in msgs().lower() and (e.frames(0.5) or True)
       and e.ev("W().flags['11703']") == 0)
 check("Hover Control at 650 ft in forward flight: declined with the reason (v1.35: 650 ft is under the 700 ft limit, so the speed)",
       choose("Hover Control") and "can't take control" in msgs() and "too high" not in msgs().split("can't take control")[-1][:80])
 back()
+r0 = msgs().count("can't take control")
+check("v1.39: main menu Hover at 650 ft in forward flight: the refusal call, and the Hover page still opens",
+      choose("Hover") and msgs().count("can't take control") == r0 + 1 and title() == "Copilot > Hover")
+back()
 e.run("HOVERNOW()"); e.frames(0.5)
 check("v1.32: Control - Level Flt in a hover: declined, too slow", choose("Control Lvl Flt") and "too slow for me to hold it" in msgs())
 n0 = e.ev("#AXSENT")
-check("Hover > Hover Control in a stable hover: 'I have control'", choose("Hover") and choose("Hover Control") and (e.frames(1) or True) and "I have control" in msgs())
+check("v1.39: main menu Hover in a stable hover takes control at once: 'I have control', Hover page open",
+      choose("Hover") and (e.frames(1) or True) and "I have control" in msgs() and title() == "Copilot > Hover")
 check("LoSetCommand on 2013 / 2014 / 2015 / 2087 (probe and hold)",
       {c for c in [e.ev(f"AXSENT[{i}].c") for i in range(n0 + 1, e.ev("#AXSENT") + 1)]} >= {2013, 2014, 2015, 2087})
 check("the probe found the stick args", e.logs("probe pitch: LoSetCommand 2013 ok") and e.logs("probe coll: LoSetCommand 2087 ok"))
@@ -201,10 +208,14 @@ check("nothing sent after the hand-back", e.ev("#AXSENT") == n1)
 back()
 def said(t): return sum(1 for l in e.logs("HoverHold: said:") if t.lower() in l.lower())
 h0, y0 = said("I have control"), said("you have control")
-check("Hover Control takes it again, the top-level Control - Level Flt gives the hover back",
-      choose("Hover") and choose("Hover Control") and (e.frames(1) or True) and said("I have control") == h0 + 1
+check("v1.39: main menu Hover takes it again, the top-level Control - Level Flt gives the hover back",
+      choose("Hover") and (e.frames(1) or True) and said("I have control") == h0 + 1
       and (back() or True) and choose("Control Lvl Flt") and said("you have control") == y0 + 1)
-check("Move Up without control: 'use Hover Control first'", choose("Hover") and choose("Move Up") and "use Hover Control first" in msgs())
+h0, y0 = said("I have control"), said("you have control")
+check("v1.39: main menu Hover, then Hover Control at once: control taken and handed back (re-request item stays first)",
+      choose("Hover") and (e.frames(1) or True) and said("I have control") == h0 + 1
+      and choose("Hover Control") and said("you have control") == y0 + 1)
+check("Move Up without control: 'use Hover Control first'", choose("Move Up") and "use Hover Control first" in msgs())
 # safety exit: own data gone
 choose("Hover Control"); e.frames(1)
 back()

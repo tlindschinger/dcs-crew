@@ -137,6 +137,49 @@ check("parse: data only (no globals in the poll text)", h.eval("B.parse('{ os.ex
 check("call / poll while down: nothing", h.eval("select(2, B.call('markToAll', 1))") == "no mission bridge"
       and h.eval("#B.poll(10)") == 0)
 
+print("== 2b. v1.39: autoexec.cfg read to tell a missing line from a protected mission")
+import tempfile
+AE = os.path.join(tempfile.mkdtemp(), "autoexec.cfg")
+h.execute(f"""
+function mkA(answer)
+  SENT = {{}}
+  return MK({{ log = function(s) LOGS[#LOGS + 1] = s end, agentPath = {AGENT!r}, autoexecPath = {AE!r},
+              dostring = function(st, c) SENT[#SENT + 1] = st; return answer(st, c) end }})
+end""")
+def miss(text): return list(h.eval("B.autoexecMissing")(text).values())
+check("autoexecMissing: both lines -> none missing",
+      miss('net.allow_dostring_in("server")\nnet.allow_dostring_in("mission")\n') == [])
+check("autoexecMissing: a commented-out line doesn't count", miss('-- net.allow_dostring_in("mission")\nnet.allow_dostring_in("server")') == ["mission"])
+check("autoexecMissing: single quotes, spaces, other lines kept apart",
+      miss("net.allow_dostring_in ( 'mission' )\nnet.allow_dostring_in('export')") == ["server"])
+check("autoexecMissing: no file -> both", miss(None) == ["server", "mission"])
+check("linesText: both", h.eval("B.linesText({ 'server', 'mission' })") == 'net.allow_dostring_in("server") and ("mission")')
+BLOCK = "function(st, c) if st == 'mission' then return 'Invalid state name', false end return 'x', true end"
+open(AE, "w").write('net.allow_dostring_in("server")\n')
+h.execute("LOGS = {}"); h.execute(f"B = mkA({BLOCK})")
+ok, why = h.eval("B.start('t')")
+check("mission line missing: reason autoexec, B.missing = mission, logged with the line and the .bat",
+      not ok and why == "autoexec" and list(h.eval("B.missing").values()) == ["mission"]
+      and h.eval("logs('not started - autoexec.cfg has no net.allow_dostring_in(\"mission\") line')") == 1
+      and h.eval("logs('Set up autoexec.cfg for DCSCrew.bat')") == 1
+      and h.eval("logs('protected mission?')") == 0)
+os.remove(AE)
+h.execute("LOGS = {}"); h.execute(f"B = mkA({BLOCK})")
+ok, why = h.eval("B.start('t')")
+check("no autoexec.cfg: reason autoexec, both lines named, 'not found' logged",
+      not ok and why == "autoexec" and list(h.eval("B.missing").values()) == ["server", "mission"]
+      and h.eval("logs('autoexec.cfg not found, needs net.allow_dostring_in(\"server\") and (\"mission\")')") == 1)
+open(AE, "w").write('net.allow_dostring_in("server")\nnet.allow_dostring_in("mission")\n')
+h.execute("LOGS = {}"); h.execute(f"B = mkA({BLOCK})")
+ok, why = h.eval("B.start('t')")
+check("both lines there, mission state blocked: protected mission as before", not ok and why == "protected"
+      and h.eval("logs('protected mission?')") == 1)
+open(AE, "w").write('net.allow_dostring_in("mission")\n')
+h.execute("LOGS = {}"); h.execute("B = mkA(function(st, c) if st == 'mission' then return 'ok', true end return 'not allowed', false end)")
+ok, why = h.eval("B.start('t')")
+check("server line missing (mission answers, the agent doesn't): reason autoexec, server named",
+      not ok and why == "autoexec" and list(h.eval("B.missing").values()) == ["server"])
+
 CE = open(os.path.join(HERE, "crew_env_test.py"), encoding="utf-8").read()   # its helpers: make_env, msgs, answer ...
 exec(CE[CE.index("OD_LUA = r'''"):CE.index("for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:")])
 exec(CE[CE.index("MENU_SRC = open"):CE.index("for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:", CE.index("MENU_SRC = open"))])
@@ -168,7 +211,7 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
     check(f"{key}: DF settings with bridge = true, no client / sandbox flags, no truck ({dfg})",
           dfg and e.ev(f"W().env.{dfg}.bridge") is True and e.ev(f"W().env.{dfg}.client") is None
           and e.ev(f"W().env.{dfg}.sandbox") is None and e.ev(f"W().env.{dfg}.truck") is False)
-    note = " ".join(m_ for m_ in msgs(e) if "Sandbox mode (Special page)" in m_)
+    note = " ".join(m_ for m_ in msgs(e) if "Sandbox mode - " in m_)
     check(f"{key}: the note leaves out F10 marks / DF beacons / flares / hit / gunfire calls / bomb reports / DCS messages",
           note and not any(x in note for x in ["F10 map marks", "Divert Beacon", "Signal Flares", "We're hit", "Taking fire",
                                                  "bomb impact reports", "DCS message area"]) and "airfields captured" in note)
@@ -260,7 +303,7 @@ e = make_env(["UH-1H"], "UH-1H", "102", "sandbox", protected=True)
 e.frames(8)
 check("protected + Sandbox: no bridge (logged why), no agent", e.logs("mission bridge: not started - the mission state doesn't answer")
       and not e.ev("CL().bridgeOn()") and e.mission.eval("DCSCREW_BRIDGE") is None)
-note = " ".join(m_ for m_ in msgs(e) if "Sandbox mode (Special page)" in m_)
+note = " ".join(m_ for m_ in msgs(e) if "Sandbox mode - " in m_)
 check("protected: the note lists F10 marks, DF beacons, Signal Flares, \"We're hit\", \"Taking fire\"; no DCS messages",
       all(x in note for x in ["F10 map marks", "Divert Beacon", "Signal Flares", "We're hit", "Taking fire"]) and "DCS message area" not in note)
 cw = open(os.path.join(CLIENT_DIR, "ClientWorld.lua"), encoding="utf-8").read()
@@ -276,11 +319,6 @@ e.run("HANDLER.onMissionLoadEnd()"); e.frames(10)
 check("MP client: no bridge, no agent", not e.ev("CL().bridgeOn()") and e.mission.eval("DCSCREW_BRIDGE") is None
       and not e.logs("mission bridge: up"))
 check("v1.36: MP client: logged why there is no bridge", e.logs("mission bridge: not started - multiplayer client"))
-e = make_env(["UH-1H"], "UH-1H", "102", "mission", protected=True)   # v1.38 f: Auto = Sandbox now; the old Auto = Mission scripting
-e.frames(8)
-check("v1.36: protected mission (Mission scripting, not sandbox): no bridge, logged why, load line says protected mission",
-      not e.ev("CL().bridgeOn()") and e.logs("mission bridge: not started - protected mission")
-      and e.logs("into this client's world (Common\\Client, protected mission, no mission bridge)"))
 e = make_env(["Mi-8MT"], "Mi-8MT", "102", "sandbox", where="host")
 e.mission.execute(REC)
 e.frames(8)
@@ -289,6 +327,18 @@ e.run(PRESS_LUA)
 ok, got = answer(e, "Divert>Airfields>Kutaisi"); e.frames(1)
 ok, got = answer(e, "Divert>Signal Flares"); e.frames(6)
 check("host: Signal Flares through the bridge", mcalls(e, "signalFlare"))
+
+print("== 4c. v1.39: autoexec.cfg without the mission line: the note once per mission")
+e = make_env(["UH-1H"], "UH-1H", "102", None, protected=True)
+open(e.root + "/Config/autoexec.cfg", "w").write('net.allow_dostring_in("server")\n')
+e.frames(8)
+NOTE = 'DCSCrew: add net.allow_dostring_in("mission") to Saved Games\\DCS\\Config\\autoexec.cfg for map marks, flares, DF beacons and hit calls.'
+def shown(e): return len([x for x in e.log() if x.startswith("client message") and NOTE in x])
+check("no bridge; log names the missing line, not 'protected mission?'", not e.ev("CL().bridgeOn()")
+      and e.logs('autoexec.cfg has no net.allow_dostring_in("mission") line') and not e.logs("protected mission?"))
+check("on-screen note: add the line to autoexec.cfg for map marks, flares, DF beacons and hit calls", shown(e) == 1)
+e.run("if CL().slotChange then CL().slotChange() end"); e.frames(8)
+check("still once in this mission", shown(e) == 1)
 
 print("== 4b. v1.36: the Gazelle (sandbox-first) in Auto, single player: the bridge")
 for typ, mode in [("SA342L", None), ("SA342M", "auto"), ("SA342M", "sandbox")]:

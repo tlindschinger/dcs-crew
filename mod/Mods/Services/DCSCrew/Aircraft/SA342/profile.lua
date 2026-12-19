@@ -197,6 +197,7 @@ function P.create(C)
     local crewCalls              -- Crew\CrewCalls.lua, false if missing
     local hover                  -- Hover\HoverHold.lua, false if missing
     local nadir                  -- Nav\SA342Nadir.lua (v1.35: Radio > NADIR to Current), false if missing
+    local viviane                -- Nav\SA342Viviane.lua (v1.39: Viviane heading probe, log only), false if missing
     local apFlagSent             -- last value of flag 11703 (1 = copilot has control) sent
     local F = P.flags
 
@@ -257,6 +258,14 @@ function P.create(C)
             voice = function(file) voiceFile(file, "NADIR") end,
         })
         log("NADIR to Current loaded")
+    end
+
+    -- v1.39 (Toni, 18 Dec): the Viviane heading probe - log lines only ("Gazelle: viviane probe:")
+    local function loadViviane()
+        local path = C.dir .. [[Nav\SA342Viviane.lua]]
+        if lfs.attributes(path, "mode") ~= "file" then log("Viviane probe: " .. path .. " not found - probe off"); viviane = false; return end
+        viviane = dofile(path)({ log = mlog, config = config, now = C.modelTime, Export = C.Export })
+        log("Viviane probe loaded (log only)")
     end
 
     local groundCache = {}
@@ -342,6 +351,8 @@ function P.create(C)
         if not ok then hover = false; log("HoverHold load error: " .. tostring(err)) end
         ok, err = pcall(loadNadir)
         if not ok then nadir = false; log("NADIR load error: " .. tostring(err)) end
+        ok, err = pcall(loadViviane)
+        if not ok then viviane = false; log("Viviane probe load error: " .. tostring(err)) end
     end
 
     ------------------------------------------------------------
@@ -354,6 +365,12 @@ function P.create(C)
                 C.outText("Copilot: hover hold not available (Hover\\HoverHold.lua missing - see DCSCrew.log)", 6)
             end
             return
+        end
+        -- v1.39 (Toni, 18 Dec): "request" = Hover in the main menu - Hover Control's request when the
+        -- copilot hasn't got control; when he has, nothing (the Hover page just opens)
+        if what == "request" then
+            if hover.engaged then log("hover: main menu Hover - copilot already has control, page only"); return end
+            what = "toggle"
         end
         local ctl = what == "toggle" or what == "level"   -- Hover Control / Control - Level Flt (v1.32)
         if ctl and hover.engaged then
@@ -368,6 +385,15 @@ function P.create(C)
         if not C.isHidden() then C.updateWindow() end
     end
     function I.hotkey(action) end   -- no hotkeys (Toni: Control from the wheel / menu only)
+
+    -- v1.39 (Toni, 18 Dec): Hover in the main menu = Hover Control's request (same gates and calls), and
+    -- the Hover page opens in the same step (the core opens it). Handing back stays on the Control menu.
+    function I.onSubmenu(name, top)
+        if top and name == "Hover" then
+            log("hover request: request (main menu Hover)")
+            hoverRequest("request")
+        end
+    end
 
     ------------------------------------------------------------
     -- text keys from the copilot script: "radio", "crew", "hover"
@@ -510,6 +536,10 @@ function P.create(C)
             local okN, errN = pcall(nadir.frame)
             if not okN then log("NADIR error: " .. tostring(errN)); pcall(nadir.missionStop) end
         end
+        if viviane and active then
+            local okV, errV = pcall(viviane.frame)
+            if not okV then log("Viviane probe error: " .. tostring(errV)); viviane = false end
+        end
         if radio and radio.frame then
             local okRF, errRF = pcall(radio.frame)
             if not okRF then log("radio error: " .. tostring(errRF)) end
@@ -535,6 +565,7 @@ function P.create(C)
         ball.at, ball.arg = -1e9, nil
         if radio then pcall(radio.missionStart) end
         if nadir then pcall(nadir.missionStart) end
+        if viviane then pcall(viviane.missionStart) end
         if hover then pcall(hover.missionStart) end
         apFlagSent = nil
         if crewCalls then pcall(crewCalls.missionStart) end
@@ -544,6 +575,7 @@ function P.create(C)
     function I.missionStop()
         if radio then pcall(radio.missionStop) end
         if nadir then pcall(nadir.missionStop) end
+        if viviane then pcall(viviane.missionStop) end
         if hover then pcall(hover.missionStop) end
         apFlagSent = nil
         if crewCalls then pcall(crewCalls.missionStop) end

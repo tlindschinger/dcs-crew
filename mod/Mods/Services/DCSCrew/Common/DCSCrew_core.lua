@@ -997,24 +997,24 @@ return function(H)
     -- applies from the next mission.
     -- ASSUMED (not tested in DCS): the client world's Export data (LoGetSelfData, LoGetWorldObjects, GetDevice)
     -- is all there in single player / as the host, as on an MP client with export allowed.
+    -- v1.39 (Toni, 18 Dec: "Having sandbox and mission scripting modes is confusing for new users"):
+    -- one mode only - Sandbox with the mission bridge. The "Crew runs in" selector is gone; a
+    -- crewRunsIn = "mission" left in DCSCrewConfig.lua by an older version is ignored (one log line).
     function RL.crewEnv()
-        -- DCSCREW_DEFAULT_CREW_ENV: the offline tests only (keeps the older crew tests on the mission state); never set in DCS
-        local v = tostring(type(store) == "table" and store.crewRunsIn or rawget(_G, "DCSCREW_DEFAULT_CREW_ENV") or "auto"):lower()
-        if v ~= "mission" and v ~= "sandbox" then v = "auto" end
-        if RL.crewEnvM == nil then
-            RL.crewEnvM = v
-        elseif v ~= RL.crewEnvM and not RL.crewEnvNoted then
+        if not RL.crewEnvNoted and type(store) == "table" and tostring(store.crewRunsIn or ""):lower() == "mission" then
             RL.crewEnvNoted = true
-            log("Crew runs in: " .. v .. " (Special page) - applies from the next mission")
+            log("Crew runs in: Mission scripting (DCSCrewConfig.lua, older version) ignored - v1.39 has Sandbox mode only")
         end
-        return RL.crewEnvM
+        RL.crewEnvM = "sandbox"
+        return "sandbox"
     end
     function RL.wantsSandbox(P)
         if not P then return false end
-        if P.sandboxFirst then return true end
-        -- v1.38 f (Toni, 18 Dec: "make Sandbox with bridge the default"): Auto = Sandbox (+ the SP / host
-        -- mission bridge where the mission is reachable); only "Mission scripting" keeps the mission state
-        return RL.crewEnv() ~= "mission"
+        RL.crewEnv()
+        -- the offline tests only (test/*/harness.lua stand-ins run the crew scripts in a stand-in mission
+        -- state); never set in DCS
+        if not P.sandboxFirst and rawget(_G, "DCSCREW_DEFAULT_CREW_ENV") == "mission" then return false end
+        return true
     end
     -- the note shown once when Sandbox mode starts for an aircraft: what single player loses
     -- (P.sandboxLosses: { { short = "F10 marks", text = "..." }, ... }); nil for the Gazelle.
@@ -1051,7 +1051,7 @@ return function(H)
             return {
                 log = P.label .. ": Sandbox mode - not available in single player here: " .. table.concat(long, "; ") ..
                     ((av.bridge and #back > 0) and (" (" .. table.concat(back, ", ") .. " work through the mission bridge)") or ""),
-                text = "DCSCrew: Sandbox mode (Special page) - the " .. tostring(P.crew) .. " runs on this PC. Not available here: " ..
+                text = "DCSCrew: Sandbox mode - the " .. tostring(P.crew) .. " runs on this PC. Not available here: " ..
                     table.concat(long, "; ") .. ".",
                 status = "Sandbox mode - off here: " .. table.concat(short, ", "),
             }
@@ -1068,17 +1068,15 @@ return function(H)
             local where = (okMp and mp == true) and ((okS and srv == true) and "host" or "multiplayer client") or "single player"
             local first = P.sandboxFirst
             if where ~= "multiplayer client" then
-                CL.force((first and "sandbox-first: " or "sandbox (Special page): ") .. P.key, true, RL.sandboxNote(P))
+                CL.force((first and "sandbox-first: " or "sandbox: ") .. P.key, true, RL.sandboxNote(P))
             end
             if RL.sandboxLogged ~= P.key then
                 RL.sandboxLogged = P.key
                 if first then
                     log(P.label .. ": sandbox-first - crew runs in client/sandbox mode (" .. where ..
-                        "), mission environment not used" ..
-                        (RL.crewEnv() == "mission" and " (Crew runs in: Mission scripting doesn't apply to the Gazelle)" or ""))
+                        "), mission environment not used")
                 else
-                    log(P.label .. ": Crew runs in: " .. (RL.crewEnv() == "sandbox" and "Sandbox (Special page)" or "Auto (= Sandbox, v1.38)") ..
-                        " - crew runs in client/sandbox mode (" .. where ..
+                    log(P.label .. ": crew runs in client/sandbox mode (" .. where ..
                         "), mission environment not used")
                 end
             end
@@ -1702,7 +1700,15 @@ return function(H)
         local it = id and menu.items[id]
         if not it then return end
         if it.sub then
+            local top = it.parent == menu.root
             menu.cur, menu.page = it.id, 1
+            -- v1.39 (Toni, 18 Dec): a profile may act when a submenu opens (Gazelle: main menu Hover
+            -- requests hover control at once); the page opens either way
+            local I = inst()
+            if I and I.onSubmenu and inMission and not (CL.down and CL.down()) then
+                local okS, errS = pcall(I.onSubmenu, it.name, top)
+                if not okS then log("submenu " .. tostring(it.name) .. ": " .. tostring(errS)) end
+            end
         elseif it.id == RELOAD_ITEM then   -- v1.02: local item, select twice within 5 s
             local t = now()
             if t - RL.menuConfirmAt <= 5 then

@@ -36,6 +36,7 @@ REQUIRED = [
     "Python/sqlite3.dll", "Python/LICENSE.txt", "Python/README.txt", "Python/Lib/site-packages/PIL/Image.py",
     "Install Python for DCSCrew.bat",
     "Common/StripMap/leftover_cmd.py", "Python/_ctypes.pyd",                # v1.37: closes the cmd.exe DCS left open
+    "Set up autoexec.cfg for DCSCrew.bat",                                 # v1.39: the mission bridge's two lines
 ]
 
 print("== 1. Layout")
@@ -55,6 +56,19 @@ check("v1.23: mod/Mods holds only Services/DCSCrew", sorted(os.listdir(os.path.j
 _hook = open(os.path.join(HOOKS, "DCSCrew_hook.lua"), encoding="utf-8").read()
 check("v1.23: the hook is a small loader (< 200 lines, runs Common\\DCSCrew_loader.lua)",
       _hook.count("\n") < 200 and "DCSCrew_loader.lua" in _hook and "setUserCallbacks(" not in _hook.split("----------------------------------------------------------------")[-1])
+
+# v1.39 (Toni, 18 Dec): the autoexec.cfg set-up .bat (static checks; it runs on Windows only)
+_bat = open(os.path.join(S, "Set up autoexec.cfg for DCSCrew.bat"), "rb").read()
+_bt = _bat.decode("ascii")
+_ps = _bt[_bt.rindex("#== PowerShell =="):]
+check("v1.39: autoexec .bat: ASCII, CRLF only", b"\r\n" in _bat and _bat.count(b"\n") == _bat.count(b"\r\n"))
+check("v1.39: autoexec .bat: the PowerShell part starts at its marker (the cmd line builds it from two halves)",
+      _bt.count("#== PowerShell ==") == 1 and "'#== Power' + 'Shell =='" in _bt)
+check("v1.39: autoexec .bat: Saved Games known folder (shell:SavedGames, then the registry), DCS and DCS.openbeta",
+      "shell:SavedGames" in _ps and "4C5C32FF-BB9D-43B0-B5B4-2D72E54EAAA4" in _ps and "'DCS', 'DCS.openbeta'" in _ps)
+check("v1.39: autoexec .bat: needs server and mission, backs up to .bak (numbered if taken), no BOM, waits for a key",
+      "$needed = @('server', 'mission')" in _ps and '"$file.bak"' in _ps and "UTF8Encoding($false)" in _ps
+      and "pause >nul" in _bt and "Restart DCS" in _ps)
 
 check("v1.23: no __pycache__ in the mod tree", not [d for d, ds, _ in os.walk(MODTOP) if "__pycache__" in ds])
 

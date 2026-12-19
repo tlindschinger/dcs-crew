@@ -44,6 +44,9 @@ def make_root(aircraft=None, sounds=None, common_sounds=None, layout="services")
     for a, names in (sounds or {}).items():
         for n in names: put(mod + "/Aircraft/" + a + "/Sounds/" + n, "x " + a)
     for n in (common_sounds or []): put(mod + "/Common/Sounds/" + n, "x common")
+    # v1.39: the mission bridge reads autoexec.cfg (both lines there = a blocked mission state is a
+    # protected mission); test/common/mission_bridge_test.py removes lines to test the note
+    put(root + "/Config/autoexec.cfg", 'net.allow_dostring_in("server")\nnet.allow_dostring_in("mission")\n')
     return root
 
 

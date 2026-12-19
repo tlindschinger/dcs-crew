@@ -21,8 +21,7 @@
 -- units in DCSCrewConfig.lua, read by the radar vectors; nil there = imperial).
 -- v1.24: crew on/off per aircraft: crewMosquito, crewUH1H, crewMi8MT, crewOH6A, crewSA342 (check
 -- boxes, default on; config[<profile key>].crewOn = false: that crew isn't loaded).
--- Middle Way release 1: runsIn = drop-down "Crew runs in" (all aircraft): config crewRunsIn = "auto" /
--- "mission" / "sandbox".
+-- Middle Way release 1: runsIn = drop-down "Crew runs in" - removed in v1.39 (Sandbox only).
 -- v1.37 (Toni, 17 Dec): crew call settings, all aircraft (top-level config, read at mission start):
 --   slipSense drop-down "Sideslip call sensitivity" Low / Med / High = ballThresholdTime 10 / 4 / 2 s,
 --   slipOff check box "Sideslip calls off" = sideslipCalls false, turnDeg drop-down "Turn for track"
@@ -311,28 +310,8 @@ function D.setCrew(store, c, text)
     return true
 end
 
--- Middle Way release 1 (15 Dec 2026, not yet tested in DCS): where the crews run, all aircraft
--- (top-level crewRunsIn in DCSCrewConfig.lua; nil = auto). Auto = as before (mission scripting in
--- single player / as the host, the client world on an MP client or in a protected mission);
--- Mission scripting = the same in release 1; Sandbox = the client world in single player and as the
--- host too (the Gazelle is always Sandbox). Read at mission start: a change applies from the next mission.
--- v1.38 f (Toni, 18 Dec): Auto = Sandbox (with the SP / host mission bridge); Mission scripting = the old Auto.
-D.CREW_ENV = "runsIn"        -- the page option (config: crewRunsIn)
-D.CREW_ENVS = { { value = "auto", label = "Auto" }, { value = "mission", label = "Mission scripting" },
-                { value = "sandbox", label = "Sandbox" } }
-function D.crewEnv(store)
-    local v = tostring((store or {}).crewRunsIn or "auto"):lower()
-    for _, e in ipairs(D.CREW_ENVS) do if e.value == v then return v end end
-    return "auto"
-end
-function D.setCrewEnv(store, text)
-    local v = trim(text):lower()
-    if v == "mission scripting" then v = "mission" end
-    for _, e in ipairs(D.CREW_ENVS) do
-        if e.value == v then store.crewRunsIn = v; return true end
-    end
-    return nil, "not Auto / Mission scripting / Sandbox"
-end
+-- v1.39 (Toni, 18 Dec): the "Crew runs in" selector (Middle Way release 1, option runsIn) is gone -
+-- Sandbox with the mission bridge is the only mode. A crewRunsIn left in the config is ignored (hook).
 
 -- v1.37 (Toni, 17 Dec 2026; not tested in DCS): crew call settings, all aircraft (top-level config;
 -- an aircraft's own value in DCSCrewConfig.lua, e.g. config["OH-6A"].ballThresholdTime, still wins
@@ -421,7 +400,6 @@ function D.values(store)
     out[D.XHAIR_KEY] = D.xhair(store)
     out[D.CLOCK_KEY] = D.clockKey(store)                -- v1.24
     out[D.CLOCK_SHOW] = D.clockShow(store)
-    out[D.CREW_ENV] = D.crewEnv(store)                  -- Middle Way release 1
     for _, t in ipairs(D.TERRAINS) do out[D.tileKey(t.id)] = D.tile(store, t.id) end
     for _, c in ipairs(D.CREWS) do out[D.crewKey(c)] = D.crewOn(store, c) end   -- v1.24
     for _, c in ipairs(D.CALLS) do out[c.key] = c.get(store) end                -- v1.37
@@ -506,7 +484,7 @@ function D.setXhair(store, text, chk)
     return true
 end
 
--- key -> { kind = "cell" / "folder" / "tile" / "units" / "xhair" / "clockkey" / "clockshow" / "crew" / "crewenv" /
+-- key -> { kind = "cell" / "folder" / "tile" / "units" / "xhair" / "clockkey" / "clockshow" / "crew" /
 -- "calls" (v1.37), ... }
 function D.index()
     local ix = {}
@@ -518,7 +496,6 @@ function D.index()
     ix[D.CLOCK_SHOW] = { kind = "clockshow" }
     for _, t in ipairs(D.TERRAINS) do ix[D.tileKey(t.id)] = { kind = "tile", id = t.id } end
     for _, c in ipairs(D.CREWS) do ix[D.crewKey(c)] = { kind = "crew", crew = c } end   -- v1.24
-    ix[D.CREW_ENV] = { kind = "crewenv" }               -- Middle Way release 1
     for _, c in ipairs(D.CALLS) do ix[c.key] = { kind = "calls", call = c } end   -- v1.37
     return ix
 end
@@ -532,7 +509,6 @@ function D.keys()
     out[#out + 1] = D.XHAIR_KEY
     out[#out + 1] = D.CLOCK_KEY                         -- v1.24
     out[#out + 1] = D.CLOCK_SHOW
-    out[#out + 1] = D.CREW_ENV                          -- Middle Way release 1 (on the clock row)
     for _, t in ipairs(D.TERRAINS) do out[#out + 1] = D.tileKey(t.id) end
     for _, c in ipairs(D.CREWS) do out[#out + 1] = D.crewKey(c) end   -- v1.24
     for _, c in ipairs(D.CALLS) do out[#out + 1] = c.key end           -- v1.37

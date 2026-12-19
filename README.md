@@ -9,6 +9,14 @@ v1.08 adds a Mi-8MTV2 copilot and flight engineer (new, ported from the UH-1H). 
 
 It runs one hook with a shared core and a profile for each aircraft. Each aircraft should behave as it did in its old mod. Nothing here has been tested in DCS yet; the offline tests in `test/` pass, but they use stand-ins for DCS functions.
 
+## v1.39 (built 18 Dec; not yet tested in DCS)
+
+- One crew mode: Sandbox with the mission bridge. The "Crew runs in" drop-down is gone from DCS Options > Special > DCSCrew. The crew runs in the client sandbox in single player, as host and as a multiplayer client; in single player and as host the bridge adds F10 marks, flares, DF beacons, hit and gunfire calls. A protected mission or a multiplayer client still runs without the bridge, with the "not available" note once per mission. A crewRunsIn = "mission" left in DCSCrewConfig.lua by an older version is ignored (one log line). DCSCrew.log: "<aircraft>: crew runs in client/sandbox mode (...)".
+- autoexec.cfg: when the mission bridge can't start, DCSCrew now reads Saved Games\DCS\Config\autoexec.cfg to tell a missing line from a protected mission. A missing line is named in DCSCrew.log ("autoexec.cfg has no net.allow_dostring_in(\"mission\") line ...") and on screen once per mission: "DCSCrew: add net.allow_dostring_in("server") and ("mission") to Saved Games\DCS\Config\autoexec.cfg for map marks, flares, DF beacons and hit calls." With both lines there it is still logged as a protected mission.
+- "Set up autoexec.cfg for DCSCrew.bat" in Mods\Services\DCSCrew: finds your Saved Games folder (also on another drive) and DCS / DCS.openbeta, creates Config\autoexec.cfg if missing or backs up an existing one as autoexec.cfg.bak, adds only the missing server / mission lines, keeps everything else, and is safe to run twice. Restart DCS afterwards.
+- Gazelle: Hover in the main menu now requests control at once, as Hover Control does (same 6 kt / 200 fpm gates and calls), and opens the Hover page in the same step. If the copilot already has control, the page just opens. Outside the gates you get the refusal call and the page still opens. Hover Control stays first on the Hover page to request again, or to hand back.
+- Gazelle Viviane heading probe, log only: DCSCrew.log lines "Gazelle: viviane probe: ..." find the Viviane TV display in list_indication(0..20) and log its text once a second for 2 minutes after the Viviane comes on, plus each change. No crew action.
+
 ## v1.38 (built 18 Dec; not yet tested in DCS)
 
 - DF beacon sound without the Python tool: DCS Options > Special > DCSCrew has "Add beacon sound" (ticked by default, beside Crew runs in). When a mission has no beacon sound, DCSCrew adds Y_morse_code.ogg to the loaded mission as it starts (single player and host), so DF beacons are heard. The .miz file itself is not changed. DCSCrew.log says whether it worked. "Add beacon sound.pyw" is still there as a fallback.
@@ -1058,7 +1066,7 @@ The full install notes are in `mod/Mods/Services/DCSCrew/Common/README.txt`, whi
 
 1. Delete the old mods: `Saved Games\DCS\Scripts\Hooks\MosquitoCrew_hook.lua`, `HueyCrew_hook.lua`, `MosquitoAuto_Loader.lua` (if present), and the folders `Saved Games\DCS\Scripts\MosquitoCrew\` and `Scripts\HueyCrew\`.
 2. Unzip the zip anywhere and copy its two folders, `Mods` and `Scripts`, into `Saved Games\DCS\` (merge with the folders already there). You get `Mods\Services\DCSCrew\...` (the mod) and `Scripts\Hooks\DCSCrew_hook.lua` (the loader). Updating from v1.22 or older: delete `Saved Games\DCS\Scripts\DCSCrew\` (v1.23 warns while it is there). Your settings, maps and kneeboards are not in it.
-3. Leave `Saved Games\DCS\Config\autoexec.cfg` as it is. It needs the same `net.allow_dostring_in("server")`, `("mission")` and `("export")` lines as before.
+3. `Saved Games\DCS\Config\autoexec.cfg` needs `net.allow_dostring_in("server")` and `net.allow_dostring_in("mission")` (v1.39: for the mission bridge - F10 marks, flares, DF beacons, hit calls). Run `Set up autoexec.cfg for DCSCrew.bat` in `Mods\Services\DCSCrew\` to add them, then restart DCS.
 4. Put strip-map `.mbtiles` files in `Saved Games\DCS\DCSCrew\Maps\`. The old `MosquitoCrew\Maps\` and `HueyCrew\Maps\` folders are still searched if they exist. The optional Caucasus map `caucasus_gs200_1980s.mbtiles` (Soviet General Staff 1:200,000, zoom 7-12) goes there too; it is shipped separately, not in the zip.
 5. Keys, the second maps folder, the tile file per map and Imperial / Metric for aircraft without a crew are on DCS Options > Special > DCSCrew (v1.23). For the strip map's Python see `Install Python for DCSCrew.bat` in `Mods\Services\DCSCrew\` (only needed if the Python that comes with DCSCrew doesn't work).
 6. Settings are saved in `Config\DCSCrewConfig.lua`. On the first start the mod builds this file from `MosquitoCrewConfig.lua` and `HueyCrewConfig.lua` and leaves the old files untouched. The log is `Logs\DCSCrew.log`.
@@ -1068,7 +1076,7 @@ The full install notes are in `mod/Mods/Services/DCSCrew/Common/README.txt`, whi
 The zip holds `mod/`'s two folders at its top level (v1.23):
 
 ```
-Mods/Services/DCSCrew/...        the mod (entry.lua, Options/, Common/, Aircraft/, Python/, the .bat)
+Mods/Services/DCSCrew/...        the mod (entry.lua, Options/, Common/, Aircraft/, Python/, the two .bat files)
 Scripts/Hooks/DCSCrew_hook.lua   the loader
 ```
 

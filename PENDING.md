@@ -1386,7 +1386,10 @@ Toni to check in DCS (v1.37):
   wheel and strip map as in Sandbox. Then Mission scripting: crew in the mission state as before.
 
 
-## Next build (v1.39) - collected, not built
+## v1.39 (built 18 Dec at Toni's "publish 1.39"; not tested in DCS)
+
+Built in Claude (GitHub tlindschinger/dcs-crew, release "DCSCrew v1.39"). Items 1-5 below are DONE; notes after the list.
+
 
 1. Remove Mission scripting mode (Toni, 18 Dec: "Having sandbox and mission scripting modes is confusing for new users").
    - The only mode is Sandbox WITH the bridge.
@@ -1423,6 +1426,49 @@ Toni to check in DCS (v1.37):
    - Hover Control stays as the first item on the Hover page (re-request after a refusal or a handback).
    - Handing back stays on the Control menu only.
    - Check in DCS: Hover from the main menu in a steady hover (request + page), while drifting > 6 kt (refusal + page), and again while already holding (page only).
+
+Done (18 Dec, not tested in DCS):
+- 1: RL.crewEnv / RL.wantsSandbox (DCSCrew_core.lua): Sandbox for every profile; crewRunsIn = "mission" in the config ->
+  "Crew runs in: Mission scripting (DCSCrewConfig.lua, older version) ignored - v1.39 has Sandbox mode only" once per mission.
+  Selector removed from SpecialDefs.lua, SpecialPage.lua, optionsDb.lua and tools/make_options_dlg.py (options.dlg /
+  optionsData.lua regenerated). Log line now "<label>: crew runs in client/sandbox mode (<where>), mission environment
+  not used"; note text "DCSCrew: Sandbox mode - the <crew> runs on this PC. Not available here: ...".
+  NOT DONE (Toni, 18 Dec: publish now, migrate later): the mission-state load path stays in the core, reachable only
+  through the test-only global DCSCREW_DEFAULT_CREW_ENV = "mission" (never set in DCS). See "v1.40 candidates".
+  The manual drafts were not changed (draft2 already describes v1.39).
+- 2: MissionBridge.lua reads autoexec.cfg (ctx.autoexecPath = lfs.writedir() .. Config\autoexec.cfg) when the mission
+  probe or the agent fails: a missing line -> reason "autoexec" (log names the line(s) and the .bat), else "protected"
+  as before. Client.lua shows Toni's note once per mission. This replaces the ASSUMED error-text comparison.
+- 3: Mods\Services\DCSCrew\Set up autoexec.cfg for DCSCrew.bat (cmd + embedded PowerShell; shell:SavedGames, then the
+  registry known folder, then %USERPROFILE%\Saved Games; .bak, .bak1 ... if taken; UTF-8 without BOM). Not run here
+  (no Windows): static checks in test/common/layout_test.py only.
+- 4: Aircraft\SA342\Nav\SA342Viviane.lua v0.01, loaded by the SA342 profile; config vivianeIndication (fix the id),
+  vivianeProbe = false (off). test/gazelle/sa342_viviane_test.py.
+- 5: core menuPress calls I.onSubmenu(name, top) when a submenu opens (in a mission, not stood down); SA342 profile:
+  top-level "Hover" -> hoverRequest("request") (engaged: page only; else Hover Control's request).
+  test/gazelle/sandbox_first_test.py section 5 updated (main menu Hover now takes control by itself).
+- Tests: full suite 148 files, all pass.
+
+Check in DCS (v1.39):
+1. SP, Huey / Mi-8 / OH-6A / Mosquito: DCSCrew.log "<aircraft>: crew runs in client/sandbox mode (single player)" and
+   "mission bridge: up"; DCS Options > Special > DCSCrew has no "Crew runs in" drop-down; Add beacon sound still on the clock row.
+2. Remove the mission line from autoexec.cfg (keep a copy), restart DCS, start a mission: the on-screen
+   "DCSCrew: add net.allow_dostring_in("mission") ..." note once; dcs.log / DCSCrew.log name the line, no "protected mission?".
+3. Run "Set up autoexec.cfg for DCSCrew.bat": it names your Saved Games folder, backs up autoexec.cfg, adds the missing
+   line; run it again: "already has both lines". Restart DCS: "mission bridge: up" again.
+4. Gazelle, Viviane on, slew left and right, switch advanced / normal pages, then send the "Gazelle: viviane probe:" lines.
+5. Gazelle: Hover from the main menu in a steady hover (control taken + Hover page), while drifting > 6 kt (refusal +
+   page), and again while the copilot holds (page only). Note: Hover then Hover Control now hands control straight back.
+
+## v1.40 candidates
+
+1. Move the remaining crew tests onto the Sandbox path (Toni, 18 Dec: "publish now, migrate later").
+   - 65 test files still run the crew scripts in env.py's stand-in mission state through DCSCREW_DEFAULT_CREW_ENV =
+     "mission": test/common (atc_vectors, calls_settings, client_sandbox, crew_off, dispatch, mission_stop, navkeys,
+     oldhook, other_aircraft, paths, protected_mission, reload, sounds, stripmap_any, units, waypoint_box,
+     window_layout), mosquito (14), huey (11), mi8 (11), oh6 (12).
+   - Batches: test/common first, then one aircraft at a time; push each batch when it passes.
+   - When all are moved: remove DCSCREW_DEFAULT_CREW_ENV and the mission-state crew load path from DCSCrew_core.lua.
 
 ## Shelved, low priority (Toni, 17 Dec)
 

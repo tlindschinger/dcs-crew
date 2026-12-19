@@ -306,17 +306,15 @@ check("v1.24: crew on/off: check boxes, default ticked, crewOn = false in the co
       all(db[k].kind == "checkbox" for k in ("crewMosquito", "crewUH1H", "crewMi8MT", "crewOH6A"))
       and db.crewMosquito.value is True and db.crewUH1H.value is True and db.crewOH6A.value is True and db.crewMi8MT.value is False)
 # v1.36: the drop-down items are the literal labels - no gettext (DCS's dictionary: Sandbox -> Bunker 1)
-envs = [(i.name, i.value) for i in db[l.eval("D.CREW_ENV")]["items"].values()]
-check("v1.36: Crew runs in items are the literal labels Auto / Mission scripting / Sandbox (a translating _() is not used)",
-      envs == [("Auto", "auto"), ("Mission scripting", "mission"), ("Sandbox", "sandbox")])
+check("v1.39: no Crew runs in option on the page", l.eval("D.CREW_ENV") is None and db.runsIn is None)
 clk = [(i.name, i.value) for i in db[l.eval("D.CLOCK_SHOW")]["items"].values()]
 check("v1.36: Clock items literal (Shown / Hidden), tile list starts with the literal Automatic",
       clk == [("Shown", "show"), ("Hidden", "hide")] and cau[0][0] == "Automatic")
 check("v1.36: optionsDb.lua never calls the gettext _()", o.eval("GETTEXT_CALLS") is None)
 od = open(os.path.join(MOD, "Options", "optionsData.lua"), encoding="ascii").read()
 od_code = "\n".join(x for x in od.splitlines() if not x.lstrip().startswith("--"))
-check("v1.36: optionsData.lua labels are plain strings (no _() calls), e.g. CREW_ENV = \"Crew runs in\"",
-      "_(" not in od_code and 'CREW_ENV = "Crew runs in",' in od)
+check("v1.36: optionsData.lua labels are plain strings (no _() calls), e.g. CLOCK_SHOW = \"Clock\"; v1.39: no CREW_ENV",
+      "_(" not in od_code and 'CLOCK_SHOW = "Clock",' in od and "CREW_ENV" not in od)
 check("logged: file count and installed maps", any("2 tile file(s); maps installed: Caucasus, Syria" in m for m in o.eval("LOGS").values()))
 o.execute(r'''
 DLG = {}

@@ -33,7 +33,7 @@ d.execute(f"D = dofile({os.path.join(MOD, 'Common', 'Options', 'SpecialDefs.lua'
 keys = list(d.eval("D.keys()").values())
 kids = {name: panel.children[name] for name in panel.children.keys()}
 bound = {n for n in kids if n.endswith("EditBox") or n.endswith("ComboList") or n.endswith("CheckBox")}
-COMBOS = ("unitsOther", "stripMapClockShow", "runsIn",   # v1.24: the clock shown / hidden drop-down; Middle Way r1: Crew runs in
+COMBOS = ("unitsOther", "stripMapClockShow",             # v1.24: the clock shown / hidden drop-down (v1.39: Crew runs in removed)
           "slipSense", "turnDeg")                       # v1.37: sideslip call sensitivity, turn for track deg
 BOXES = ("slipOff", "turnOff", "beaconSnd")              # v1.37: "... calls off" check boxes; v1.38: Add beacon sound
 def wname(k):
@@ -43,10 +43,10 @@ def wname(k):
 want = {wname(k) for k in keys}
 check(f"{len(want)} bound widgets, one per option, no others", bound == want)
 bs = kids.get("beaconSndCheckBox")
-check("v1.38: Add beacon sound check box on the clock row, right of Crew runs in, inside the panel",
-      bs is not None and bs.params.bounds.y == kids["runsInComboList"].params.bounds.y
-      and bs.params.bounds.x >= kids["runsInComboList"].params.bounds.x + kids["runsInComboList"].params.bounds.w
-      and bs.params.bounds.x + bs.params.bounds.w <= 974)
+check("v1.38: Add beacon sound check box on the clock row, right of the Clock drop-down, inside the panel; v1.39: no Crew runs in",
+      bs is not None and bs.params.bounds.y == kids["stripMapClockShowComboList"].params.bounds.y
+      and bs.params.bounds.x >= kids["stripMapClockShowComboList"].params.bounds.x + kids["stripMapClockShowComboList"].params.bounds.w
+      and bs.params.bounds.x + bs.params.bounds.w <= 974 and "runsInComboList" not in kids and "runsInLabel" not in kids)
 check("edit boxes are EditBox, tiles ComboList, crews CheckBox",
       all(kids[n].type == ("ComboList" if n.endswith("ComboList") else "CheckBox" if n.endswith("CheckBox") else "EditBox") for n in bound))
 check("v1.24: crew check boxes in one row (v1.30: five, + Gazelle), ticked, labelled, with the Crew on: label",

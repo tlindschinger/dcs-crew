@@ -115,7 +115,9 @@ return function(ctx)
         local okB, mkB = pcall(load, "MissionBridge.lua")
         if okB then
             CL.bridge = mkB({ log = ctx.log, agentPath = ctx.dir .. "MissionBridgeAgent.lua",
-                dostring = function(st, code) return net.dostring_in(st, code) end })
+                dostring = function(st, code) return net.dostring_in(st, code) end,
+                -- v1.39: read to tell a missing line from a protected mission
+                autoexecPath = function() return require("lfs").writedir() .. [[Config\autoexec.cfg]] end })
         else
             log("client: " .. tostring(mkB) .. " - no mission bridge in Sandbox mode")
         end
@@ -195,6 +197,14 @@ return function(ctx)
                 return
             end
             state.bridgeWhy = "not started - " .. tostring(reason or "failed") .. " (" .. tostring(state.sbLabel or "sandbox") .. ")"
+            -- v1.39 (Toni, 18 Dec): a line missing from autoexec.cfg - one on-screen note per mission
+            if reason == "autoexec" and not state.autoexecNoted then
+                state.autoexecNoted = true
+                local okT, lines = pcall(CL.bridge.linesText, CL.bridge.missing)
+                lines = (okT and lines ~= "") and lines or 'net.allow_dostring_in("server") and ("mission")'
+                CL.showText("DCSCrew: add " .. lines .. " to Saved Games\\DCS\\Config\\autoexec.cfg" ..
+                    " for map marks, flares, DF beacons and hit calls.", 20)
+            end
             return                                -- MissionBridge logged the detail
         end
         state.bridgeWhy = why
@@ -381,6 +391,7 @@ return function(ctx)
     function CL.missionLoad()
         W.stop("mission load")
         bridgeStop("mission load")
+        state.autoexecNoted = nil                 -- v1.39: the autoexec.cfg note, once per mission
         state.forced, state.sandbox, state.note = nil, nil, nil   -- v1.25: the next mission decides again
         state.down, state.checkAt, state.startAt, state.noted, state.unit = nil, -1e9, -1e9, false, nil
     end

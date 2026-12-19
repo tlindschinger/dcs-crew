@@ -15,7 +15,7 @@ Layout, panel 974 x 680 (DCS-ROLEX: 974 x 600; v1.23: 620; v1.37: 680):
   key help 2                              y 266
   second maps folder + F10 point key + units drop-down    y 298
   maps help                               y 326
-  strip map clock key + clock shown/hidden y 354  (v1.24; Middle Way r1: + Crew runs in; v1.38: + Add beacon sound)
+  strip map clock key + clock shown/hidden y 354  (v1.24; v1.38: + Add beacon sound; v1.39: Crew runs in removed)
   tiles help                              y 386
   14 map rows in 2 columns of 7           y 414 .. 606 (step 28)
   v1.24: crew on/off check boxes (v1.30: 5) y 614
@@ -204,12 +204,6 @@ def build():
     add(widget(D.CLOCK_SHOW + "Label", "Static", "LabelSkin", 310, CLOCK_Y, 60, ROW_H, "$CLOCK_SHOW"))
     add(widget(D.CLOCK_SHOW + "ComboList", "ComboList", "ComboListSkin", 375, CLOCK_Y, 110, ROW_H,
                tooltip="Elapsed-time clock above the strip map: Shown / Hidden"))
-    # Middle Way release 1: where the crews run (all aircraft), on the clock row
-    cdata.append(("CREW_ENV", "Crew runs in"))
-    add(widget(D.CREW_ENV + "Label", "Static", "LabelSkin", 500, CLOCK_Y, 110, ROW_H, "$CREW_ENV"))
-    add(widget(D.CREW_ENV + "ComboList", "ComboList", "ComboListSkin", 615, CLOCK_Y, 170, ROW_H,
-               tooltip="Auto = as before; Mission scripting; Sandbox = the crew runs on this PC as on an MP client "
-                       "(some single-player features off; the Gazelle is always Sandbox). From the next mission"))
     # v1.38 (Toni, 17 Dec): "Add beacon sound" check box on the clock row (default ticked)
     bs = next(c for c in (D.CALLS[i] for i in range(1, len(D.CALLS) + 1)) if c.key == D.BEACON_SND)
     cdata.append(("CALL_" + D.BEACON_SND.upper(), bs.label))

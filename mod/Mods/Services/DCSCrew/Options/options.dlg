@@ -1344,30 +1344,6 @@ dialog = {
 					["skin"] = ComboListSkin,
 					["type"] = "ComboList",
 				},
-				["runsInLabel"] = {
-					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 110, ["x"] = 500, ["y"] = 354 },
-						["enabled"] = true,
-						["text"] = "$CREW_ENV",
-						["tooltip"] = "",
-						["visible"] = true,
-						["zindex"] = 0,
-					},
-					["skin"] = LabelSkin,
-					["type"] = "Static",
-				},
-				["runsInComboList"] = {
-					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 170, ["x"] = 615, ["y"] = 354 },
-						["enabled"] = true,
-						["text"] = "",
-						["tooltip"] = "Auto = as before; Mission scripting; Sandbox = the crew runs on this PC as on an MP client (some single-player features off; the Gazelle is always Sandbox). From the next mission",
-						["visible"] = true,
-						["zindex"] = 0,
-					},
-					["skin"] = ComboListSkin,
-					["type"] = "ComboList",
-				},
 				["beaconSndCheckBox"] = {
 					["params"] = {
 						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 795, ["y"] = 354 },

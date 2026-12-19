@@ -1,5 +1,6 @@
 ----------------------------------------------------------------
--- DCSCrew_hook.lua  v1.38
+-- DCSCrew_hook.lua  v1.39
+-- v1.39: one crew mode (Sandbox with the mission bridge; Crew runs in selector removed); autoexec.cfg lines named in the log and on screen; Set up autoexec.cfg for DCSCrew.bat; Gazelle Viviane heading probe (log only); Gazelle main menu Hover requests control
 -- v1.38: Special page "Add beacon sound"; Gazelle Hover submenu with Hover Control first; dynamic MP slot route from the aircraft or the F10 route tool presets; waypoint box wrong-hemisphere hint; Crew runs in Auto = Sandbox with the mission bridge
 -- v1.37: strip map helper v0.35 closes the leftover cmd.exe tab; Gazelle: "Stabilize it for me please, Boss" on a hover decline, sideslip calls twice as lenient; Special page: sideslip call sensitivity + off, turn for track 10/20/30 deg + off
 -- v1.36: strip map helper v0.34 (stale-request skip, heartbeat during builds, build time limit, big/unindexed .mbtiles hardening, helper restart); Special page labels not translated (no "Bunker 1"); mission bridge for the Gazelle (sandbox-first) in SP / host
@@ -107,7 +108,7 @@
 -- Saved Games\DCS\Mods\Services\DCSCrew\ (entry.lua: DCS Options > Special page);
 -- the hook's body is Common\DCSCrew_loader.lua there. Install: copy the zip's
 -- Mods and Scripts folders into Saved Games\DCS (merge).
-local VERSION = "1.38"
+local VERSION = "1.39"
 
 local okLfs, lfs = pcall(require, "lfs")
 if not okLfs then lfs = nil end
