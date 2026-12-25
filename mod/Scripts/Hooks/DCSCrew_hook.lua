@@ -1,5 +1,11 @@
 ----------------------------------------------------------------
--- DCSCrew_hook.lua  v1.39
+-- DCSCrew_hook.lua  v1.45
+-- v1.45: Gazelle hover limits widened; Mosquito Navigator voice George; Stop Bomb Run closes the bomb doors and deselects the target; DCSCrew icon
+-- v1.44: Gazelle hover crosswind (12 deg tilt) and Move Left / Right; strip map Follow by position in every aircraft; head select through submenus; Gazelle ballThreshold 0.4
+-- v1.43: Gazelle Follow Viviane / Athos; head select for the wheel; Wheel Menu locks key presses locks nothing unless only the menu keys can be locked; tests on the Sandbox path (batch 1)
+-- v1.42: wheel hit cells above the picture and to the hub / rim, the mouse selection stays; Wheel Menu locks key presses locks only the menu keys; head tracking probe (log only)
+-- v1.41: the whole wheel slice takes the mouse; Special page Wheel Menu locks key presses; strip map helper v0.36 stops when DCS closes; Gazelle probe v0.03 (ADI bars and source selector)
+-- v1.40: autoexec.cfg lists (userhooks + server only; bridge in protected missions too); Special page is the default at each mission start; Special page check boxes save; DF marks on MHz / FM; Gazelle T4 / NG voice calls; wheel mouse hover highlights the wedge; LZ brief only when selected; Control key wording; OH-6A RefAlt log once; Gazelle Viviane / Athos probe v0.02
 -- v1.39: one crew mode (Sandbox with the mission bridge; Crew runs in selector removed); autoexec.cfg lines named in the log and on screen; Set up autoexec.cfg for DCSCrew.bat; Gazelle Viviane heading probe (log only); Gazelle main menu Hover requests control
 -- v1.38: Special page "Add beacon sound"; Gazelle Hover submenu with Hover Control first; dynamic MP slot route from the aircraft or the F10 route tool presets; waypoint box wrong-hemisphere hint; Crew runs in Auto = Sandbox with the mission bridge
 -- v1.37: strip map helper v0.35 closes the leftover cmd.exe tab; Gazelle: "Stabilize it for me please, Boss" on a hover decline, sideslip calls twice as lenient; Special page: sideslip call sensitivity + off, turn for track 10/20/30 deg + off
@@ -108,7 +114,7 @@
 -- Saved Games\DCS\Mods\Services\DCSCrew\ (entry.lua: DCS Options > Special page);
 -- the hook's body is Common\DCSCrew_loader.lua there. Install: copy the zip's
 -- Mods and Scripts folders into Saved Games\DCS (merge).
-local VERSION = "1.39"
+local VERSION = "1.49"
 
 local okLfs, lfs = pcall(require, "lfs")
 if not okLfs then lfs = nil end

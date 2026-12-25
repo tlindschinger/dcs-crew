@@ -37,7 +37,7 @@
 --   "a,<idx>" waypoint is used). A target with a new id or moved > 100 m asks the crew script for a
 --   diversion map (divert flag = 2, "automatic"), as the Divert button does (flag = 1): at most one
 --   request per 5 s, none while the route says "v,1" (already drawn for this target), the first
---   target of a mission is only remembered. The window is not opened; an open one updates in place.
+--   target of a mission is only remembered (v1.48: only when it is a route waypoint, WP...). The window is not opened; an open one updates in place.
 -- DCSCrew v1.02: M.destroy() closes the window for good ("Reload DCSCrew").
 -- DCSCrew v1.01: no "helper_alive.txt" yet (StripMap helper never started) no longer
 --   stops the build with a tonumber error and leaves it stuck at "waits for the
@@ -828,7 +828,7 @@ return function(ctx)
             end
         end
         if kind == "divert" and (not div or #div.wps < 2) then
-            build.message = "No diversion yet - Divert > Strip Map in the " .. CREW() .. " menu"
+            build.message = "No diversion yet - Nearest > Strip Map in the " .. CREW() .. " menu"
             M.refresh(); return
         end
         if kind == "route" and generic() and (not route or #route.wps < 2 or route.source == "mission") then
@@ -1067,15 +1067,46 @@ return function(ctx)
         return best
     end
 
+    -- v1.44 (Toni, 20 Dec: in a crew aircraft the page didn't turn after the waypoint, because nothing moves the
+    -- DCT Waypoint choice on). With a route waypoint as the crew's target, Follow starts on the leg to it and then
+    -- goes by your position like the aircraft without a crew: once the leg after the shown one is the nearest
+    -- (you flew past its end), the page turns, one leg at a time, and keeps going down the route. A new target
+    -- (DCT Waypoint, Prev / Next Leg) starts again from its leg. No route target: the nearest leg, as before.
     function M.followLeg()
         if not route or #route.wps < 2 then return view.leg end
         local n = #route.wps - 1
+        local near = nearestLeg()
         if route.active and route.active >= 1 then
+            local aLeg
             for i, wp in ipairs(route.wps) do
-                if wp.idx == route.active then return math.max(1, math.min(n, i - 1)) end
+                if wp.idx == route.active then aLeg = math.max(1, math.min(n, i - 1)); break end
+            end
+            if aLeg then
+                local L = aLeg
+                if view.passFrom ~= route.active then view.passSeen = false end   -- v1.45: a new target starts over
+                if view.passFrom == route.active and view.leg and view.leg > aLeg and view.leg <= n then L = view.leg end
+                -- v1.45: only a real passage counts - we must have been seen on the shown leg first, so choosing
+                -- a waypoint behind you (or one you are already past) doesn't turn the page by itself
+                if near == L then view.passSeen = true end
+                if near and near == L + 1 and view.passSeen then
+                    log(string.format("strip map: past the end of leg %d - following leg %d", L, near))
+                    L = near
+                    -- v1.45 (Toni, 20 Dec): the new leg's end waypoint becomes the crew's steering point too
+                    -- (DCT Waypoint, as Next Leg sends it), so the steering cues follow the page
+                    local leg = legs[near]
+                    local idx = leg and leg.toIdx
+                    if idx and not generic() and ctx.selectRouteWaypoint and auto.legLast ~= ("WP" .. idx .. ":" .. idx) then
+                        local ok, sent, why = pcall(ctx.selectRouteWaypoint, idx)
+                        log("strip map: Follow: " .. CREW() .. " DCT WP" .. idx ..
+                            ((ok and sent) and " sent" or (" not sent (" .. tostring(ok and (why or "no menu item") or sent) .. ")")))
+                        if ok and sent and M.legTarget then M.legTarget(idx) end
+                    end
+                end
+                view.passFrom = route.active
+                return L
             end
         end
-        return nearestLeg() or view.leg
+        return near or view.leg
     end
 
     ------------------------------------------------------------
@@ -1305,6 +1336,7 @@ return function(ctx)
             end
         end
         if mbox.BtnOptions then mbox.BtnOptions:setText((inOptions or destView) and "Back" or "Options") end
+        if mbox.BtnFollow then mbox.BtnFollow:setText(view.follow and "Following" or "Follow") end   -- v1.45
         if mbox.BtnClose then
             local w = rowW.BtnClose or 48
             mbox.BtnClose:setBounds(MAP_W - 3 - w, 2, w, 24); mbox.BtnClose:setVisible(true)
@@ -1551,7 +1583,12 @@ return function(ctx)
         end
         ctx.addClick(mbox.BtnPrev, function() M.step(-1) end)
         ctx.addClick(mbox.BtnNext, function() M.step(1) end)
-        ctx.addClick(mbox.BtnFollow, function() view.follow = true; M.methodNote = nil; M.refresh() end)
+        -- v1.45 (Toni, 20 Dec): the button toggles - "Following" while on, click again to stop following
+        ctx.addClick(mbox.BtnFollow, function()
+            view.follow = not view.follow; M.methodNote = nil
+            log("strip map: Follow " .. (view.follow and "on" or "off (button)"))
+            M.refresh()
+        end)
         ctx.addClick(mbox.BtnRebuild, function()
             M.methodNote = nil
             M.startBuild("Rebuild button", (view.div and div) and "divert" or "route")
@@ -1984,7 +2021,13 @@ return function(ctx)
     local function autoCheck(r)
         local t = targetOf(r)
         if not t then return end
-        if not auto.seen then auto.seen, auto.last = true, t; return end   -- the mission's first target
+        -- the mission's first target is only remembered when it is a route waypoint (the crew starts on WP1);
+        -- v1.48 (Toni, 23 Dec: an "lz" marker picked as the first target drew no map until Divert): a marker,
+        -- NEAREST or pasted point picked by the pilot is a new target like any other
+        if not auto.seen then
+            auto.seen = true
+            if tostring(t.id or ""):match("^WP") then auto.last = t; return end
+        end
         if not M.autoOn() then auto.last, auto.pending, auto.dueAt = t, nil, nil; return end   -- off: only follow it
         if legAnswer(t) then return end              -- v1.30: Prev / Next Leg's own target, any delay
         if sameTarget(auto.pending or auto.last, t) then return end

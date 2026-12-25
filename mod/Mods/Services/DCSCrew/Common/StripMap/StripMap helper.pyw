@@ -1,5 +1,12 @@
 r"""
-StripMap helper.pyw - DCSCrew strip-map helper (v0.35; DCSCrew v1.00 paths)
+StripMap helper.pyw - DCSCrew strip-map helper (v0.36; DCSCrew v1.00 paths)
+
+v0.36 (DCSCrew v1.41, Toni 19 Dec: the cmd window still stays open, "close python immediately when DCS
+closes, not 15 minutes later"): DCS is checked every 5 s (was 60 s). Once this helper has seen DCS
+running, it stops as soon as DCS is gone. Started by hand before DCS (never seen DCS yet): the 15-minute
+rule as before. helper_log says v0.35's cmd.exe check found its parent already gone each time
+("parent process ... already gone"), so the open window is probably held by the running helper; if it
+closes when the helper stops, that confirms it.
 
 v0.35 (DCSCrew v1.37): with Windows Terminal as the default terminal a blank cmd.exe tab stayed
 open after DCS started the helper (Toni, v1.36; v0.33's detached relaunch didn't remove it). The
@@ -54,8 +61,8 @@ window then says "DCS didn't start Python"). Double-click this file once
 (before or while DCS runs). It has no window; it watches
 Saved Games\DCS\DCSCrew\StripMap\request.txt, which the mod writes
 whenever it wants maps, and builds them with stripmap.py. It quits by itself
-15 minutes after DCS is closed (or if nothing asks for maps for 15 minutes
-while DCS isn't running). Only one copy runs at a time.
+within 5 seconds after DCS is closed (v0.36), or after 15 minutes if DCS
+hasn't been started since the helper started. Only one copy runs at a time.
 
 Start it with Windows instead: press Win+R, type  shell:startup , and put a
 shortcut to this file in that folder.
@@ -93,6 +100,7 @@ REQUEST = os.path.join(WORK, "request.txt")
 ALIVE = os.path.join(WORK, "helper_alive.txt")
 LOG = os.path.join(WORK, "helper_log.txt")
 IDLE_QUIT_S = 15 * 60
+DCS_CHECK_S = 5.0            # v0.36: was 60 s
 POLL_S = 0.5
 DONE = os.path.join(WORK, "helper_done.txt")          # v0.34: last finished build id
 CHILD_ERR = os.path.join(WORK, "helper_build_err.txt")  # v0.34: the build process's error output
@@ -100,7 +108,7 @@ STALE_REQUEST_S = 10 * 60    # v0.34: at start, an older request.txt is not buil
 BUILD_TIMEOUT_S = 120        # v0.34: a build process running longer is stopped
 BEAT_S = 1.0                 # v0.34: heartbeat during a build
 CREATE_NO_WINDOW = 0x08000000
-HELPER_VERSION = "0.35"      # kept in sync with HelperStart.lua (stripmap_clock_test, stripmap_helper_test)
+HELPER_VERSION = "0.36"      # kept in sync with HelperStart.lua (stripmap_clock_test, stripmap_helper_test)
 DETACHED_ARG = "--detached"  # v0.33: this copy was started detached by the first one
 IS_WINDOWS = os.name == "nt"
 DETACHED_PROCESS = 0x00000008
@@ -493,6 +501,7 @@ def main(argv=None):
         log(f"stopped pid {pid}" if stop_pid(pid) else f"could not stop pid {pid} - close pythonw.exe in Task Manager")
     log(f"helper {HELPER_VERSION} started (Python {sys.version.split()[0]}, {sys.executable})")
     done, last_busy, last_dcs_check, last_stop_try = read_done(), time.time(), 0, time.time()
+    seen_dcs = False                                   # v0.36: DCS seen running by this copy
     hb = Heartbeat()
     # v0.34: a request left from before the helper started is built only when it is recent
     first_id, _ = read_request()
@@ -521,10 +530,17 @@ def main(argv=None):
                 log(traceback.format_exc())
             last_busy = time.time()
         now = time.time()
-        if now - last_dcs_check > 60:
+        if now - last_dcs_check >= DCS_CHECK_S:
             last_dcs_check = now
             if dcs_running():
-                last_busy = now
+                last_busy, seen_dcs = now, True
+            elif seen_dcs:                             # v0.36: DCS was running and is gone - stop now
+                log("DCS closed - helper stops")
+                try:
+                    os.remove(ALIVE)
+                except OSError:
+                    pass
+                return 0
         if now - last_busy > IDLE_QUIT_S:
             log("DCS not running for 15 minutes - helper stops")
             try:

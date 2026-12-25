@@ -6,15 +6,15 @@
 -- mission-side agent (MissionBridgeAgent.lua, sent once per mission with net.dostring_in('server')):
 --   F10 map marks (the crew reads the mark events and draws its own: Nearest, AUTO TARGET),
 --   signal flares, DF beacons (radio transmitters).
--- No bridge on a multiplayer client (no mission state), in a protected mission (the 'mission'
--- state answers "Invalid state name"). Then those items stay "not available" (release 1).
+-- No bridge on a multiplayer client (no mission state). v1.40: protected missions have the bridge too
+-- (Toni's test, 19 Dec). Without it those items stay "not available" (release 1).
 -- v1.36 (Toni's v1.35 log): the Gazelle (sandbox-first) gets the bridge too in SP / as host - its
 -- script now has the F10 marks, Divert Beacon, ADF to DF Mark and Signal Flares items. Client.lua
 -- logs why the bridge is / isn't up ("mission bridge: ...").
 --
 -- make(ctx) -> B
 --   ctx: log(msg), dostring(state, code) -> res, success (net.dostring_in), agentPath, now()
---   B.start(why) -> ok, reason   inject the agent (probe 'mission' first: protected = no bridge)
+--   B.start(why) -> ok, reason   inject the agent; reason "autoexec" (B.missing) / "no answer" / "agent missing"
 --   B.up() -> bool
 --   B.call(name, ...) -> ok, err  one of the agent's CALLS (marks, flares, transmitters)
 --   B.poll() -> list of events   plain tables { id, time, idx, text, pos, coalition, groupID,
@@ -74,25 +74,39 @@ return function(ctx)
 
     function B.up() return on end
 
-    -- v1.39 (Toni, 18 Dec): tell a missing autoexec.cfg line from a protected mission. The bridge needs
-    -- net.allow_dostring_in("server") and ("mission") in Saved Games\DCS\Config\autoexec.cfg.
-    -- Instead of guessing from DCS's error text, the file itself is read (ctx.autoexecPath: a path or a
-    -- function returning one). B.autoexecMissing(text) -> the needed states that have no live line
-    -- (comments after "--" don't count); no file (nil) = both missing.
-    B.NEEDED = { "server", "mission" }
+    -- v1.40 (Toni's v1.39 test, 19 Dec): autoexec.cfg holds LISTS since DCS 2.9.18 (as in Toni's file):
+    --     net.allow_unsafe_api = { "userhooks", }
+    --     net.allow_dostring_in = { "server", ... }
+    -- The bridge needs "userhooks" in the first and "server" in the second - nothing else (Toni: bridge,
+    -- DF beacons and the Mosquito bomb panel all work with "mission" removed, also in a protected mission).
+    -- When the agent doesn't answer, the file itself is read (ctx.autoexecPath: a path or a function
+    -- returning one) to name what is missing. B.autoexecMissing(text) -> list of { list, value } not
+    -- there ("--" comments don't count; table.insert(net.allow_..., "x") counts too); no file (nil) = both.
+    B.NEEDED = { { list = "allow_unsafe_api", value = "userhooks" }, { list = "allow_dostring_in", value = "server" } }
     function B.autoexecMissing(text)
-        local live = {}
+        local have = {}
         if type(text) == "string" then
-            for line in (text .. "\n"):gmatch("([^\n]*)\n") do
-                line = line:gsub("%-%-.*$", "")
-                for st in line:gmatch("allow_dostring_in%s*%(%s*[\"']([%w_]+)[\"']%s*%)") do live[st:lower()] = true end
+            local code = {}
+            for line in (text .. "\n"):gmatch("([^\n]*)\n") do code[#code + 1] = (line:gsub("%-%-.*$", "")) end
+            code = table.concat(code, "\n")
+            for _, need in ipairs(B.NEEDED) do
+                local l = need.list
+                local function add(block)
+                    for v in block:gmatch("[\"']([%w_]+)[\"']") do have[l .. "/" .. v:lower()] = true end
+                end
+                for block in code:gmatch(l .. "%s*=%s*(%b{})") do add(block) end
+                for v in code:gmatch("table%.insert%s*%(%s*net%." .. l .. "%s*,%s*[\"']([%w_]+)[\"']") do
+                    have[l .. "/" .. v:lower()] = true
+                end
             end
         end
         local miss = {}
-        for _, st in ipairs(B.NEEDED) do if not live[st] then miss[#miss + 1] = st end end
+        for _, need in ipairs(B.NEEDED) do
+            if not have[need.list .. "/" .. need.value] then miss[#miss + 1] = need end
+        end
         return miss
     end
-    -- -> list of missing states (empty = both there), the path; nil when the file can't be located
+    -- -> list of missing entries (empty = all there), the path, found; nil when the file can't be located
     local function autoexecCheck()
         local p = ctx.autoexecPath
         if type(p) == "function" then local okF, r = pcall(p); p = okF and r or nil end
@@ -103,40 +117,32 @@ return function(ctx)
         return B.autoexecMissing(txt), p, txt ~= nil
     end
     B.autoexecCheck = autoexecCheck
-    -- "net.allow_dostring_in("server") and ("mission")" for the log and the on-screen note
+    -- '"server" in net.allow_dostring_in and "userhooks" in net.allow_unsafe_api' (log and on-screen note)
     function B.linesText(miss)
         local parts = {}
-        for i, st in ipairs(miss or {}) do
-            parts[#parts + 1] = (i == 1 and "net.allow_dostring_in(" or "(") .. string.format("%q", st) .. ")"
+        for _, m in ipairs(miss or {}) do
+            parts[#parts + 1] = string.format("%q in net.%s", tostring(m.value), tostring(m.list))
         end
         return table.concat(parts, " and ")
     end
-    local function missingLines(what, res)
+    local function missingLines(res)
         local miss, p, found = autoexecCheck()
         if miss and #miss > 0 then
             B.missing = miss
             log("not started - autoexec.cfg " .. (found and "has no " or "not found, needs ") .. B.linesText(miss) ..
-                " line (" .. tostring(p) .. "); add it, or run \"Set up autoexec.cfg for DCSCrew.bat\", then restart DCS" ..
-                " (" .. what .. " answered: " .. tostring(res) .. ")")
+                " (" .. tostring(p) .. "); run \"Set up autoexec.cfg for DCSCrew.bat\" or add it, then restart DCS" ..
+                " (the server state answered: " .. tostring(res) .. ")")
             return true
         end
         return false
     end
 
-    -- ASSUMED (not tested in DCS): the 'mission' state answers "return 'ok'" in an unprotected
-    -- mission and fails ("Invalid state name" / an error) in a protected one.
-    -- v1.39: a failure with a line missing from autoexec.cfg -> reason "autoexec" (B.missing = the
-    -- states); with both lines there -> "protected" as before.
+    -- v1.40: no 'mission' probe any more (it answered without "mission" allowed, and protected missions
+    -- don't block the bridge - Toni, 19 Dec). The agent goes to the 'server' state; if it doesn't
+    -- answer: reason "autoexec" (B.missing = what the file lacks) or "no answer".
     function B.start(why)
         if on then return true end
         B.missing = nil
-        -- a protected (encrypted) mission blocks the 'mission' state: no bridge there (Toni, 16 Dec)
-        local okP, resP, successP = pcall(ctx.dostring, "mission", "return 'ok'")
-        if not okP or successP == false or tostring(resP):find("Invalid state name", 1, true) then
-            if missingLines("the mission state", resP) then return false, "autoexec" end
-            log("not started - the mission state doesn't answer (protected mission?): " .. tostring(resP))
-            return false, "protected"
-        end
         local fh = io.open(ctx.agentPath, "r")
         if not fh then
             log("not started - agent file missing: " .. tostring(ctx.agentPath))
@@ -145,7 +151,7 @@ return function(ctx)
         local src = fh:read("*a"); fh:close()
         local res, err = server(src)
         if not (res and tostring(res):find("^DCSCrew bridge ")) then
-            if missingLines("the server state", res or err) then return false, "autoexec" end
+            if missingLines(res or err) then return false, "autoexec" end
             log("not started - the agent didn't answer: " .. tostring(res or err))
             return false, "no answer"
         end

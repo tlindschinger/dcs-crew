@@ -91,6 +91,8 @@ HOVER HOLD
   crewHoverSatS (1), crewHoverOscGuard (true).
   v1.32 position loop firmer: crewHoverPosK 0.18 (0.12), crewHoverMaxSpeedMs 1.5
   (1.0), crewHoverVelKi 0.05 (0.04), crewHoverMaxTiltDeg 6 (5).
+  v1.44 crosswind: crewHoverMaxTiltDeg 12 (6), the wind trim may use all of it,
+  crewHoverExitPitchDeg 18 (15).
 
   v1.33 (Toni's v1.32 cruise test; not yet tested in DCS): if he declines, each control
   goes back to ONE estimate of where you had it and never more than 0.05 from it (v1.32

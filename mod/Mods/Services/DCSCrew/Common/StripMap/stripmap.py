@@ -174,7 +174,7 @@ def fit_header(draw, info, width, size):
     return f, lines, height(lines)
 
 
-def window_map(leg_map, track, info, labels, width, height, var=0.0, marks=None, pts=None):
+def window_map(leg_map, track, info, labels, width, height, var=0.0, marks=None, pts=None, turn=None):
     """Leg map fitted into width x height (portrait), track up, with a leg
     line at the top, bigger waypoint markers and a compass rose.
     marks=(t0, t1) (v1.24): minute marks, elapsed seconds at the leg's start and end;
@@ -199,6 +199,8 @@ def window_map(leg_map, track, info, labels, width, height, var=0.0, marks=None,
         draw.ellipse([x - 9, y - 9, x + 9, y + 9], outline=colour, width=4)
         tw = draw.textlength(text, font=small)
         tx = x + 14 if x + 14 + tw < width - 4 else x - 14 - tw
+        if colour == "darkred" and turn is not None and 0 < turn < 180 and x - 14 - tw > 4:
+            tx = x - 14 - tw                        # v1.46: the turn arrow goes right - label on the left
         draw.rectangle([tx - 3, y - 10, tx + tw + 3, y + 10], fill=(255, 255, 255, 190))
         draw.text((tx, y), text, fill=colour, font=small, anchor="lm")
         wp_boxes.append((tx - 3, y - 10, tx + tw + 3, y + 10))
@@ -212,6 +214,12 @@ def window_map(leg_map, track, info, labels, width, height, var=0.0, marks=None,
             p1, p2 = (ox + w / 2, oy + h * 11 / 12), (ox + w / 2, oy + h / 12)
         draw_minute_marks(draw, marks[0], marks[1], p1, p2, size=1.0, font=get_font(max(11, width // 38)),
                           small_font=get_font(max(9, width // 46)), avoid=wp_boxes, end_r=12)  # v1.25
+
+    if turn is not None:                            # v1.46: the turn arrow from the end waypoint
+        from kneeboard_core import draw_turn_arrow, TURN_ARROW_PX
+        pe = (ox + pts[1][0] * scale, oy + pts[1][1] * scale) if pts else (ox + w / 2, oy + h / 12)
+        draw_turn_arrow(draw, pe, turn, TURN_ARROW_PX * width / 420.0, max(2.0, 6 * scale), start_r=9,
+                        box=(ox, max(oy, top), ox + w, oy + h))
 
     # compass rose (track up), like the kneeboard page
     cx, cy = width / 2, top + area_h / 2
@@ -601,9 +609,11 @@ def build(args):
             "" if divert else f"  {fmt_time(cum_secs)} CUM")
         name = f"win_div_b{args.build}.png" if divert else f"win_leg{i + 1}_b{args.build}.png"
         leg_map = gen.create_leg_map(a, b, track)
+        # v1.46: the turn arrow toward the next leg (none on the last leg or a diversion map)
+        turn = None if divert or i + 2 >= len(wps) else gen.leg_turn_angle(a, b, wps[i + 2])
         marks = (cum_secs - secs, cum_secs)  # v1.24: minute marks (divert: 0 .. its time; one leg)
         window_map(leg_map, track, info, (lab(a), lab(b)), args.width, args.height, var,
-                   marks=marks, pts=getattr(gen, "last_leg_px", None)).save(os.path.join(out_dir, name))
+                   marks=marks, pts=getattr(gen, "last_leg_px", None), turn=turn).save(os.path.join(out_dir, name))
         if args.kneeboard:
             os.makedirs(args.kneeboard, exist_ok=True)
             gen.create_leg_map = lambda *_a, _m=leg_map: _m      # same map, drawn once
@@ -611,7 +621,7 @@ def build(args):
             gen.calculate_bearing = lambda *_a, _t=shown: _t
             try:
                 page = gen.create_leg_kneeboard(a, b, i + 1, total, cum_secs / 60, int(round(speed)),
-                                                 leg_secs=secs, marks=marks)
+                                                 leg_secs=secs, marks=marks, turn=turn)
             finally:
                 del gen.create_leg_map
                 del gen.calculate_bearing

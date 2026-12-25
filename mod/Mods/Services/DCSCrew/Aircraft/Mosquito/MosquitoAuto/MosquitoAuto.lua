@@ -30,6 +30,11 @@
 --   performClickableAction(cmd, value) (as Edward's EdwardControls.lua does on a
 --   client), one step at a time, same mosquito_bomb_panel.lua, never before
 --   LoGetSelfData().Flags.Born and only in a Mosquito.
+-- DCSCrew v1.45 (Toni, 20 Dec): flag 7701 = 2 (client: DCSCREW_MOSQUITO_BOMB_PANEL("close")) closes the bomb
+--   doors when the Navigator's bomb run is stopped: device 17 / 3001 / +1 (bomb doors lever up). ASSUMED: device 17 is
+--   the three-way selector (the input file's bomb_doors_lever_push_up, Button_1 = 3001), the same one the panel
+--   file's last steps push down (-1) to open them. v1.45 fix (Toni, 20 Dec: the doors stayed open): it is a rocker,
+--   one notch per push with a 0 release, so both open and close push twice with releases. A close asked for while the panel sequence runs waits for it.
 -- Errors and status go to Saved Games\DCS\Logs\dcs.log, tag "MosquitoAuto".
 ----------------------------------------------------------------
 
@@ -56,6 +61,24 @@ local CFG = {
 
 local automation = nil
 local isBusy     = false
+local busyKind   = nil     -- v1.45: "panel" or "close"
+local pendingClose = false   -- v1.45: a close asked for while the panel sequence ran
+
+-- v1.45: bomb doors lever up (close). The lever is a rocker (clickabledata BOMB_DOORS, mcabin_rocker): each push
+-- (+1 up / -1 down) moves it one notch and 0 releases it, as in the game's own autostart (Macro_sequencies.lua:
+-- 1, 1, -1, 0 = neutral). Release, up, release, up, release: fully up (doors closed) from down or neutral.
+local CLOSE_STEPS = { { 0.00, 0 }, { 0.10, 1 }, { 0.20, 0 }, { 0.30, 1 }, { 0.40, 0 } }
+local DOORS_CLOSE = { t0 = nil, i = 1 }
+function DOORS_CLOSE.update(now, clickFn)
+    if not DOORS_CLOSE.t0 then DOORS_CLOSE.t0, DOORS_CLOSE.i = now, 1 end
+    while CLOSE_STEPS[DOORS_CLOSE.i] and now - DOORS_CLOSE.t0 >= CLOSE_STEPS[DOORS_CLOSE.i][1] do
+        clickFn(17, 3001, CLOSE_STEPS[DOORS_CLOSE.i][2])
+        DOORS_CLOSE.i = DOORS_CLOSE.i + 1
+    end
+    if CLOSE_STEPS[DOORS_CLOSE.i] then return false end
+    DOORS_CLOSE.t0 = nil
+    return true
+end
 local nextPoll   = 0
 local simRunning = false
 local clickState = nil   -- state that worked for clicks this mission
@@ -255,6 +278,7 @@ local handler = {}
 
 function handler.onSimulationStart()
     isBusy, automation, nextPoll, clickState = false, nil, 0, nil
+    busyKind, pendingClose = nil, false
     simRunning = true
     if onClient() then          -- v1.24: no states to probe on a client; the Navigator calls in directly
         logInfo("Ready (multiplayer client: the Navigator's request comes straight in, switches from the hook)")
@@ -274,6 +298,7 @@ end
 
 function handler.onSimulationStop()
     isBusy, automation, simRunning = false, nil, false
+    busyKind, pendingClose = nil, false
 end
 
 function handler.onSimulationFrame()
@@ -288,11 +313,20 @@ function handler.onSimulationFrame()
             isBusy = false
         elseif done then
             isBusy = false
-            logInfo("Bomb panel sequence complete (clicks via " .. tostring(clickState) .. ")" ..
-                (onClient() and " - multiplayer client" or (clientMode() and " - client mode (protected mission)" or "")))
-            showMessage("Navigator: Bomb panel setup complete", 5)
-            -- spoken by the MosquitoCrew mod (v0.13) when it loaded this file
-            if type(MOSQUITOCREW_VOICE) == "function" then pcall(MOSQUITOCREW_VOICE, "bomb_panel_set.ogg") end
+            if busyKind == "close" then
+                logInfo("Bomb doors lever up - doors closing (clicks via " .. tostring(clickState) .. ")")
+            else
+                logInfo("Bomb panel sequence complete (clicks via " .. tostring(clickState) .. ")" ..
+                    (onClient() and " - multiplayer client" or (clientMode() and " - client mode (protected mission)" or "")))
+                showMessage("Navigator: Bomb panel setup complete", 5)
+                -- spoken by the MosquitoCrew mod (v0.13) when it loaded this file
+                if type(MOSQUITOCREW_VOICE) == "function" then pcall(MOSQUITOCREW_VOICE, "bomb_panel_set.ogg") end
+            end
+            busyKind = nil
+            if pendingClose then                -- v1.45: the run was stopped while the panel was being set up
+                pendingClose = false
+                automation, busyKind, isBusy = DOORS_CLOSE, "close", true
+            end
         end
         return
     end
@@ -302,9 +336,18 @@ function handler.onSimulationFrame()
     nextPoll = now + CFG.POLL_INTERVAL
 
     if clientMode() then return end   -- v1.24 client / v1.25 protected mission: the Navigator calls in directly
-    if getFlag() ~= 1 then return end
+    local req = getFlag()
+    if req ~= 1 and req ~= 2 then return end
 
     setFlag(0)  -- consume the request (like clearFile() did)
+
+    if req == 2 then                    -- v1.45: bomb run stopped - close the bomb doors
+        if getPlayerType() == CFG.AIRCRAFT_TYPE then
+            automation, busyKind, isBusy = DOORS_CLOSE, "close", true
+            logInfo("Bomb run stopped - closing the bomb doors")
+        end
+        return
+    end
 
     local typeName = getPlayerType()
     if typeName == nil then
@@ -317,7 +360,7 @@ function handler.onSimulationFrame()
 
     if loadAutomation() and automation.start and automation.update then
         automation.start(now)
-        isBusy = true
+        isBusy, busyKind = true, "panel"
         logInfo("Bomb panel sequence started")
     else
         showMessage("Navigator: Bomb panel script failed to load - see dcs.log", 8)
@@ -326,8 +369,18 @@ end
 
 -- DCSCrew v1.24: the client Navigator's request (DCSCREW_CLIENT_BOMB_PANEL in the client world).
 -- Returns true when the sequence starts (or already runs), else false, reason.
-function DCSCREW_MOSQUITO_BOMB_PANEL()
+function DCSCREW_MOSQUITO_BOMB_PANEL(what)
     if not simRunning then return false, "no mission running" end
+    if what == "close" then                -- v1.45: bomb run stopped - close the bomb doors
+        if isBusy then pendingClose = (busyKind == "panel"); return true end
+        local d = selfData()
+        if not (d and d.Name == CFG.AIRCRAFT_TYPE and type(d.Flags) == "table" and d.Flags.Born == true) then
+            return false, "not in a Mosquito"
+        end
+        automation, busyKind, isBusy = DOORS_CLOSE, "close", true
+        logInfo("Bomb run stopped - closing the bomb doors (multiplayer client / client mode)")
+        return true
+    end
     if isBusy then return true end
     local d = selfData()
     if not (d and type(d.Flags) == "table" and d.Flags.Born == true) then
@@ -342,7 +395,7 @@ function DCSCREW_MOSQUITO_BOMB_PANEL()
         return false, "bomb panel script failed to load - see dcs.log"
     end
     automation.start(DCS.getModelTime())
-    isBusy = true
+    isBusy, busyKind = true, "panel"
     logInfo("Bomb panel sequence started (" .. (onClient() and "multiplayer client" or "client mode, protected mission") ..
         ", switches from the hook)")
     return true

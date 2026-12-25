@@ -120,7 +120,7 @@ P.configDefaults = {
     terrainsFolder   = "",
     dfBeaconUnitType = "M 818",           -- unused: through the mission bridge the beacon is a point transmitter (no truck)
     dfDivertFrequency = 350,              -- kHz, v1.36: the divert beacon through the mission bridge (Gazelle ADF: ASSUMED < 1000 kHz fine)
-    ballThreshold    = 0.24,              -- slip-ball call threshold, part of arg 20's full deflection. v1.37 (Toni): 0.24, double the
+    ballThreshold    = 0.4,               -- slip-ball call threshold, part of arg 20's full deflection. v1.44 (Toni): 0.4. v1.37: 0.24, double the
                                           -- OH-6A's 0.12 - "very sensitive and difficult to fly accurately ... more lenient"
     -- hover hold (Hover\HoverHold.lua: its header lists every setting and what is ASSUMED);
     -- crewHover* keys left out here take the module's defaults
@@ -134,6 +134,7 @@ P.configDefaults = {
 -- v1.35, once: the hover height limits 150 / 200 ft saved in the config become 700 / 700 ft (Toni)
 -- v1.37, once: the slip-ball threshold 0.12 saved in the config (the v1.30-v1.36 default) becomes 0.24 (Toni:
 -- more lenient for the Gazelle); any other value is kept (marker ballThresholdRev = 1)
+-- v1.44, once: a saved 0.12 or 0.24 becomes 0.4 (Toni, 20 Dec); any other value is kept (ballThresholdRev = 2)
 function P.fixConfig(view, own)
     local changed = false
     local rev = tonumber(own.hoverRev) or 0
@@ -147,9 +148,9 @@ function P.fixConfig(view, own)
         own.hoverRev = 2
         changed = true
     end
-    if (tonumber(own.ballThresholdRev) or 0) < 1 then
-        if view.ballThreshold == 0.12 then own.ballThreshold = 0.24 end
-        own.ballThresholdRev = 1
+    if (tonumber(own.ballThresholdRev) or 0) < 2 then
+        if view.ballThreshold == 0.12 or view.ballThreshold == 0.24 then own.ballThreshold = 0.4 end
+        own.ballThresholdRev = 2
         changed = true
     end
     return changed
@@ -264,8 +265,9 @@ function P.create(C)
     local function loadViviane()
         local path = C.dir .. [[Nav\SA342Viviane.lua]]
         if lfs.attributes(path, "mode") ~= "file" then log("Viviane probe: " .. path .. " not found - probe off"); viviane = false; return end
-        viviane = dofile(path)({ log = mlog, config = config, now = C.modelTime, Export = C.Export })
-        log("Viviane probe loaded (log only)")
+        viviane = dofile(path)({ log = mlog, config = config, now = C.modelTime, Export = C.Export,
+            argument = C.cockpitArg })   -- v1.40: probe v0.02 also watches the cockpit arguments
+        log("Viviane / Athos probe v" .. tostring(viviane.VERSION) .. " loaded (log only)")
     end
 
     local groundCache = {}
@@ -513,7 +515,7 @@ function P.create(C)
             mlog("slip ball: arg " .. arg .. " (sign " .. sign .. ")"); ball.arg = arg
         end
         raw = math.max(-1, math.min(1, raw))
-        local thr = tonumber(config.ballThreshold) or 0.24   -- v1.37 (Toni): the Gazelle's is double the OH-6A's
+        local thr = tonumber(config.ballThreshold) or 0.4    -- v1.44 (Toni): 0.4 (v1.37: 0.24)
         thr = math.max(0.01, math.min(0.99, thr))
         C.inServer(string.format("trigger.action.setUserFlag('%s', %d) trigger.action.setUserFlag('%s', %d)",
             F.BALL, 10000 + math.floor(raw * 1000 + 0.5), F.BALL_CFG, (sign < 0 and 20000 or 10000) + math.floor(thr * 1000 + 0.5)))

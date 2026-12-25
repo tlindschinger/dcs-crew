@@ -9,10 +9,13 @@ declare_plugin("DCSCrew", {
 	dirName = current_mod_path,
 	developerName = _("DCSCrew"),
 	displayName = _("DCSCrew"),
-	version = "1.39",
+	version = "1.49",
 	state = "installed",
 	info = _("DCSCrew: AI crews for the Mosquito, UH-1H, Mi-8MTV2, OH-6A and SA342 Gazelle, strip maps for any aircraft."),
 	load_immediate = true,
+	Skins = {   -- v1.45: the DCSCrew icon (Theme\icon*.png: main menu and Special page), as DCS-SRS / DCS-ROLEX do
+		{ name = "DCSCrew", dir = "Theme" },
+	},
 	Options = {
 		{ name = "DCSCrew", nameId = "DCSCrew", dir = "Options", allow_in_simulation = true; },
 	},

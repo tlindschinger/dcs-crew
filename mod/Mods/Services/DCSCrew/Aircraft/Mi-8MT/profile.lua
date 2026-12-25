@@ -40,8 +40,8 @@ local P = {
     -- Toni, 16 Dec: hit / shot events go through the bridge too; crew texts in the DCSCrew message box are not a loss (no entry).
     sandboxLosses = {
         { bridge = true, short = "F10 marks", text = "F10 map marks: DCT Marker (IP / TGT / LZ / PZ / HOME marks), DF<freq> marks, and the marks the Copilot draws (Nearest); LZ Brief for waypoints only. The waypoint box and the F10 point key still work" },
-        { bridge = true, short = "DF beacons", text = "DF beacons: Divert > Divert Beacon and Radio > ADF to DF Mark (Divert > Tune Radios > ADF to Beacon tunes the map's NDB within 5 NM of the divert field instead)" },
-        { bridge = true, short = "flares", text = "Divert > Signal Flares" },
+        { bridge = true, short = "DF beacons", text = "DF beacons: Nearest > Divert Beacon and Radio > ADF to DF Mark (Nearest > Tune Radios > ADF to Beacon tunes the map's NDB within 5 NM of the divert field instead)" },
+        { bridge = true, short = "flares", text = "Nearest > Signal Flares" },
         { bridge = true, short = "hit call", text = "the \"We're hit\" call (no hit events)" },
         { bridge = true, short = "gunfire calls", text = "\"Taking fire\" for gunfire, AAA and hits (missiles closing on you are still called while object export is on)" },
         { short = "captures", text = "airfields captured during the mission (sides as at mission start)" },

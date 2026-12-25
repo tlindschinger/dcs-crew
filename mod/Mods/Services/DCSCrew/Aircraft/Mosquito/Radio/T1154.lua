@@ -307,6 +307,9 @@ return function(ctx)
                   steps = 0, tries = 0, rate = range.seed, nextStep = t, still = 0, flipped = false }
         M.status = "Tuning to " .. fmt(hz) .. "..."
         say("Navigator: tuning the T1154 to " .. fmt(hz) .. (label and (" (" .. label .. ")") or ""), 4)
+        -- v1.49 (Toni, 23 Dec): the tuning keeps you in the navigator's seat a while (DCS takes the
+        -- set's controls only from there), so George says so: "Tuning the T eleven fifty-four, stand by."
+        if ctx.voice then pcall(ctx.voice, "t1154_tuning.ogg") end
         return true
     end
 

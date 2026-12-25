@@ -7,11 +7,11 @@
 -- alike - never in the mission scripting environment. No F10 menu (the crew window / wheel
 -- has it). v1.36 (Toni's v1.35 log): in single player / as host the mod's mission bridge
 -- (Common\Client\MissionBridge.lua) is up for the Gazelle too, so F10 marks (TGT / LZ / DF),
--- Divert > Divert Beacon, Radio > ADF to DF Mark, Divert > Signal Flares and "We're hit" /
+-- Nearest > Divert Beacon, Radio > ADF to DF Mark, Nearest > Signal Flares and "We're hit" /
 -- "Taking fire" (hit / shot events) work through the client-world API as in the OH-6A. Without
 -- the bridge (MP client, protected mission) those items answer "not available ..." (DF.notHere).
 -- ASSUMED (not tested in DCS): the bridge's calls and events behave as in the OH-6A.
--- Divert > Tune Radios > ADF to Beacon tunes the nearest NDB to the divert field (the
+-- Nearest > Tune Radios > ADF to Beacon tunes the nearest NDB to the divert field (the
 -- client path of v1.24).
 -- Radio sets (Aircraft\SA342\Radio\SA342Radios.lua): VHF AM, UHF, FM (PR4G presets), ADF.
 -- Hover hold (Aircraft\SA342\Hover\HoverHold.lua): menu "Hover" (Hover Control / Move Up /
@@ -350,7 +350,7 @@ end
 function CREW_TEXT.RADIO.tuneDivert(set)
     local d = CREW_TEXT.RADIO.divert
     if not d or not activeMarker or activeMarker.tag ~= "NEAREST" then
-        outTextLocal("Copilot: No divert landing site selected. Use Divert > Airfields first.", 6)
+        outTextLocal("Copilot: No divert landing site selected. Use Nearest > Airfields first.", 6)
         return
     end
     if d.freq then   -- v0.03: ship / FARP with a frequency in the mission: tune that
@@ -417,15 +417,23 @@ function CREW_TEXT.DF.parse(text)
     local num, unit = s:match("^DF([%d%.]+)([%a/]*)$")
     local v = tonumber(num or "")
     if not v or v <= 0 then return nil end
+    -- v1.40 (Toni, 19 Dec): MHz and FM beacons for homing radios. No unit: 30.00-75.00 = MHz FM ("DF30.30"),
+    -- else kHz ("DF350"); "MHZ" = MHz ("DF251.0MHZ" = 251.000 MHz AM); "FM" at the end is optional
+    -- ("DF30.30FM"). Anything from 30 to 75 MHz is FM. Returns hz, modulation (0 AM, 1 FM)
+    local fm = unit:find("FM$") ~= nil
+    if fm then unit = unit:gsub("FM$", "") end
+    if unit == "" and (fm or (v >= 30 and v <= 75)) then unit = "M" end
     unit = unit:gsub("/S$", ""):gsub("HZ$", "")
     if unit == "M" or unit == "MC" then v = v * 1e6
     elseif unit == "K" or unit == "KC" or unit == "" then v = v * 1e3
     else return nil end
     if v < 100e3 or v > 2e9 then return nil end
-    return math.floor(v + 0.5)
+    if v >= 30e6 and v <= 75e6 then fm = true end
+    return math.floor(v + 0.5), fm and 1 or 0
 end
 
-function CREW_TEXT.DF.format(hz)
+function CREW_TEXT.DF.format(hz, mod)
+    if mod == 1 then return CREW_TEXT.DF.format(hz) .. " FM" end
     if hz >= 1e6 then return string.format("%.3f MHz", hz / 1e6) end
     return string.format("%d kHz", math.floor(hz / 1e3 + 0.5))
 end
@@ -445,16 +453,16 @@ function CREW_TEXT.DF.soundNote()
 end
 
 -- vehicle-free transmitter 10 m above the ground at pos
-function CREW_TEXT.DF.transmit(name, pos, hz)
+function CREW_TEXT.DF.transmit(name, pos, hz, mod)
     local st = CREW_TEXT.DF.settings()
     local okH, h = pcall(land.getHeight, { x = pos.x, y = pos.z })
     local p = { x = pos.x, y = (okH and h or pos.y or 0) + 10, z = pos.z }
     pcall(trigger.action.stopRadioTransmission, name)
-    return pcall(trigger.action.radioTransmission, st.sound, p, 0, true, hz, st.power, name)
+    return pcall(trigger.action.radioTransmission, st.sound, p, mod == 1 and 1 or 0, true, hz, st.power, name)
 end
 
 -- truck with a radio (from Toni's DCS_DF_Beacon_MIST script); returns the unit name or nil
-function CREW_TEXT.DF.spawnTruck(id, pos, hz, coa)
+function CREW_TEXT.DF.spawnTruck(id, pos, hz, coa, mod)
     local st = CREW_TEXT.DF.settings()
     if not (mist and mist.dynAdd) then return nil end
     local u = getPlayerUnit()
@@ -468,29 +476,30 @@ function CREW_TEXT.DF.spawnTruck(id, pos, hz, coa)
     if not unit then return nil end
     local okR = pcall(function()
         local ctl = unit:getGroup():getController()
-        ctl:setCommand({ id = "SetFrequency", params = { frequency = hz, modulation = 0, power = st.power } })
+        ctl:setCommand({ id = "SetFrequency", params = { frequency = hz, modulation = mod == 1 and 1 or 0, power = st.power } })
         ctl:setCommand({ id = "TransmitMessage", params = { file = st.sound, subtitle = "", duration = 10, loop = true } })
     end)
     if not okR then pcall(function() unit:destroy() end); return nil end
     return uname
 end
 
-function CREW_TEXT.DF.start(id, pos, hz, label, coa)
+function CREW_TEXT.DF.start(id, pos, hz, label, coa, mod)
     local D, st = CREW_TEXT.DF, CREW_TEXT.DF.settings()
-    local b = { id = id, hz = hz, label = label, pos = pos }
-    if st.truck then b.unit = D.spawnTruck(id, pos, hz, coa) end
+    mod = mod == 1 and 1 or 0
+    local b = { id = id, hz = hz, label = label, pos = pos, mod = mod }
+    if st.truck then b.unit = D.spawnTruck(id, pos, hz, coa, mod) end
     if not b.unit then
         b.tx = "SA342Crew_DF_" .. tostring(id)
-        local ok, err = D.transmit(b.tx, pos, hz)
+        local ok, err = D.transmit(b.tx, pos, hz, mod)
         if not ok then
             D.say("Copilot: DF beacon " .. tostring(label) .. " failed: " .. tostring(err))
             return
         end
     end
     D.beacons[id] = b
-    D.last = { hz = hz, label = "DF beacon " .. tostring(label) }
+    D.last = { hz = hz, mod = mod, label = "DF beacon " .. tostring(label) }
     D.lastMark = D.last          -- v1.24: Radio > ADF to DF Mark tunes this one only
-    D.say(string.format("Copilot: DF beacon set on %s (%s)%s", D.format(hz),
+    D.say(string.format("Copilot: DF beacon set on %s (%s)%s", D.format(hz, mod),
         b.unit and "truck" or "no vehicle", D.soundNote()))
 end
 
@@ -505,16 +514,17 @@ function CREW_TEXT.DF.stop(b, why)
             pcall(function() u:destroy() end)
         end
     end
-    if why then CREW_TEXT.DF.say("Copilot: DF beacon on " .. CREW_TEXT.DF.format(b.hz) .. " " .. why) end
+    if why then CREW_TEXT.DF.say("Copilot: DF beacon on " .. CREW_TEXT.DF.format(b.hz, b.mod) .. " " .. why) end
 end
 
 function CREW_TEXT.DF.onEvent(e)
     local D = CREW_TEXT.DF
     if e.id == world.event.S_EVENT_MARK_ADDED or e.id == world.event.S_EVENT_MARK_CHANGE then
-        local hz, old = D.parse(e.text), D.beacons[e.idx]
-        if old and old.hz == hz then return end
+        local hz, mod = D.parse(e.text)
+        local old = D.beacons[e.idx]
+        if old and old.hz == hz and (old.mod or 0) == (mod or 0) then return end
         if old then D.stop(old, "stopped") end
-        if hz and e.pos then D.start(e.idx, e.pos, hz, e.text, e.coalition) end
+        if hz and e.pos then D.start(e.idx, e.pos, hz, e.text, e.coalition, mod) end
     elseif e.id == world.event.S_EVENT_MARK_REMOVED then
         D.stop(D.beacons[e.idx], "stopped (mark removed)")
     end
@@ -550,12 +560,12 @@ end
 function CREW_TEXT.DF.startDivert()
     local D, d = CREW_TEXT.DF, CREW_TEXT.RADIO.divert
     if D.settings().client then        -- v1.24: no transmitters on a multiplayer client
-        outTextLocal(D.settings().sandbox and "Copilot: DF beacon not available in Sandbox mode - Divert > Tune Radios > ADF to Beacon tunes the nearest NDB instead."
-            or "Copilot: No DF beacon on a multiplayer client - Divert > Tune Radios > ADF to Beacon tunes the nearest NDB instead.", 8)
+        outTextLocal(D.settings().sandbox and "Copilot: DF beacon not available in Sandbox mode - Nearest > Tune Radios > ADF to Beacon tunes the nearest NDB instead."
+            or "Copilot: No DF beacon on a multiplayer client - Nearest > Tune Radios > ADF to Beacon tunes the nearest NDB instead.", 8)
         return
     end
     if not d or not activeMarker or activeMarker.tag ~= "NEAREST" then
-        outTextLocal("Copilot: No divert airfield selected. Use Divert > Airfields first.", 6)
+        outTextLocal("Copilot: No divert airfield selected. Use Nearest > Airfields first.", 6)
         return
     end
     local hz = D.settings().divertHz
@@ -571,7 +581,7 @@ function CREW_TEXT.DF.toggleDivert()
     if CREW_TEXT.DF.divert then CREW_TEXT.DF.stopDivert() else CREW_TEXT.DF.startDivert() end
 end
 
--- Divert > Tune Radios > ADF to Beacon: the divert DF beacon's frequency (SP / host). v1.24: not
+-- Nearest > Tune Radios > ADF to Beacon: the divert DF beacon's frequency (SP / host). v1.24: not
 -- tuned when the beacon is off (v1.23 tuned the frequency anyway); on a multiplayer client (no
 -- transmitters there) the closest NDB within 5 NM of the divert target, from the map's
 -- Beacons.lua (the mod passes the list in the DF settings), none -> not tuned and said so.
@@ -607,19 +617,19 @@ end
 function CREW_TEXT.DF.tuneDivert()
     local D, d = CREW_TEXT.DF, CREW_TEXT.RADIO.divert
     if not d or not activeMarker or activeMarker.tag ~= "NEAREST" then
-        outTextLocal("Copilot: No divert landing site selected. Use Divert > Airfields first.", 6)
+        outTextLocal("Copilot: No divert landing site selected. Use Nearest > Airfields first.", 6)
         return
     end
     if D.settings().client then return D.tuneNdb(d.name, activeMarker.pos) end
     if not D.divert then
-        outTextLocal("Copilot: DF beacon at " .. tostring(d.name) .. " is off - use Divert > Divert Beacon first. ADF not tuned.", 8)
+        outTextLocal("Copilot: DF beacon at " .. tostring(d.name) .. " is off - use Nearest > Divert Beacon first. ADF not tuned.", 8)
         return
     end
     CREW_TEXT.RADIO.request("tune|ADF|" .. tostring(D.divert.hz) .. "|" .. ("DF beacon " .. tostring(d.name)):gsub("|", "/"))
 end
 
 -- Radio > ADF to DF Mark (v1.24, was "ADF to Beacon"): the last DF<freq> F10 mark only
--- (the divert beacon: Divert > Tune Radios > ADF to Beacon)
+-- (the divert beacon: Nearest > Tune Radios > ADF to Beacon)
 function CREW_TEXT.DF.tuneLast()
     local l = CREW_TEXT.DF.lastMark
     if not l then
@@ -627,8 +637,14 @@ function CREW_TEXT.DF.tuneLast()
             outTextLocal(CREW_TEXT.DF.settings().sandbox and "Copilot: No DF mark - F10 marks not available in Sandbox mode."
                 or "Copilot: No DF mark - F10 marks don't reach a multiplayer client.", 8)
         else
-            outTextLocal("Copilot: No DF mark yet. Put a DF<kHz> mark on the map (e.g. DF350).", 8)
+            outTextLocal("Copilot: No DF mark yet. Put a DF mark on the map (e.g. DF350, DF251.0MHz, DF30.30).", 8)
         end
+        return
+    end
+    -- v1.40 (Toni, 19 Dec): a MHz or FM beacon is for a homing radio, not the ADF - the pilot says which radio
+    if l.mod == 1 or l.hz > 2000000 then
+        outTextLocal("Copilot: DF beacon on " .. CREW_TEXT.DF.format(l.hz, l.mod) .. " is not for the ADF - tune your homing radio" ..
+            " with the Radio menu.", 8)
         return
     end
     CREW_TEXT.RADIO.request("tune|ADF|" .. tostring(l.hz) .. "|" .. l.label:gsub("|", "/"))
@@ -1031,7 +1047,7 @@ end
 -- v1.37 (Toni): the Gazelle's thresholds are double the OH-6A's (THRESH 6 deg, BALL_THRESH 0.24) - "very sensitive
 -- and difficult to fly accurately compared to the other helicopters, so we'll be more lenient"
 CREW_TEXT.SLIP = { on = true, UPDATE = 10, MIN_TAS = 60, THRESH = 6, MIN_AGL_FT = 10,
-                   BALL_FLAG = "11704", BALL_CFG = "11705", BALL_THRESH = 0.24, STUCK_S = 60,
+                   BALL_FLAG = "11704", BALL_CFG = "11705", BALL_THRESH = 0.4, STUCK_S = 60,   -- v1.44 0.4 (Toni; v1.37 0.24)
                    SAMPLE = 0.5, HOLD_S = 4, FRESH_S = 3,   -- v1.37: HOLD_S 4 (was 2), config ballThresholdTime
                    TEXT = { right = "Right pedal please, Boss", left = "Left pedal please, Boss" } }
 
@@ -1968,7 +1984,7 @@ local function buildDivertMenu()
 
     divertMenuRoot = navMenu.addSubMenuForGroup(
         PLAYER_GROUP_ID,
-        "Divert",
+        "Nearest",
         menuRoot
     )
     divertLenMenu = navMenu.addSubMenuForGroup(
@@ -2033,7 +2049,7 @@ local function buildDivertMenu()
             local nh = CREW_TEXT.DF.notHere("Signal flares")   -- Middle Way r1: no flares in the client world
             if nh then outTextLocal("Copilot: " .. nh .. ".", 5); return end
             if not activeMarker or activeMarker.tag ~= "NEAREST" then
-                outTextLocal("Copilot: No divert airfield selected. Use Divert > Airfields first.", 5)
+                outTextLocal("Copilot: No divert airfield selected. Use Nearest > Airfields first.", 5)
                 return
             end
             local pos = activeMarker.pos
@@ -2590,7 +2606,7 @@ function CREW_TEXT.DIVMAP.request(auto, quiet)
     if not p then if not quiet then outTextLocal("Copilot: No player aircraft for a strip map", 5) end; return false end
     local m = activeMarker
     if not m or not m.pos then
-        if not quiet then outTextLocal("Copilot: No active waypoint or mark - select one first (Divert > Airfields)", 5) end
+        if not quiet then outTextLocal("Copilot: No active waypoint or mark - select one first (Nearest > Airfields)", 5) end
         return false
     end
     local t = (timer.getAbsTime() or 0) % 86400
@@ -2653,7 +2669,7 @@ end, nil, timer.getTime() + 3)
 -- No bomb run in the Gazelle; kept so the shared code paths stay simple.
 stopBombRunSilent = function() end
 ----------------------------------------------------------------
--- Radar vectors: Divert > Vectors to Final (you pick the runway, or the
+-- Radar vectors: Nearest > Vectors to Final (you pick the runway, or the
 -- approach direction for a helipad / FARP). A controller (Ada, atc_*.ogg
 -- in the mod's Sounds folder) vectors you to a three-mile final, arriving
 -- at the final approach point at 1,000 ft above the field (QFE). Available
@@ -2942,7 +2958,7 @@ function CREW_TEXT.VEC.noContactText(d, c)
     end
     local st = CREW_TEXT.VEC.tuned(d.id)
     if st == 0 then
-        why = why .. "; no radio on " .. tostring(d.name) .. "'s ATC frequency - Divert > Tune Radios" ..
+        why = why .. "; no radio on " .. tostring(d.name) .. "'s ATC frequency - Nearest > Tune Radios" ..
             " sets VHF AM, UHF or FM to it"     -- the radio-tuning help (flag 11718 status 0)
     elseif st == 9 and not c then
         -- no frequency known (a FARP / ship / strip without ATC in the mission): no contact possible there
@@ -3013,7 +3029,7 @@ function CREW_TEXT.VEC.wind(ab)
     return windFrom, windKt, elev, c
 end
 
--- v3.21: Divert > Vectors to Final: "RWY nn" per runway end of the divert
+-- v3.21: Nearest > Vectors to Final: "RWY nn" per runway end of the divert
 -- airfield (sorted; "(into wind)" on the one most into a wind of 3 kt or
 -- more; the length added when two ends share a number), then "Stop Vectors".
 -- Rebuilt when an airfield is selected and when vectors start or stop.
@@ -3085,7 +3101,7 @@ function CREW_TEXT.VEC.start(idx, abId)
     local V = CREW_TEXT.VEC
     local d = CREW_TEXT.RADIO.divert
     if not d or not d.ab or not activeMarker or activeMarker.tag ~= "NEAREST" then
-        outTextLocal("Copilot: No divert airfield selected. Use Divert > Airfields first.", 6)
+        outTextLocal("Copilot: No divert airfield selected. Use Nearest > Airfields first.", 6)
         return false
     end
     if not crewModPresent() then
@@ -3113,7 +3129,7 @@ function CREW_TEXT.VEC.start(idx, abId)
     end
     local rw = idx and ends[idx]
     if not rw then
-        outTextLocal("Copilot: pick a runway under Divert > Vectors Final", 6)
+        outTextLocal("Copilot: pick a runway under Nearest > Vectors Final", 6)
         return false
     end
     if V.on then                                      -- another runway while on: switch
@@ -3537,6 +3553,14 @@ function buildNavigatorMenu()   -- v0.03: assigns the local declared at the top
     navMenu.addCommandForGroup(gid, "Move Down", menuHover, hoverCmd("down"))
     navMenu.addCommandForGroup(gid, "Turn Left", menuHover, hoverCmd("left"))
     navMenu.addCommandForGroup(gid, "Turn Right", menuHover, hoverCmd("right"))
+    navMenu.addCommandForGroup(gid, "Move Left", menuHover, hoverCmd("moveleft"))     -- v1.44 (Toni): the hover point 10 ft sideways
+    navMenu.addCommandForGroup(gid, "Move Right", menuHover, hoverCmd("moveright"))
+    -- v1.43 (Toni, 19 Dec): Follow Viviane (SA342M) / Follow Athos (SA342L) - not in the Mistral / Minigun
+    do
+        local okT, tn = pcall(function() local u = getPlayerUnit(); return u and u:getTypeName() end)
+        local sight = okT and ((tn == "SA342M" and "Viviane") or (tn == "SA342L" and "Athos")) or nil
+        if sight then navMenu.addCommandForGroup(gid, "Follow " .. sight, menuHover, hoverCmd("follow")) end
+    end
     -- v1.32: the top-level item is Level Flt (Control - Level Flt: altitude on the cyclic, wings level, collective
     -- frozen, yaw damper); either item hands back whichever hold is on
     navMenu.addCommandForGroup(gid, "Control - Level Flt", menuRoot, hoverCmd("level"))
@@ -3809,7 +3833,7 @@ function MarkerHandler:onEvent(event)
 
             if not activeMarker or (old and activeMarker == old) then
                 activeMarker = m
-                if isLZName(tag) then pcall(CREW_TEXT.LZ.brief, m, true) end
+                -- v1.40 (Toni, 19 Dec: the brief came twice): no LZ brief when a mark is placed, only when it is selected
             end
 
             outTextLocal(
@@ -3861,8 +3885,8 @@ DCSCREW_WPT["SA342"] = function(e)
         if (e.wptTag == "LZ" or e.wptTag == "PZ") and e.wptLabel then   -- "LZ Bravo" (not "LZ LZ Bravo")
             e.text = (e.wptLabel:upper():sub(1, 2) == e.wptTag) and e.wptLabel or (e.wptTag .. " " .. e.wptLabel)
         end
-    -- minor fix 10 (Toni's MP client log, 14 Dec): the mark handler already briefs a new LZ mark when it
-    -- becomes the active marker (client: onEvent below; host: the markToGroup event, at once or later)
+    -- minor fix 10 / v1.40: Direct to is a selection, so it briefs an LZ (the mark handler no longer does; nBriefs
+    -- still keeps it to one brief)
     local briefs0 = CREW_TEXT.LZ.nBriefs or 0
     if not markers[e.idx] and not (mist and mist.client) and PLAYER_GROUP_ID then
         pcall(trigger.action.markToGroup, e.idx, e.text, e.pos, PLAYER_GROUP_ID, false, "")

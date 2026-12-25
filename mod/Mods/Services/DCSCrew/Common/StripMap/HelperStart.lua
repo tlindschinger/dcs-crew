@@ -25,7 +25,7 @@
 -- first copy quits at once (see StripMap helper.pyw); HELPER_VERSION 0.33 so a running v0.32 is replaced.
 -- DCSCrew v1.36: Toni's v1.35 SP log - in a mission os.execute ran nothing on his PC (as on an MP
 -- client), so the helper is the only way maps get built there, and it had died / hung. HELPER_VERSION
--- 0.34 (a running 0.33 is replaced). v1.37: 0.35 (closes the cmd.exe tab DCS left open; a running 0.34 is replaced). ctx.why says when it is called: nil = "DCS start" (as before),
+-- 0.34 (a running 0.33 is replaced). v1.37: 0.35 (closes the cmd.exe tab DCS left open; a running 0.34 is replaced). v1.41: 0.36 (stops within 5 s when DCS closes). ctx.why says when it is called: nil = "DCS start" (as before),
 -- or "build start" / "mission load" / "mission stop" (StripMap.lua M.ensureHelper, for a helper whose
 -- heartbeat is stale); the log lines say "at <why>". ASSUMED (not tested in DCS): os.execute works
 -- at mission load / back in the menu where it does nothing in the mission; the log tells.
@@ -34,7 +34,7 @@
 --                      open (io.open), why (v1.36) }
 --   returns "running" / "started" / "replaced" / "no python" / "no helper" / "failed"
 ----------------------------------------------------------------
-local H = { VERSION = "1.1", HELPER_VERSION = "0.35" }   -- = HELPER_VERSION in StripMap helper.pyw
+local H = { VERSION = "1.1", HELPER_VERSION = "0.36" }   -- = HELPER_VERSION in StripMap helper.pyw
 
 local function q(s) return '"' .. tostring(s) .. '"' end
 

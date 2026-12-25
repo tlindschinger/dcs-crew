@@ -62,6 +62,8 @@ for _i, c in ipairs(D.cells()) do
 end
 db.mapsFolder = DbOption.new():setValue(vals.mapsFolder or ""):editbox()
 db[D.XHAIR_KEY] = DbOption.new():setValue(vals[D.XHAIR_KEY] or ""):editbox()   -- v1.24: F10 point key
+if D.HEAD_KEY then db[D.HEAD_KEY] = DbOption.new():setValue(vals[D.HEAD_KEY] or ""):editbox() end   -- v1.43: head select key
+if D.CLOCKSHOW_KEY then db[D.CLOCKSHOW_KEY] = DbOption.new():setValue(vals[D.CLOCKSHOW_KEY] or ""):editbox() end   -- v1.49: Show/Hide Stopwatch key
 -- units for aircraft without a crew profile (top-level units; default Imperial)
 do
     local items = {}
@@ -144,6 +146,19 @@ db.callbackOnShowDialog = function(dialog)
             else
                 pcall(function() lbl:setVisible(false) end)
                 pcall(function() cmb:setVisible(false) end)
+            end
+        end
+    end
+    -- v1.47: the 15th map row (Balkans) is only needed when 15 maps are installed; otherwise the rows
+    -- below the maps move up into it, as before
+    if n <= 14 then
+        for _i, name in ipairs({ "crewOnLabel", "crewMosquitoCheckbox", "crewUH1HCheckbox", "crewMi8MTCheckbox",
+                "crewOH6ACheckbox", "crewSA342Checkbox", "slipSenseLabel", "slipSenseComboList", "slipOffCheckbox",
+                "turnDegLabel", "turnDegComboList", "turnOffCheckbox", "headKeyLabel", "headKeyEditBox", "headHelpLabel",
+                "stripMapClockShowKeyLabel", "stripMapClockShowKeyEditBox" }) do
+            local w = dialog[name]
+            if w then
+                pcall(function() local x, y, ww, hh = w:getBounds(); w:setBounds(x, y - 28, ww, hh) end)
             end
         end
     end

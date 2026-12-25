@@ -1,13 +1,17 @@
 @echo off
-rem DCSCrew v1.39: adds the two lines the DCSCrew mission bridge needs to autoexec.cfg:
-rem     net.allow_dostring_in("server")
-rem     net.allow_dostring_in("mission")
+rem DCSCrew v1.40: makes sure autoexec.cfg lets the DCSCrew mission bridge in. It needs
+rem     "userhooks" in net.allow_unsafe_api   and   "server" in net.allow_dostring_in
+rem (DCS 2.9.18 and later: both are lists, for example
+rem     net.allow_unsafe_api = { "userhooks", }
+rem     net.allow_dostring_in = { "server", } )
 rem They give F10 map marks, signal flares, DF beacons and hit calls in single player and as host.
+rem "mission" is not needed.
 rem   1. Finds your Saved Games folder (also when it was moved to another drive) and in it
 rem      DCS and DCS.openbeta (each one that exists).
 rem   2. Creates Config\autoexec.cfg if it is missing. An existing one is copied to
 rem      autoexec.cfg.bak first (autoexec.cfg.bak1, .bak2 ... if that name is taken).
-rem   3. Adds only the lines that are missing and keeps every other line. Safe to run twice.
+rem   3. Adds only what is missing, at the end, with table.insert - your own lists and every
+rem      other line stay as they are. Safe to run twice.
 rem Nothing else is changed. Run it with a double-click; no admin rights needed.
 rem Restart DCS afterwards.
 setlocal EnableExtensions
@@ -30,7 +34,11 @@ exit /b
 
 #== PowerShell ==
 $ErrorActionPreference = 'Stop'
-$needed = @('server', 'mission')
+# list in net.*, value it must hold
+$needed = @(
+    @{ list = 'allow_unsafe_api';  value = 'userhooks' },
+    @{ list = 'allow_dostring_in'; value = 'server' }
+)
 
 function Get-SavedGames {
     try {
@@ -48,13 +56,20 @@ function Get-SavedGames {
     return (Join-Path $env:USERPROFILE 'Saved Games')
 }
 
-# the states with a live net.allow_dostring_in line (text after "--" is a comment)
+# "list/value" for every value in a net.<list> = { ... } table or a table.insert(net.<list>, "value")
+# (text after "--" is a comment)
 function Get-Allowed([string]$text) {
     $found = @{}
-    foreach ($line in ($text -split "`r?`n")) {
-        $code = $line -replace '--.*$', ''
-        foreach ($m in [regex]::Matches($code, 'allow_dostring_in\s*\(\s*["'']([A-Za-z0-9_]+)["'']\s*\)')) {
-            $found[$m.Groups[1].Value.ToLower()] = $true
+    $code = (($text -split "`r?`n") | ForEach-Object { $_ -replace '--.*$', '' }) -join "`n"
+    foreach ($n in $needed) {
+        $l = $n.list
+        foreach ($b in [regex]::Matches($code, $l + '\s*=\s*\{([^}]*)\}')) {
+            foreach ($v in [regex]::Matches($b.Groups[1].Value, '["'']([A-Za-z0-9_]+)["'']')) {
+                $found[$l + '/' + $v.Groups[1].Value.ToLower()] = $true
+            }
+        }
+        foreach ($v in [regex]::Matches($code, 'table\.insert\s*\(\s*net\.' + $l + '\s*,\s*["'']([A-Za-z0-9_]+)["'']')) {
+            $found[$l + '/' + $v.Groups[1].Value.ToLower()] = $true
         }
     }
     return $found
@@ -86,10 +101,10 @@ foreach ($root in $roots) {
     $text = ''
     if ($exists) { $text = [IO.File]::ReadAllText($file) }
     $have = Get-Allowed $text
-    $missing = @($needed | Where-Object { -not $have.ContainsKey($_) })
+    $missing = @($needed | Where-Object { -not $have.ContainsKey($_.list + '/' + $_.value) })
     if ($missing.Count -eq 0) {
         Write-Host "$file"
-        Write-Host '  already has both lines - nothing changed.'
+        Write-Host '  already lets DCSCrew in - nothing changed.'
         continue
     }
     if ($exists) {
@@ -102,7 +117,12 @@ foreach ($root in $roots) {
     if ($text -match "[^`r]`n") { $nl = "`n" }
     $add = ''
     if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $add = $nl }
-    foreach ($st in $missing) { $add += 'net.allow_dostring_in("' + $st + '")' + $nl }
+    $add += '-- added by DCSCrew (Set up autoexec.cfg for DCSCrew.bat)' + $nl
+    $add += 'if not net then net = {} end' + $nl
+    foreach ($m in $missing) {
+        $add += 'if type(net.' + $m.list + ') ~= "table" then net.' + $m.list + ' = {} end' + $nl
+        $add += 'table.insert(net.' + $m.list + ', "' + $m.value + '")' + $nl
+    }
     [IO.File]::WriteAllText($file, $text + $add, $utf8)
     if ($exists) {
         Write-Host "$file"
@@ -111,7 +131,7 @@ foreach ($root in $roots) {
         Write-Host "$file"
         Write-Host '  created (it did not exist)'
     }
-    foreach ($st in $missing) { Write-Host ('  added:  net.allow_dostring_in("' + $st + '")') }
+    foreach ($m in $missing) { Write-Host ('  added:  "' + $m.value + '" to net.' + $m.list) }
 }
 Write-Host ''
 Write-Host 'Done. Restart DCS for the change to take effect.'

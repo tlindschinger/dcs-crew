@@ -224,6 +224,7 @@ return function(H)
         stripMapMbtilesForced = {},         -- v1.20: tile file chosen in the strip map's Options, per map
         stripMapClockShow = true,           -- v1.24: elapsed-time clock (v1.28: its own window; Special page / Show/Hide Stopwatch)
         stripMapClockKey = "",              -- v1.24: clock knob key (start / stop / reset), "" = none (Special page)
+        stripMapClockShowKey = "",          -- v1.49: Show/Hide Stopwatch key, "" = none (Special page)
         stripMapClockPosition = false,      -- v1.28: clock window place { x = , y = } (dragged); false = just below the strip map
         stripMapClockPanel = true,          -- v1.29: clock window text panel (arrow on the face); false = just the clock
         beaconSoundAuto  = true,            -- v1.38: no beacon sound in the mission - copy Common\Tools\Y_morse_code.ogg into the loaded mission (Special page "Add beacon sound")
@@ -858,7 +859,7 @@ return function(H)
 
     -- v1.24: on a multiplayer client no DF beacon can be put on the air, so the crew gets the
     -- map's NDBs (Common\Radio\MapRadio.lua R.ndbs: Mods\terrains\<map>\Beacons.lua) and
-    -- Divert > Tune Radios > ADF / R1155 to Beacon tunes the closest one within 5 NM of the
+    -- Nearest > Tune Radios > ADF / R1155 to Beacon tunes the closest one within 5 NM of the
     -- divert target. Returns the extra fields of the crew's DF settings global.
     -- ASSUMED: lfs.currentdir() is the DCS install folder in the hooks state on a client
     -- (Mods\terrains is read relative to it; else "No NDB list for this map").
@@ -879,7 +880,7 @@ return function(H)
             rows[#rows + 1] = string.format("{ name = %q, cs = %q, hz = %d, x = %.0f, z = %.0f }",
                 n.name, n.callsign, n.hz, n.x, n.z)
         end
-        log("client: " .. #rows .. " NDB(s) for Divert > Tune Radios" .. (err and (" (" .. tostring(err) .. ")") or ""))
+        log("client: " .. #rows .. " NDB(s) for Nearest > Tune Radios" .. (err and (" (" .. tostring(err) .. ")") or ""))
         return ", client = true, ndbs = { " .. table.concat(rows, ", ") .. " }" ..
             (err and string.format(", ndbErr = %q", tostring(err)) or "")
     end
@@ -1299,7 +1300,10 @@ return function(H)
         return c
     end
 
-    -- wheel buttons: no background (the picture shows through), amber text; white when hot / hovered
+    -- wheel buttons: no background (the picture shows through), amber text; white when hot (highlighted:
+    -- the gold wedge behind it). v1.40 (Toni, 19 Dec: the mouse hover made the text vanish): the hover / pressed
+    -- states keep the amber text - white on the light-grey wheel couldn't be seen; the mouse hover highlights the
+    -- wedge instead (WH.hover, below)
     function WH.makeSkin(skin, hot)
         local c = skinCopy(skin)
         if type(c) ~= "table" then return nil end
@@ -1314,7 +1318,7 @@ return function(H)
                     if type(e) == "table" then
                         e.bkg = { center_center = "0x00000000" }
                         e.text = e.text or {}
-                        e.text.color = (hot or name ~= "released") and WH.TEXT_HOT or WH.TEXT
+                        e.text.color = hot and WH.TEXT_HOT or WH.TEXT
                     end
                 end
             end
@@ -1327,6 +1331,38 @@ return function(H)
         if not sk or menuHLOn[i] == on then return end
         local ok = pcall(b.setSkin, b, sk)
         if ok then menuHLOn[i] = on end
+    end
+
+    -- v1.40 (Toni, 19 Dec): the mouse over a wedge highlights it as the keys do (gold wedge, white text);
+    -- leaving it goes back to the key selection. ASSUMED (not tested in DCS): dxgui buttons have
+    -- addMouseEnterCallback / addMouseLeaveCallback; without them the hover keeps the amber text (logged once).
+    -- v1.41: the widget the mouse is on (b) - a slice's text button or one of its WheelHit cells.
+    -- v1.42 (Toni's v1.41 video: moving off the wheel jumped back to the last key selection): the mouse
+    -- selects - entering a slice moves the menu selection there (WH.selectSlot) and it stays when the mouse
+    -- leaves; the menu keys carry on from it. A leave changes nothing; a menu key clears the mouse slot.
+    function WH.hover(i, on, b)
+        if not on then return end
+        if WH.hoverSlot == i and WH.hoverOwner == b then return end
+        WH.hoverSlot, WH.hoverOwner = i, b
+        if WH.selectSlot then pcall(WH.selectSlot, i) end
+        if updateMenu then pcall(updateMenu) end
+    end
+    function WH.addHover(i, b, quiet)
+        if not b then return end
+        local okE = type(b.addMouseEnterCallback) == "function" and pcall(b.addMouseEnterCallback, b, function()
+            if RL.dead then return end
+            local ok, err = pcall(WH.hover, i, true, b)
+            if not ok then log("menu wheel hover error: " .. tostring(err)) end
+        end)
+        local okL = type(b.addMouseLeaveCallback) == "function" and pcall(b.addMouseLeaveCallback, b, function()
+            if RL.dead then return end
+            local ok, err = pcall(WH.hover, i, false, b)
+            if not ok then log("menu wheel hover error: " .. tostring(err)) end
+        end)
+        if i == 1 and not quiet then
+            log("menu wheel: mouse hover " .. ((okE and okL) and "highlights the wedge (enter / leave callbacks)"
+                or "keeps the amber text (no mouse enter / leave callbacks on this DCS)"))
+        end
     end
     local windowSkinHidden = Skin.windowSkinChatMin()
     local isHidden = true
@@ -1539,6 +1575,14 @@ return function(H)
         return (n or 0) > WHEEL_SLOTS and WHEEL_SLOTS - 1 or WHEEL_SLOTS
     end
 
+    -- v1.42: the mouse's slice becomes the menu selection (see WH.hover)
+    function WH.selectSlot(i)
+        local list = menu.kids[menu.cur] or {}
+        local per = perPage(#list)
+        local id = i <= per and list[(menu.page - 1) * per + i]
+        if id then menu.sel, menu.selFor, menu.onMore = (menu.page - 1) * per + i, menu.cur, false
+        elseif i == WHEEL_SLOTS and per < WHEEL_SLOTS then menu.onMore = true end
+    end
     local function menuShown()
         local list = menu.kids[menu.cur] or {}
         if menu.selFor ~= menu.cur then menu.sel, menu.selFor, menu.onMore = 1, menu.cur, false end
@@ -1605,6 +1649,7 @@ return function(H)
         end
         if boxBounds.WptInfo then local b = boxBounds.WptInfo; bounds(menuBox.WptInfo, b[1], WH.WPTI_Y, b[3], b[4]) end
         if menuBox.WheelPic then bounds(menuBox.WheelPic, WH.X, WH.Y, WH.D, WH.D, "WheelPic"); menuBox.WheelPic:setVisible(true) end
+        for _, h in ipairs(WH.hits or {}) do pcall(h.b.setVisible, h.b, true) end      -- v1.41
         layoutNow = true
         if WH.backWheel and menuBox.BtnBack then pcall(menuBox.BtnBack.setSkin, menuBox.BtnBack, WH.backWheel) end
         WH.fit()
@@ -1638,6 +1683,9 @@ return function(H)
         if not menuBox then return end
         placeMenuButtons()
         local shown, pages, per = menuShown()
+        -- v1.40: a hovered slot counts only while it shows an item or More; else the key selection shows
+        local hv = WH.hoverSlot
+        if hv and not ((hv <= per and shown[hv]) or (hv == WHEEL_SLOTS and per < WHEEL_SLOTS)) then hv = nil end
         local title
         local C = crewName()
         if not menu.received then
@@ -1657,6 +1705,7 @@ return function(H)
             local it = i <= per and id and menu.items[id]
             if it then
                 local hl = menu.keys and not menu.onMore and menu.sel == (menu.page - 1) * per + i
+                if hv then hl = (hv == i) end                       -- v1.40: the mouse wins while it is on a wedge
                 -- v1.02: one line of up to WH.LINE2 (15) characters; a submenu ends in " >";
                 -- the highlight is the slice picture and white text, no "> " in front
                 b:setText(WH.label(it))
@@ -1666,6 +1715,7 @@ return function(H)
             elseif i == WHEEL_SLOTS and per < WHEEL_SLOTS then
                 -- "More" slice pages through a long menu (A / D stop on it, W turns the page)
                 local hl = menu.keys and menu.onMore and true or false
+                if hv then hl = (hv == i) end                       -- v1.40
                 setMenuHighlight(i, b, hl)
                 b:setText(string.format("More (%d/%d)", menu.page, pages))
                 WH.tip(i, b, nil)
@@ -1683,12 +1733,18 @@ return function(H)
             if menu.onMore and per < WHEEL_SLOTS then k = WHEEL_SLOTS
             elseif s >= 1 and s <= per and shown[s] then k = s end
         end
+        if hv then k = hv end                      -- v1.40: the wedge under the mouse
         WH.setPic(k)
-        menuBox.BtnBack:setText(menu.cur ~= menu.root and "Back" or "Close")
-        menuBox.BtnBack:setVisible(menu.received and true or false)
+        -- v1.48 (Toni, 23 Dec): while a frequency / reference altitude entry is open (Radio > Enter ... with the
+        -- box hidden in the wheel-only view) the hub button reads "Cancel Entry" and closes it
+        local entry = WH.freqBoxFocused and WH.freqBoxFocused()
+        menuBox.BtnBack:setText(entry and "Cancel Entry" or (menu.cur ~= menu.root and "Back" or "Close"))
+        menuBox.BtnBack:setVisible((menu.received or entry) and true or false)
     end
 
     local function menuPress(i)
+        -- v1.44 (Toni, 20 Dec): head select stays on through submenus; each selection restarts its 20 s
+        if WH.head then WH.head.at = now(); WH.head.pressSlot = WH.head.slot; WH.head.slot = nil; WH.head.pressAt = now() end
         local shown, pages, per = menuShown()
         if i == WHEEL_SLOTS and per < WHEEL_SLOTS then   -- "More"
             menu.page = menu.page % pages + 1
@@ -1774,11 +1830,48 @@ return function(H)
             keyboardLocked = false
         end
     end
-    local function lockKeyboardInput()
-        if keyboardLocked then return end
+    -- v1.42 (Toni, 19 Dec): only = a list of DCS key names (the wheel's menu keys) - only those are locked,
+    -- every other key still reaches DCS. DCS locks a key, not a combination: "w" also stops Shift+w etc.
+    -- Without only: everything but the chat keys (typing in a box). keyboardLocked = "menu" / "all".
+    local function lockKeyboardInput(only)
+        local mode = only and "menu" or "all"
+        if keyboardLocked == mode or keyboardLocked == "all" then return end
+        if keyboardLocked then pcall(DCS.unlockKeyboardInput, true); keyboardLocked = false end
         local ok, err = pcall(function()
             local Input = _G.Input or require("Input")
             local keyboardEvents = Input.getDeviceKeys(Input.getKeyboardDeviceName())
+            if only then
+                local want, keep = {}, {}
+                for _, k in ipairs(only) do want[tostring(k):lower()] = true end
+                for _, ev in ipairs(keyboardEvents or {}) do
+                    if want[tostring(ev):lower()] then keep[#keep + 1] = ev end
+                end
+                -- v1.43 (Toni's v1.42 log: "(no key matched)"): DCS's key list doesn't use the key names we
+                -- know. Toni (19 Dec): lock nothing until only Prev / Next / Back / Select can be locked. The
+                -- list is logged once (a sample + which Input name / code functions exist) to find them.
+                if #keep == 0 then
+                    if not WH.keyListLogged then
+                        WH.keyListLogged = true
+                        local smp = {}
+                        for k = 1, math.min(#(keyboardEvents or {}), 120) do
+                            local ev = keyboardEvents[k]
+                            smp[#smp + 1] = tostring(ev) .. (type(ev) ~= "string" and ("(" .. type(ev) .. ")") or "")
+                        end
+                        log("wheel menu: DCS key list (" .. #(keyboardEvents or {}) .. " keys, first " .. #smp .. "): " ..
+                            table.concat(smp, " "))
+                        local names = {}
+                        for _, fn in ipairs({ "getKeyName", "getKeyNameByCode", "getKeyCode", "getKeyCodeByName" }) do
+                            names[#names + 1] = fn .. (type(Input[fn]) == "function" and " yes" or " no")
+                        end
+                        log("wheel menu: Input functions: " .. table.concat(names, ", "))
+                    end
+                    log("wheel menu: menu keys not found in DCS's key list - no key locked (Wheel Menu locks key presses has no effect yet)")
+                    return false
+                else
+                    keyboardEvents = keep
+                    log("wheel menu: locked for DCS while open: " .. table.concat(keep, ", "))
+                end
+            end
             local actions = Input.getEnvTable().Actions
             -- leave the chat keys alone (as Scratchpad / mul_chat.lua do)
             local function removeCommandEvents(commandEvents)
@@ -1794,7 +1887,7 @@ return function(H)
             removeCommandEvents(Input.getUiLayerCommandKeyboardKeys(actions.iCommandChatShowHide))
             DCS.lockKeyboardInput(keyboardEvents)
         end)
-        if ok then keyboardLocked = true else log("could not lock keyboard input: " .. tostring(err)) end
+        if ok and err ~= false then keyboardLocked = mode elseif not ok then log("could not lock keyboard input: " .. tostring(err)) end
     end
 
     ------------------------------------------------------------
@@ -1831,7 +1924,7 @@ return function(H)
     function RL.migrateMenuKey(st)
         local changed = false
         local function low(v) return tostring(v or ""):lower() end
-        local OTHER = { "stripMapHotkey", "stripMapKeyPrev", "stripMapKeyNext", "stripMapClockKey",
+        local OTHER = { "stripMapHotkey", "stripMapKeyPrev", "stripMapKeyNext", "stripMapClockKey", "stripMapClockShowKey",
                         "crosshairHotkey", "autopilotHotkey", "navKeyPrev", "navKeyNext", "navKeyBack", "navKeySelect" }
         local scopes = { { t = st, name = "all aircraft" } }
         for k, t in pairs(st) do
@@ -1971,6 +2064,25 @@ return function(H)
                 if not okK then log("hotkey " .. kc .. " not accepted by DCS: " .. errK); refused[#refused + 1] = kc .. " (" .. errK .. ")" end
                 extra = extra .. ", clock " .. kc
             end
+            -- v1.49 (Toni, 23 Dec): Show/Hide Stopwatch key (all aircraft, default none)
+            local ks = tostring(config.stripMapClockShowKey or "")
+            if ks ~= "" and hotkeyAction[ks] then
+                refused[#refused + 1] = ks .. " (already a DCSCrew key)"
+                log("stopwatch show/hide key " .. ks .. " not used - already the " .. tostring(hotkeyAction[ks]) .. " key")
+            elseif ks ~= "" then
+                local okS, errS = bindHotkey(ks, "smclockshow")
+                if not okS then log("hotkey " .. ks .. " not accepted by DCS: " .. errS); refused[#refused + 1] = ks .. " (" .. errS .. ")" end
+                extra = extra .. ", stopwatch show/hide " .. ks
+            end
+        end
+        -- v1.43: the head-select key (Special page, default none)
+        local hk = tostring(store and store.headSelectHotkey or "")
+        if hk ~= "" and hotkeyAction[hk] then
+            refused[#refused + 1] = hk .. " (already a DCSCrew key)"
+        elseif hk ~= "" then
+            local okH, errH = bindHotkey(hk, "headsel")
+            if not okH then log("hotkey " .. hk .. " not accepted by DCS: " .. errH); refused[#refused + 1] = hk .. " (" .. errH .. ")" end
+            extra = extra .. ", head select " .. hk
         end
         -- v1.24: the F10 crosshair key (Special page, default none; every aircraft)
         local xk = tostring(store and store.crosshairHotkey or "")   -- top level of DCSCrewConfig.lua
@@ -2264,6 +2376,94 @@ return function(H)
     local function navMenuOpen()
         return menu.keys and not isHidden and panel == "menu"
     end
+    -- v1.42 (Toni, 19 Dec: head tracking to pick wheel slices) - step 1, log only: while the wheel shows,
+    -- once a second, where the cockpit camera looks compared with the aircraft's nose (TrackIR / VR move the
+    -- camera; so do mouse-look and snap views). Export.LoGetCameraPosition().x = the view direction (world:
+    -- x north, y up, z east), LoGetSelfData() Heading / Pitch in radians. At most HEAD_LOG_MAX lines a mission.
+    -- Config headLog = false turns it off.
+    -- v1.43: the log is off unless config headLog = true (Toni's v1.42 log gave what step 2 needed)
+    WH.HEAD_LOG_S, WH.HEAD_LOG_MAX = 1, 300
+    -- view direction vs the nose: right +, up + (deg); nil when the export can't give it
+    function WH.headRead()
+        local Ex = rawget(_G, "Export")
+        if not (Ex and Ex.LoGetCameraPosition and Ex.LoGetSelfData) then return nil end
+        local okC, cp = pcall(Ex.LoGetCameraPosition)
+        local okS, sd = pcall(Ex.LoGetSelfData)
+        if not (okC and type(cp) == "table" and type(cp.x) == "table" and okS and type(sd) == "table") then return nil end
+        local f = cp.x
+        local yaw = math.deg(math.atan2(tonumber(f.z) or 0, tonumber(f.x) or 1))
+        local pitch = math.deg(math.asin(math.max(-1, math.min(1, tonumber(f.y) or 0))))
+        return (yaw - math.deg(tonumber(sd.Heading) or 0) + 540) % 360 - 180, pitch - math.deg(tonumber(sd.Pitch) or 0)
+    end
+    function WH.headLog()
+        if config.headLog ~= true or isHidden or panel ~= "menu" then return end
+        local t = now()
+        if t - (WH.headAt or -1e9) < WH.HEAD_LOG_S or (WH.headN or 0) >= WH.HEAD_LOG_MAX then return end
+        WH.headAt = t
+        local ry, rp = WH.headRead()
+        if not ry then
+            if not WH.headNoted then WH.headNoted = true; log("head: no camera / own data here (export off?)") end
+            return
+        end
+        WH.headN = (WH.headN or 0) + 1
+        log(string.format("head: view %.1f deg %s, %.1f deg %s of the nose (camera vs aircraft)",
+            math.abs(ry), ry >= 0 and "right" or "left", math.abs(rp), rp >= 0 and "up" or "down"))
+    end
+    -- v1.43 (Toni, 19 Dec): head select. The head-select key (Special page, top-level headSelectHotkey, default
+    -- none) opens the wheel if needed and takes the present view as the centre. Turning the head HEAD_DEAD..
+    -- HEAD_MAX deg from it toward a slice's clock position (up = slot 1, right = slot 3 ...) highlights that
+    -- slice and makes it the menu selection; the Select key runs it. The key again, any other menu key, the
+    -- wheel closing or HEAD_TIMEOUT s with no selection end it (v1.44; v1.43: any menu key ended it). Samples that jump more than HEAD_JUMP deg since the last one
+    -- (snap views, mouse-look) or look more than 120 deg off the nose are skipped. Where the wheel sits on the
+    -- screen doesn't matter - only the head's movement from the centre counts.
+    WH.HEAD_DEAD, WH.HEAD_MAX, WH.HEAD_JUMP, WH.HEAD_TIMEOUT = 5, 45, 25, 20
+    function WH.headEnd(why)
+        if not WH.head then return end
+        WH.head = nil
+        log("head select: off (" .. tostring(why) .. ")")
+    end
+    function WH.headToggle()
+        if WH.head then WH.headEnd("key again"); statusLine = ""; if updateWindow then updateWindow() end; return end
+        if (isHidden or panel ~= "menu" or not menu.keys) and WH.navKey then WH.navKey("navmenu") end
+        if isHidden then return end
+        local ry, rp = WH.headRead()
+        if not ry then
+            log("head select: no camera data (export off on this server?)")
+            statusLine = "Head select: no head / camera data here"
+            if updateWindow then updateWindow() end
+            return
+        end
+        WH.head = { y0 = ry, p0 = rp, ly = ry, lp = rp, at = now() }
+        log(string.format("head select: on, centre %.1f / %.1f deg", ry, rp))
+        statusLine = "Head select: turn your head toward a slice, then Select (head key again = cancel)"
+        if updateWindow then updateWindow() end
+    end
+    function WH.headFrame()
+        local Hd = WH.head
+        if not Hd then return end
+        if isHidden or panel ~= "menu" then WH.headEnd("wheel closed"); return end
+        if now() - Hd.at > WH.HEAD_TIMEOUT then
+            WH.headEnd("timeout"); statusLine = ""; if updateWindow then updateWindow() end; return
+        end
+        local ry, rp = WH.headRead()
+        if not ry then return end
+        local jump = math.max(math.abs((ry - Hd.ly + 540) % 360 - 180), math.abs(rp - Hd.lp))
+        Hd.ly, Hd.lp = ry, rp
+        if jump > WH.HEAD_JUMP or math.abs(ry) > 120 then return end
+        local dy, dp = (ry - Hd.y0 + 540) % 360 - 180, rp - Hd.p0
+        local mag = math.sqrt(dy * dy + dp * dp)
+        if mag < WH.HEAD_DEAD or mag > WH.HEAD_MAX then return end
+        local ang = math.deg(math.atan2(dy, dp)) % 360
+        local slot = math.floor(ang / (360 / WHEEL_SLOTS) + 0.5) % WHEEL_SLOTS + 1
+        if Hd.pressAt and slot == Hd.pressSlot then return end   -- v1.44: still on the slice just selected
+        Hd.pressAt = nil
+        if slot ~= Hd.slot then
+            Hd.slot = slot
+            log(string.format("head select: slot %d (%.1f deg %s, %.1f deg %s)", slot, math.abs(dy), dy >= 0 and "right" or "left",
+                math.abs(dp), dp >= 0 and "up" or "down"))
+            WH.hover(slot, true, "head")
+        end
+    end
     local function freqBoxFocused()   -- or the reference altitude box
         for _, n in ipairs({ "EditFreq", "EditRefAlt" }) do
             local e = menuBox and menuBox[n]
@@ -2274,8 +2474,28 @@ return function(H)
         end
         return false
     end
+    WH.freqBoxFocused = freqBoxFocused
+    -- v1.48: close an open frequency / reference altitude entry: unfocus, unlock the keyboard, empty the
+    -- frequency box (Cancel Entry on the hub, or the Back key while it is open)
+    function WH.cancelEntry(how)
+        for _, n in ipairs({ "EditFreq", "EditRefAlt" }) do
+            local e = menuBox and menuBox[n]
+            if e then pcall(e.setFocused, e, false) end
+        end
+        if menuBox and menuBox.EditFreq then pcall(menuBox.EditFreq.setText, menuBox.EditFreq, "") end
+        unlockKeyboardInput()
+        statusLine = ""
+        log("entry cancelled (" .. tostring(how) .. ")")
+        updateWindow()
+    end
     local function navKey(action)
-        if freqBoxFocused() then return end          -- typing a frequency
+        if freqBoxFocused() then                     -- typing a frequency
+            if action == "navback" then WH.cancelEntry("Back key") end   -- v1.48: the Back key cancels it
+            return
+        end
+        WH.hoverSlot, WH.hoverOwner = nil, nil       -- v1.42: a menu key takes over from the mouse
+        -- v1.44 (Toni, 20 Dec): menu keys no longer end head select - only the head key again, the wheel
+        -- closing or HEAD_TIMEOUT s with no selection
         if action == "navmenu" then                  -- v1.28: the Window key, window hidden
             if isHidden then show() end
             if isHidden then return end              -- window could not open
@@ -2284,7 +2504,14 @@ return function(H)
             if not menu.received then setFlag(prof.flags.MENU_RESEND, 1) end
             if config.navKeys then                   -- Keyboard menu: Off = the wheel without a highlight
                 menu.keys = true
-                if config.navKeysLockDCS then lockKeyboardInput() end
+                if config.navKeysLockDCS then           -- v1.42: only the menu keys (their key, without modifiers)
+                    local only = {}
+                    for _, n in ipairs({ "navKeyPrev", "navKeyNext", "navKeyBack", "navKeySelect" }) do
+                        local k = tostring(config[n] or ""):match("([^+]+)$")
+                        if k and k ~= "" then only[#only + 1] = k end
+                    end
+                    lockKeyboardInput(only)
+                end
                 -- the key hint only replaces an empty line or an older hint: a crew status
                 -- ("Copilot has control: ...") opened with the Window key is kept
                 local old = tostring(statusLine or "")
@@ -2345,13 +2572,14 @@ return function(H)
             updateMenu()
         end
     end
+    WH.navKey = navKey                                 -- v1.43: head select opens the wheel
 
     function runHotkey(key)
         local action = hotkeyAction[key]
         if not action then return end      -- an old hotkey that was changed
         local why = blockedReason()
         -- v1.20: the strip-map keys work in every aircraft (not while an old hook runs this one)
-        local sm = action == "stripmap" or action == "smprev" or action == "smnext" or action == "smclock"
+        local sm = action == "stripmap" or action == "smprev" or action == "smnext" or action == "smclock" or action == "smclockshow"
         local xh = action == "xhair"       -- v1.24: the F10 crosshair, every aircraft too
         if why and (sm or xh) and prof and not (oldRunning(prof) and not otherAircraft()) then why = nil end
         if why and not (prof and prof.only and why == notInText(prof)) then
@@ -2361,6 +2589,8 @@ return function(H)
         log("hotkey " .. key .. " pressed (" .. action .. ")")
         if action == "toggle" then         -- v1.28: shows the window on the menu (keys on), or hides it
             if isHidden then navKey("navmenu") else hide() end
+        elseif action == "headsel" then    -- v1.43
+            WH.headToggle()
         elseif xh then
             if RL.wpt then statusLine = RL.wpt.toggleCrosshair() or ""; if updateWindow then updateWindow() end
             else log("waypoint module not loaded (see earlier lines)") end
@@ -2368,6 +2598,7 @@ return function(H)
             if not stripMap then log("strip map not loaded (see earlier lines)")
             elseif action == "stripmap" then stripMap.toggle()
             elseif action == "smclock" then stripMap.clockPress("key " .. key)   -- v1.24
+            elseif action == "smclockshow" then stripMap.toggleClock()   -- v1.49: Show/Hide Stopwatch
             else stripMap.keyStep(action == "smprev" and -1 or 1) end
         elseif action:sub(1, 3) == "nav" then
             navKey(action)
@@ -2435,6 +2666,7 @@ return function(H)
             for i = 1, WHEEL_SLOTS do
                 local n, b = i, menuBox["Menu" .. i]
                 addClick(b, function() menuPress(n) end)
+                WH.addHover(n, b)                                   -- v1.40
                 if b and b.getSkin then
                     local ok, sk = pcall(b.getSkin, b)
                     if ok and type(sk) == "table" then
@@ -2443,6 +2675,30 @@ return function(H)
                     end
                 end
             end
+            -- v1.41 (Toni, 19 Dec: hover / click only over the text box): invisible WheelHit<k> cells tile the ring
+            -- (tools/make_wheel_hits.py); each takes the slice its centre is in - hover highlights it, a click runs it
+            WH.hits = {}
+            for k = 1, 400 do
+                local hb = menuBox["WheelHit" .. k]
+                if not hb then break end
+                local okB, bx, by, bw, bh = pcall(hb.getBounds, hb)
+                if okB and type(bx) == "table" then bx, by, bw, bh = bx.x, bx.y, bx.w or bx.width, bx.h or bx.height end
+                if okB and type(bx) == "number" then
+                    local dx, dy = bx + bw / 2 - WH.CX, by + bh / 2 - WH.CY
+                    local ang = math.deg(math.atan2(dx, -dy)) % 360          -- clockwise from the top
+                    local slot = math.floor(ang / (360 / WHEEL_SLOTS) + 0.5) % WHEEL_SLOTS + 1
+                    WH.hits[#WH.hits + 1] = { b = hb, slot = slot }
+                    if hb.getSkin then
+                        local okS, sk = pcall(hb.getSkin, hb)
+                        local tsk = okS and type(sk) == "table" and WH.makeSkin(sk, false) or nil
+                        if tsk then pcall(hb.setSkin, hb, tsk) end
+                    end
+                    pcall(hb.setText, hb, "")
+                    addClick(hb, function() menuPress(slot) end)
+                    WH.addHover(slot, hb, true)
+                end
+            end
+            log("menu wheel: " .. #WH.hits .. " hit cells - the whole slice takes the mouse")
             if menuBox.WheelPic and menuBox.WheelPic.getSkin then
                 local ok, sk = pcall(menuBox.WheelPic.getSkin, menuBox.WheelPic)
                 WH.picBase = ok and type(sk) == "table" and skinCopy(sk) or nil
@@ -2458,6 +2714,7 @@ return function(H)
                 WH.fit()
             end)
             addClick(menuBox.BtnBack, function()
+                if WH.freqBoxFocused and WH.freqBoxFocused() then WH.cancelEntry("Cancel Entry"); return end   -- v1.48
                 if menu.cur == menu.root then hide(); return end   -- hub: Close
                 local it = menu.items[menu.cur]
                 menu.cur, menu.page = (it and it.parent ~= 0 and menu.items[it.parent]) and it.parent or menu.root, 1
@@ -2489,6 +2746,7 @@ return function(H)
                 local okF, errF = pcall(function()
                     edit:addFocusCallback(function(self)
                         if self:getFocused() then lockKeyboardInput() else unlockKeyboardInput() end
+                        pcall(updateMenu)                   -- v1.48: hub "Cancel Entry" / "Back"
                     end)
                     edit:addKeyDownCallback(function(self, keyName)
                         if keyName == "escape" then
@@ -2543,6 +2801,7 @@ return function(H)
                 local okA, errA = pcall(function()
                     edit:addFocusCallback(function(self)
                         if self:getFocused() then lockKeyboardInput() else unlockKeyboardInput() end
+                        pcall(updateMenu)                   -- v1.48: hub "Cancel Entry" / "Back"
                     end)
                     edit:addKeyDownCallback(function(self, keyName)
                         if keyName == "escape" then
@@ -3169,6 +3428,11 @@ return function(H)
             if not okC then log("client error: " .. tostring(errC)) end
         end
         if RL.special == nil then RL.loadSpecial() end    -- v1.23: DCS Options > Special > DCSCrew
+        if inMission and WH.headLog then pcall(WH.headLog) end   -- v1.42: head tracking probe (log only)
+        if WH.head and WH.headFrame then                          -- v1.43: head select
+            local okH, errH = pcall(WH.headFrame)
+            if not okH then log("head select error: " .. tostring(errH)); WH.head = nil end
+        end
         local t = now()
         if RL.special and t - RL.specialAt >= 2 then
             RL.specialAt = t
@@ -3269,6 +3533,8 @@ return function(H)
         RL.crewEnvM, RL.crewEnvNoted = nil, nil                               -- Middle Way r1: Crew runs in, read per mission
         RL.oldRootWarned = false                                              -- v1.23: once per mission
         RL.specialAt = -1e9                                                   -- v1.23: read the Special page now
+        WH.headN, WH.headNoted = 0, nil                                       -- v1.42: head log, per mission
+        if RL.special and RL.special.missionStart then pcall(RL.special.missionStart) end   -- v1.40: page = default
         log("mission loaded")
     end
 

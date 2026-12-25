@@ -800,11 +800,11 @@ dialog = {
                 },
                 ["BtnFollow"] = {
                     ["params"] = {
-                        ["bounds"] = { ["h"] = 24, ["w"] = 56, ["x"] = 153, ["y"] = 2 },
+                        ["bounds"] = { ["h"] = 24, ["w"] = 80, ["x"] = 153, ["y"] = 2 },
                         ["enabled"] = true,
                         ["tabOrder"] = 0,
                         ["text"] = "Follow",
-                        ["tooltip"] = "Show the leg you are flying (selected waypoint or nearest leg)",
+                        ["tooltip"] = "Follow the leg you are flying (it reads Following while on); click again to stop following",
                         ["visible"] = true,
                         ["zindex"] = 1
                     },
@@ -813,7 +813,7 @@ dialog = {
                 },
                 ["BtnRebuild"] = {
                     ["params"] = {
-                        ["bounds"] = { ["h"] = 24, ["w"] = 64, ["x"] = 212, ["y"] = 2 },
+                        ["bounds"] = { ["h"] = 24, ["w"] = 64, ["x"] = 236, ["y"] = 2 },
                         ["enabled"] = true,
                         ["tabOrder"] = 0,
                         ["text"] = "Rebuild",
@@ -826,7 +826,7 @@ dialog = {
                 },
                 ["BtnOptions"] = {
                     ["params"] = {
-                        ["bounds"] = { ["h"] = 24, ["w"] = 64, ["x"] = 279, ["y"] = 2 },
+                        ["bounds"] = { ["h"] = 24, ["w"] = 64, ["x"] = 303, ["y"] = 2 },
                         ["enabled"] = true,
                         ["tabOrder"] = 0,
                         ["text"] = "Options",

@@ -1151,8 +1151,8 @@ return function(ctx)
         env.radio = { modulation = { AM = 0, FM = 1 } }
         -- v1.24: the Navigator's bomb panel on a client (MosquitoAuto runs it from the hook)
         if ctx.bombPanel then
-            env.DCSCREW_CLIENT_BOMB_PANEL = function()
-                local ok, started, why = pcall(ctx.bombPanel)
+            env.DCSCREW_CLIENT_BOMB_PANEL = function(what)            -- v1.45: what "close" = close the bomb doors
+                local ok, started, why = pcall(ctx.bombPanel, what)
                 if not ok then return false, tostring(started) end
                 return started, why
             end

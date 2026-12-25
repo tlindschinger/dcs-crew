@@ -116,7 +116,7 @@ return function(ctx)
         if okB then
             CL.bridge = mkB({ log = ctx.log, agentPath = ctx.dir .. "MissionBridgeAgent.lua",
                 dostring = function(st, code) return net.dostring_in(st, code) end,
-                -- v1.39: read to tell a missing line from a protected mission
+                -- v1.39/v1.40: read to name what autoexec.cfg lacks
                 autoexecPath = function() return require("lfs").writedir() .. [[Config\autoexec.cfg]] end })
         else
             log("client: " .. tostring(mkB) .. " - no mission bridge in Sandbox mode")
@@ -125,10 +125,10 @@ return function(ctx)
     CL.world = load("ClientWorld.lua")({
         objects = CL.objects,
         bridge = function() return CL.bridge end,
-        bombPanel = function()                                 -- v1.24: MosquitoAuto, hook state
+        bombPanel = function(what)                             -- v1.24: MosquitoAuto, hook state; v1.45 what "close" = doors
             local f = rawget(_G, "DCSCREW_MOSQUITO_BOMB_PANEL")
             if type(f) ~= "function" then return false, "the bomb panel automation (MosquitoAuto) isn't loaded" end
-            return f()
+            return f(what)
         end,
         log = ctx.log, modelTime = ctx.modelTime, myPlayerId = myId,
         Export = function() return rawget(_G, "Export") end,
@@ -201,9 +201,9 @@ return function(ctx)
             if reason == "autoexec" and not state.autoexecNoted then
                 state.autoexecNoted = true
                 local okT, lines = pcall(CL.bridge.linesText, CL.bridge.missing)
-                lines = (okT and lines ~= "") and lines or 'net.allow_dostring_in("server") and ("mission")'
-                CL.showText("DCSCrew: add " .. lines .. " to Saved Games\\DCS\\Config\\autoexec.cfg" ..
-                    " for map marks, flares, DF beacons and hit calls.", 20)
+                lines = (okT and lines ~= "") and lines or '"server" in net.allow_dostring_in'
+                CL.showText("DCSCrew: autoexec.cfg needs " .. lines .. " for map marks, flares, DF beacons and hit calls." ..
+                    " Run \"Set up autoexec.cfg for DCSCrew.bat\" (Saved Games\\DCS\\Mods\\Services\\DCSCrew), then restart DCS.", 20)
             end
             return                                -- MissionBridge logged the detail
         end

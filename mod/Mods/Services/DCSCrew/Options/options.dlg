@@ -438,7 +438,7 @@ dialog = {
 						["password"] = false,
 						["readOnly"] = false,
 						["text"] = "",
-						["tooltip"] = "Mosquito: Autopilot",
+						["tooltip"] = "Mosquito: Control",
 						["visible"] = true,
 						["zindex"] = 0,
 					},
@@ -899,7 +899,7 @@ dialog = {
 						["password"] = false,
 						["readOnly"] = false,
 						["text"] = "",
-						["tooltip"] = "OH-6A: Autopilot",
+						["tooltip"] = "OH-6A: Control",
 						["visible"] = true,
 						["zindex"] = 0,
 					},
@@ -1344,13 +1344,26 @@ dialog = {
 					["skin"] = ComboListSkin,
 					["type"] = "ComboList",
 				},
-				["beaconSndCheckBox"] = {
+				["beaconSndCheckbox"] = {
 					["params"] = {
 						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 795, ["y"] = 354 },
 						["enabled"] = true,
 						["state"] = true,
 						["text"] = "$CALL_BEACONSND",
 						["tooltip"] = "Tick: a mission without a beacon sound gets one when it loads, for DF beacons (the .miz is not changed; SP / host). From the next mission",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = CheckBoxSkin,
+					["type"] = "CheckBox",
+				},
+				["wheelLockCheckbox"] = {
+					["params"] = {
+						["bounds"] = { ["h"] = 24, ["w"] = 285, ["x"] = 500, ["y"] = 354 },
+						["enabled"] = true,
+						["state"] = true,
+						["text"] = "$CALL_WHEELLOCK",
+						["tooltip"] = "Tick: while the wheel menu is open, the menu keys go to DCSCrew only, so a wheel key can't also work a cockpit control (e.g. the Gazelle's D). Other keys still reach DCS. DCS blocks the whole key: with Shift+w as a menu key, w is blocked too while the wheel is open",
 						["visible"] = true,
 						["zindex"] = 0,
 					},
@@ -1705,9 +1718,33 @@ dialog = {
 					["skin"] = ComboListSkin,
 					["type"] = "ComboList",
 				},
+				["tilesBalkansLabel"] = {
+					["params"] = {
+						["bounds"] = { ["h"] = 24, ["w"] = 140, ["x"] = 20, ["y"] = 610 },
+						["enabled"] = true,
+						["text"] = "$MAP_BALKANS",
+						["tooltip"] = "",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = LabelSkin,
+					["type"] = "Static",
+				},
+				["tilesBalkansComboList"] = {
+					["params"] = {
+						["bounds"] = { ["h"] = 24, ["w"] = 290, ["x"] = 165, ["y"] = 610 },
+						["enabled"] = true,
+						["text"] = "",
+						["tooltip"] = "Balkans: tile file for the strip map",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = ComboListSkin,
+					["type"] = "ComboList",
+				},
 				["crewOnLabel"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 110, ["x"] = 20, ["y"] = 614 },
+						["bounds"] = { ["h"] = 24, ["w"] = 110, ["x"] = 20, ["y"] = 642 },
 						["enabled"] = true,
 						["text"] = "$CREW_ON",
 						["tooltip"] = "",
@@ -1717,9 +1754,9 @@ dialog = {
 					["skin"] = LabelSkin,
 					["type"] = "Static",
 				},
-				["crewMosquitoCheckBox"] = {
+				["crewMosquitoCheckbox"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 135, ["y"] = 614 },
+						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 135, ["y"] = 642 },
 						["enabled"] = true,
 						["state"] = true,
 						["text"] = "$CREW_MOSQUITO",
@@ -1730,9 +1767,9 @@ dialog = {
 					["skin"] = CheckBoxSkin,
 					["type"] = "CheckBox",
 				},
-				["crewUH1HCheckBox"] = {
+				["crewUH1HCheckbox"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 300, ["y"] = 614 },
+						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 300, ["y"] = 642 },
 						["enabled"] = true,
 						["state"] = true,
 						["text"] = "$CREW_UH1H",
@@ -1743,9 +1780,9 @@ dialog = {
 					["skin"] = CheckBoxSkin,
 					["type"] = "CheckBox",
 				},
-				["crewMi8MTCheckBox"] = {
+				["crewMi8MTCheckbox"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 465, ["y"] = 614 },
+						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 465, ["y"] = 642 },
 						["enabled"] = true,
 						["state"] = true,
 						["text"] = "$CREW_MI8MT",
@@ -1756,9 +1793,9 @@ dialog = {
 					["skin"] = CheckBoxSkin,
 					["type"] = "CheckBox",
 				},
-				["crewOH6ACheckBox"] = {
+				["crewOH6ACheckbox"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 630, ["y"] = 614 },
+						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 630, ["y"] = 642 },
 						["enabled"] = true,
 						["state"] = true,
 						["text"] = "$CREW_OH6A",
@@ -1769,9 +1806,9 @@ dialog = {
 					["skin"] = CheckBoxSkin,
 					["type"] = "CheckBox",
 				},
-				["crewSA342CheckBox"] = {
+				["crewSA342Checkbox"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 795, ["y"] = 614 },
+						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 795, ["y"] = 642 },
 						["enabled"] = true,
 						["state"] = true,
 						["text"] = "$CREW_SA342",
@@ -1784,7 +1821,7 @@ dialog = {
 				},
 				["slipSenseLabel"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 190, ["x"] = 20, ["y"] = 644 },
+						["bounds"] = { ["h"] = 24, ["w"] = 190, ["x"] = 20, ["y"] = 672 },
 						["enabled"] = true,
 						["text"] = "$CALL_SLIPSENSE",
 						["tooltip"] = "",
@@ -1796,7 +1833,7 @@ dialog = {
 				},
 				["slipSenseComboList"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 120, ["x"] = 215, ["y"] = 644 },
+						["bounds"] = { ["h"] = 24, ["w"] = 120, ["x"] = 215, ["y"] = 672 },
 						["enabled"] = true,
 						["text"] = "",
 						["tooltip"] = "How long the slip ball must stay off centre before a sideslip call: Low 10 s, Med 4 s, High 2 s. From the next mission",
@@ -1806,9 +1843,9 @@ dialog = {
 					["skin"] = ComboListSkin,
 					["type"] = "ComboList",
 				},
-				["slipOffCheckBox"] = {
+				["slipOffCheckbox"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 345, ["y"] = 644 },
+						["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 345, ["y"] = 672 },
 						["enabled"] = true,
 						["state"] = true,
 						["text"] = "$CALL_SLIPOFF",
@@ -1821,7 +1858,7 @@ dialog = {
 				},
 				["turnDegLabel"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 115, ["x"] = 520, ["y"] = 644 },
+						["bounds"] = { ["h"] = 24, ["w"] = 115, ["x"] = 520, ["y"] = 672 },
 						["enabled"] = true,
 						["text"] = "$CALL_TURNDEG",
 						["tooltip"] = "",
@@ -1833,7 +1870,7 @@ dialog = {
 				},
 				["turnDegComboList"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 90, ["x"] = 640, ["y"] = 644 },
+						["bounds"] = { ["h"] = 24, ["w"] = 90, ["x"] = 640, ["y"] = 672 },
 						["enabled"] = true,
 						["text"] = "",
 						["tooltip"] = "Turn left / right for track when the target is this far off the track. From the next mission",
@@ -1843,9 +1880,9 @@ dialog = {
 					["skin"] = ComboListSkin,
 					["type"] = "ComboList",
 				},
-				["turnOffCheckBox"] = {
+				["turnOffCheckbox"] = {
 					["params"] = {
-						["bounds"] = { ["h"] = 24, ["w"] = 210, ["x"] = 740, ["y"] = 644 },
+						["bounds"] = { ["h"] = 24, ["w"] = 210, ["x"] = 740, ["y"] = 672 },
 						["enabled"] = true,
 						["state"] = true,
 						["text"] = "$CALL_TURNOFF",
@@ -1856,6 +1893,76 @@ dialog = {
 					["skin"] = CheckBoxSkin,
 					["type"] = "CheckBox",
 				},
+				["headKeyLabel"] = {
+					["params"] = {
+						["bounds"] = { ["h"] = 24, ["w"] = 135, ["x"] = 20, ["y"] = 702 },
+						["enabled"] = true,
+						["text"] = "$HEAD_KEY",
+						["tooltip"] = "",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = LabelSkin,
+					["type"] = "Static",
+				},
+				["headKeyEditBox"] = {
+					["params"] = {
+						["bounds"] = { ["h"] = 24, ["w"] = 100, ["x"] = 160, ["y"] = 702 },
+						["enabled"] = true,
+						["acceptDecimalPoint"] = false,
+						["multiline"] = false,
+						["numeric"] = false,
+						["password"] = false,
+						["readOnly"] = false,
+						["text"] = "",
+						["tooltip"] = "Head select: the wheel opens, the view now is the centre; turn your head a little toward a slice (up = top slice) and press Select. none = no key",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = EditBoxSkin,
+					["type"] = "EditBox",
+				},
+				["headHelpLabel"] = {
+					["params"] = {
+						["bounds"] = { ["h"] = 20, ["w"] = 320, ["x"] = 275, ["y"] = 702 },
+						["enabled"] = true,
+						["text"] = "$HEAD_HELP",
+						["tooltip"] = "",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = HelpSkin,
+					["type"] = "Static",
+				},
+				["stripMapClockShowKeyLabel"] = {
+					["params"] = {
+						["bounds"] = { ["h"] = 24, ["w"] = 230, ["x"] = 610, ["y"] = 702 },
+						["enabled"] = true,
+						["text"] = "$CLOCKSHOW_KEY",
+						["tooltip"] = "",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = LabelSkin,
+					["type"] = "Static",
+				},
+				["stripMapClockShowKeyEditBox"] = {
+					["params"] = {
+						["bounds"] = { ["h"] = 24, ["w"] = 105, ["x"] = 845, ["y"] = 702 },
+						["enabled"] = true,
+						["acceptDecimalPoint"] = false,
+						["multiline"] = false,
+						["numeric"] = false,
+						["password"] = false,
+						["readOnly"] = false,
+						["text"] = "",
+						["tooltip"] = "Shows or hides the stopwatch (all aircraft; none = no key)",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = EditBoxSkin,
+					["type"] = "EditBox",
+				},
 			},
 			["type"] = "Panel",
 			["skin"] = {
@@ -1865,7 +1972,7 @@ dialog = {
 			},
 			["params"] = {
 				["enabled"] = true,
-				["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 974, ["h"] = 680 },
+				["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 974, ["h"] = 740 },
 				["visible"] = true,
 				["tooltip"] = "",
 				["zindex"] = 2,

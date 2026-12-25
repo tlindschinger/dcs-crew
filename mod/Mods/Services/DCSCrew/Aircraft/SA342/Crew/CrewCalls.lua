@@ -3,7 +3,7 @@
 -- interface: GAUGES / decode / encode / status / set / toggleAll / frame /
 -- missionStart / missionStop; same call logic, priorities and timing).
 -- Same voice as the OH-6A copilot (algenib): the OH-6A clips are reused where the
--- words are the same; new words ("T4 high", "NG high") are text only until clips
+-- words are the same; new words ("T4 high", "NG high") have their own clips since v1.40 (cp_t4_high, cp_ng_high)
 -- exist; "Hovering at NN percent" is built from the Common number clips + w_percent.
 -- NOT TESTED IN DCS. Every gauge scale below comes from the Gazelle's
 -- Cockpit\Scripts\mainpanel_init.lua tables and every limit from the SA342 manual /
@@ -23,9 +23,9 @@
 --      torque over 95 % (the torque lamp blinks at 95 %, steady at 100 %)   "Torque limit"
 --        re-arm under 92 %
 --      T4 over 550 C (red line) with the rotor over 360 rpm or airborne, or over
---        750 C at any time (ASSUMED)                                        "T4 high" (text only)
+--        750 C at any time (ASSUMED)                                        "T4 high" (cp_t4_high.ogg)
 --        re-arm under 540 C
---      NG over 44300 rpm (the NG alarm; maximum 45000)                      "NG high" (text only)
+--      NG over 44300 rpm (the NG alarm; maximum 45000)                      "NG high" (cp_ng_high.ogg)
 --        re-arm under 44000
 --      rotor over 430 rpm (red)                                             "High rotor"
 --        re-arm under 420

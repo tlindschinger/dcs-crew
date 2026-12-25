@@ -28,5 +28,22 @@ v1.35 NADIR to Current clips (Nav\SA342Nadir.lua; same voice, chain, lead-in/tai
   cp_nadir_check.ogg       "NADIR entry doesn't match. Check it."  (the readback differs from the point)
 v1.37 clip (Toni; same voice, chain, lead-in/tail and vol copies):
   cp_stabilize_please.ogg  "Stabilize it for me please, Boss."  (hover request declined: steady it first)
-New Gazelle phrases are text only for now (a French accent was not easy: ASSUMED the OH-6A voice is fine).
+v1.40 clips (Toni, 18 Dec; Gemini TTS "algenib" takes by Toni, intercom chain tools/voice/intercom_chain.sh -
+rebuilt to match these clips; 150 ms lead-in, 0.5 s tail, Vorbis q5, vol80/60/40/20 copies):
+  cp_t4_high.ogg  "T four high."  (T4 over the limit)
+  cp_ng_high.ogg  "N G high."     (NG over 44300 rpm)
+Other new Gazelle phrases are text only for now (a French accent was not easy: ASSUMED the OH-6A voice is fine).
 Sounds are looked up here first, then in Mods\Services\DCSCrew\Common\Sounds\.
+v1.44 clips (Toni, 20 Dec): spliced from the v1.33 clips, no new TTS - "Moving" from cp_moving_up (0 - 0.530 s, Toni picked it;
+  lead-in included) and "left" / "right" from cp_turning_left / _right (0.495 s - end), 25 ms crossfade; vol copies as before:
+  cp_moving_left.ogg   "Moving left."   (Hover > Move Left)
+  cp_moving_right.ogg  "Moving right."  (Hover > Move Right)
+v1.47 (Toni, 22 Dec): NEW COPILOT VOICE - ElevenLabs "Ryan - Authentic Yorkshire, Natural" (voice EvfUC5EzfWjmoPWebkXG,
+  model eleven_v4), 148 clips from tools/voice/ryan/lines_gazelle_ryan.txt (Toni's wording). Replaces every Gemini
+  "algenib" copilot clip above and adds the Gazelle's own copies of the shared clips (numbers, word pieces, bandit,
+  reference altitude, radio read-back, Turn Left/Right for Track, taking_fire, we_hit), so the Gazelle no longer falls
+  back to Common\Sounds for them (the UH-1H, Mi-8 and OH-6A keep their voices). atc_*_pad are unchanged (ATC voice).
+  Chain: tools/voice/make_clips.sh + intercom_chain.sh with TARGET_LUFS=-17.5 (limited peaks -1.8 dBFS);
+  lead-in / tail: phrases 150 ms / 0.5 s; number and word pieces 20 ms / 0.06 s; height calls, n_thousand, units,
+  w_at_target, kilohertz, minute(s) to go 20 ms / 0.25 s; radio/ADF tuned to, Hovering at, Fuel, Range, Endurance,
+  Steer 150 ms / 0.06 s. vol80/60/40/20 copies as before.

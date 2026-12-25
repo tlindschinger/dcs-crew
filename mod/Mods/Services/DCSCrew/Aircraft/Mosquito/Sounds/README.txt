@@ -18,3 +18,12 @@ up, stand-by.", with vol80/60/40/20 copies.
 
 r1155_tuned_to.ogg (DCSCrew v1.29): Navigator (Gemini TTS "algenib", ww2 intercom chain, 150 ms lead-in, 0.06 s tail),
 "R eleven fifty-five tuned to", with vol80/60/40/20 copies; followed by the Common d_* digits, decimal and kilohertz.
+
+br_*.ogg, w_degrees.ogg (DCSCrew v1.48): Navigator (ElevenLabs "George", eleven_v4, intercom chain, -17.5 LUFS),
+bomb-run track calls with vol80/60/40/20 copies: br_on_target, br_slightly_left / right ("Come slightly left /
+right."), br_come_left / right + the d_* / n_* number + w_degrees ("Come left nine degrees").
+
+t1154_tuning, br_hit_about, w_metres_from_target, br_direct_hit, br_missed_km (DCSCrew v1.49): Navigator (George,
+eleven_v4, intercom chain, -17.5 LUFS) with vol copies: "Tuning the T eleven fifty-four, stand by."; the stick
+impact call "Looks like we hit about" + number + "metres from the target."; "Looks like a direct hit!";
+"Looks like we missed by over a kilometre."

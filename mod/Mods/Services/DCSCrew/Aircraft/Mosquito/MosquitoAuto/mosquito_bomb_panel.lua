@@ -17,7 +17,13 @@ M.sequence = {
     { 0.65,  5, 3065,  1 }, -- Station 2 power: ON
     { 0.75,  5, 3067,  1 }, -- Station 3 power: ON
     { 0.85,  5, 3069,  1 }, -- Station 4 power: ON
-    { 1.00, 17, 3001, -1 }, -- Device 17 / 3001 / -1 (from original sequence)
+    -- Bomb doors lever (device 17 / 3001) DOWN = doors open. A rocker: one notch per push, 0 = release
+    -- (v1.45: release, down, release, down, release - fully down from up or neutral)
+    { 1.00, 17, 3001,  0 },
+    { 1.10, 17, 3001, -1 },
+    { 1.20, 17, 3001,  0 },
+    { 1.30, 17, 3001, -1 },
+    { 1.40, 17, 3001,  0 },
 }
 
 local startTime = 0

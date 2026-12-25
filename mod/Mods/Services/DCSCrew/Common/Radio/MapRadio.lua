@@ -2,7 +2,7 @@
 -- Common\Radio\MapRadio.lua  v1.04 (DCSCrew v1.24)
 -- v1.04: R.ndbs() - the map's NDBs from Mods\terrains\<map>\Beacons.lua (same folder
 --   search as Radio.lua: R.path(theatre, "Beacons.lua")), for the crew on a multiplayer
---   client, where no DF beacon can be put on the air: Divert > Tune Radios > ADF / R1155
+--   client, where no DF beacon can be put on the air: Nearest > Tune Radios > ADF / R1155
 --   to Beacon tunes the closest NDB within 5 NM of the divert target instead.
 -- v1.03: R.callsigns() - airfield id -> the Radio.lua callsign, used by the ATC
 --   contact tracker (DCS ATC names the field by that callsign, e.g. MELODRAMA

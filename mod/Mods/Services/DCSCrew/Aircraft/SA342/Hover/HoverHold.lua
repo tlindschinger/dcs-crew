@@ -38,6 +38,14 @@
 --     up for a sink; rate- and authority-limited, a torque-reaction pedal feed-forward), then freezes it
 --     again at the new setting. Engaged level, the collective never moves. See crewLevelCaptureColl.
 --   * a firmer position loop (Toni's 2.7 m/s engage drift: 7.5 m out, ~8 s to creep back).
+-- v1.43 (Toni, 19 Dec; NOT tested in DCS): Hover > "Follow Viviane" (SA342M) / "Follow Athos" (SA342L), while
+-- the copilot holds the hover. He turns the ADI source selector to CAM (FLIGHT_CONTROLS device 9, command 3007,
+-- arg 218: 0 ART / 0.33 CAM (VIS) / 0.66 VHF / 0.99 DOP) and steers the hover heading onto the sight line from
+-- the ADI's vertical bar (arg 118, Toni's v1.41 test: -0.68 = 3 deg left or more, +0.68 = 3 deg right or more,
+-- 0 = on it): bar on its stop -> heading target FOLLOW_LEAD deg toward that side (he turns at
+-- crewHoverTurnDegS); inside 3 deg -> heading target = heading + bar / 0.68 * 3 deg. Selecting it again,
+-- Turn Left / Right or handing back stops it and puts the selector back where the pilot had it. If the
+-- selector doesn't show CAM after 1 s he says so and stops. Same bar scale assumed for the Athos (Toni: ~3 deg).
 -- Hover > Move Up / Move Down: the height target +-10 ft per click; Turn Left /
 -- Turn Right: the heading target -+10 deg per click. Clicks add up; the copilot
 -- moves to the new target smoothly (crewHoverClimbFtS ft/s, crewHoverTurnDegS deg/s).
@@ -128,8 +136,8 @@
 -- EXITS (hand back by himself; ASSUMED values): left the Gazelle / slot / mission
 -- stopped, own-aircraft data gone (destroyed, crew dead or ejected), rotor rpm <
 -- crewHoverExitNr (340) or NG < crewHoverExitNg (30000 rpm) for 1 s (rotor / engine
--- failure), bank > crewHoverExitBankDeg (20; v1.31 30) or pitch > crewHoverExitPitchDeg
--- (15; v1.31 25), more than crewHoverExitPosM (15 m; v1.31 30) from the hover point or
+-- failure), bank > crewHoverExitBankDeg (30; v1.32-1.44 20) or pitch > crewHoverExitPitchDeg
+-- (25; v1.44 18, v1.32 15), more than crewHoverExitPosM (15 m; v1.31 30) from the hover point or
 -- crewHoverExitHeightM (15 m) off the height target, touching down, an axis reversed
 -- twice, own-ship export blocked, a cyclic axis still oscillating with its gains halved
 -- (OSC). v1.32: EARLY - in the first crewHoverEarlyS (3 s) of the hold, bank or pitch
@@ -137,8 +145,8 @@
 -- over crewHoverEarlyRateDeg (15 deg/s); SAT - a cyclic axis at its authority limit for
 -- more than crewHoverSatS (1 s) while its attitude error or its position error grows.
 -- OSC (v1.31, crewHoverOscGuard): three half swings of the pitch or bank error in a row,
--- reversing and each >= 1.2 x the one before (the last >= 2.5 deg): that axis's gains are
--- halved (logged); if it happens again, or the swing reaches 18 deg, he hands back -
+-- reversing and each >= 1.35 x the one before (the last >= 4 deg; v1.31 1.2 / 2.5): that axis's gains are
+-- halved (logged); if it happens again, or the swing reaches 25 deg (v1.31 18), he hands back -
 -- "the roll is oscillating" - before the 30 deg exit.
 ----------------------------------------------------------------
 return function(ctx)
@@ -158,11 +166,18 @@ return function(ctx)
         -- please, Boss."), at most once every crewHoverStabilizeEveryS (0 = every decline, < 0 = never)
         crewHoverStabilizeEveryS = 5,
         -- exits (ASSUMED)
-        crewHoverExitBankDeg = 20, crewHoverExitPitchDeg = 15, crewHoverExitPosM = 15, crewHoverExitHeightM = 15,   -- v1.32 (v1.31 30 / 25 / 30)
+        crewHoverExitBankDeg = 30, crewHoverExitPitchDeg = 25, crewHoverExitPosM = 15, crewHoverExitHeightM = 15,   -- v1.45 (Toni: handed back for pitch in normal air) 30 / 25 (v1.44 20 / 18; v1.32 20 / 15)
         crewHoverEarlyS = 3, crewHoverEarlyDeg = 8, crewHoverEarlyRateDeg = 15, crewHoverSatS = 1,   -- v1.32 early-divergence / saturation exits
+        crewHoverSatGrowDeg = 2, crewHoverSatGrowM = 3,   -- v1.45: at the limit, the error must grow this much (was 0.5 / 0.5)
         crewHoverExitNr = 340, crewHoverExitNg = 30000, crewHoverTorqueMax = 95,
         -- targets
         crewHoverStepFt = 10, crewHoverStepDeg = 10,
+        crewHoverSideStepFt = 10,     -- v1.44 (Toni): Move Left / Move Right shift the hover point this far sideways
+        -- v1.46 (Toni, 21 Dec: several Move Right presses in a row put the hover point out of limits and he handed
+        -- back): a move is refused while it would put the hover point more than crewHoverMoveMaxM from where the
+        -- aircraft is ("Wait for me to get stabilized first"). 8 m (Toni, 22 Dec: allow two presses): two 10 ft
+        -- steps from a settled hover are ~6.1 m; a third before he has caught up (~9 m) waits. Inside the 15 m exit.
+        crewHoverMoveMaxM = 8,
         -- v1.34 (Toni): one voice call per step axis ("Moving up / down", "Turning left / right") after no further click
         -- of that axis for crewHoverCallQuietS; every click still moves the target at once
         crewHoverCallQuietS = 1.2,
@@ -189,7 +204,7 @@ return function(ctx)
         -- kept so the outer loop costs little margin (linear check on the nominal stand-in: roll
         -- PM 61 -> 53 deg, GM 3.7 -> 3.5; pitch PM 54 -> 46 deg, GM 3.4 -> 3.3).
         crewHoverPosK = 0.18, crewHoverMaxSpeedMs = 1.5, crewHoverVelK = 0.5, crewHoverVelKi = 0.05,
-        crewHoverMaxTiltDeg = 6, crewHoverTiltRateDeg = 4,
+        crewHoverMaxTiltDeg = 15, crewHoverTiltRateDeg = 4,   -- v1.45 15 (Toni's v1.44 test: bank 11-12 deg in a crosswind)   -- v1.44: 12 (was 6) - Toni's v1.43 test: a 15 kt crosswind from 3 o'clock needed more than 6 deg of bank
         -- cyclic inner loops: offset = Kp * error (deg) - Kd * rate (deg/s) + I.
         -- v1.31: much lower, more damping relative to Kp (stand-in: gain margin ~4 in roll with
         -- 0.15 s lag + 0.08 s response; stable from x0.3 to x3 the stand-in's sensitivity).
@@ -201,7 +216,7 @@ return function(ctx)
         -- Now roll gain margin 3.7, phase margin 47 deg; pitch 3.4, 56 deg (inner loops, with the lag).
         crewHoverPitchKp = 0.02, crewHoverPitchKd = 0.006, crewHoverPitchKi = 0.012,   -- v1.31 0.025 / 0.008 / 0.012
         crewHoverRollKp = 0.006, crewHoverRollKd = 0.003, crewHoverRollKi = 0.012,     -- v1.31 0.004 / 0.0018 / 0.012
-        crewHoverCyclicAuthority = 0.2, crewHoverCyclicRate = 0.6,
+        crewHoverCyclicAuthority = 0.35, crewHoverCyclicRate = 0.6,   -- v1.45 0.35 (was 0.2; Toni's v1.44 test: pitch at 0.20 in a crosswind)
         -- collective: offset = Kp * (wanted - actual vertical speed, m/s) + I
         crewHoverHeightK = 0.6, crewHoverMaxVsMs = 1.0, crewHoverCollKp = 0.15, crewHoverCollKi = 0.04,
         crewHoverCollAuthority = 0.25, crewHoverCollRate = 0.15,
@@ -548,10 +563,82 @@ return function(ctx)
             return
         end
         M.status = "hovering " .. fmtH(H.hTarget) .. ", heading " .. fmtHdg(H.hdgTarget)
+            .. (H.follow and (", following the " .. H.follow.name) or "")   -- v1.43
+    end
+
+    -- v1.43: Follow Viviane / Athos (see the header)
+    local FOLLOW = { dev = 9, cmd = 3007, sel = 218, cam = 0.33, bar = 118, full = 0.68, edge = 0.65, deg = 3, lead = 20 }
+    M.FOLLOW = FOLLOW
+    local function sightName()
+        local Ex = E()
+        local ok, d = pcall(function() return Ex and Ex.LoGetSelfData and Ex.LoGetSelfData() end)
+        local n = ok and type(d) == "table" and tostring(d.Name or "") or ""
+        if n == "SA342L" then return "Athos" end            -- exact: "SA342Mistral" / "SA342Minigun" also start with SA342M
+        if n == "SA342M" then return "Viviane" end
+        return nil, n
+    end
+    M.sightName = sightName
+    local function selector(v)
+        if not ctx.getDevice then return false, "no GetDevice here" end
+        local okD, d = pcall(ctx.getDevice, FOLLOW.dev)
+        if not okD or not d then return false, "device " .. FOLLOW.dev .. " not found" end
+        local ok, err = pcall(function() return d:performClickableAction(FOLLOW.cmd, v) end)
+        return ok, ok and nil or tostring(err)
+    end
+    local function followStop(why, quiet)
+        local F = H.follow
+        if not F then return end
+        H.follow = nil
+        if F.prev and math.abs(F.prev - FOLLOW.cam) > 0.05 then
+            local ok, err = selector(F.prev)
+            log(string.format("follow: ADI selector back to %.2f%s", F.prev, ok and "" or (" failed: " .. tostring(err))))
+        end
+        log("follow: off (" .. tostring(why) .. ")")
+        if not quiet then say("Copilot: stopped following the " .. F.name, 5) end
+        setStatus()
+    end
+    M.followStop = followStop
+    local function followStart(t)
+        local name, typ = sightName()
+        if not name then say("Copilot: no sight to follow in this Gazelle", 5); log("follow: refused - type " .. tostring(typ)); return end
+        local prev = argRead(FOLLOW.sel)
+        local ok, err = selector(FOLLOW.cam)
+        if not ok then say("Copilot: I can't turn the ADI selector to CAM", 5); log("follow: selector click failed: " .. tostring(err)); return end
+        H.follow = { name = name, prev = prev, at = t, checked = false }
+        log(string.format("follow: on (%s) - ADI selector %s -> CAM", name, prev and string.format("%.2f", prev) or "unreadable"))
+        say("Copilot: following the " .. name .. ", ADI on CAM", 5)
+        setStatus()
+    end
+    -- each hold frame: the heading target from the bar
+    local function followFrame(t, s)
+        local F = H.follow
+        if not F then return end
+        if not F.checked and t - F.at >= 1 then
+            F.checked = true
+            local v = argRead(FOLLOW.sel)
+            if not v or math.abs(v - FOLLOW.cam) > 0.05 then
+                log("follow: ADI selector shows " .. tostring(v) .. ", not CAM")
+                say("Copilot: the ADI selector didn't go to CAM - I can't follow the " .. F.name, 6)
+                H.follow = nil
+                setStatus()
+                return
+            end
+        end
+        local bar = argRead(FOLLOW.bar)
+        if not bar then return end
+        local off
+        if math.abs(bar) >= FOLLOW.edge then off = (bar > 0 and 1 or -1) * FOLLOW.lead
+        else off = bar / FOLLOW.full * FOLLOW.deg end
+        H.hdgTarget = (s.hdg + off) % 360
+        if t - (F.logAt or -1e9) >= 2 then
+            F.logAt = t
+            log(string.format("follow: bar %+.2f -> heading target %.1f (heading %.1f)", bar, H.hdgTarget, s.hdg))
+        end
     end
 
     local function stop(why, quiet, gone)
         local was = M.engaged
+        followStop(why or "handed back", true)      -- v1.43
         M.engaged, M.state = false, "off"
         H.phase = nil
         if H.calls and (H.calls.h or H.calls.y) then log("step calls dropped: the hold was handed back before the quiet period ended") end
@@ -1137,7 +1224,9 @@ return function(ctx)
     -- a row, each reversing and growing (>= OSC_GROW x the one before, the last >= OSC_MIN deg):
     -- that axis's gains are halved (logged); if it happens again he hands back early.
     ------------------------------------------------------------
-    local OSC_MIN, OSC_GROW, OSC_DEAD, OSC_HANDBACK = 2.5, 1.2, 0.5, 18
+    -- v1.45 (Toni: handed back for oscillation in normal air, with the 12 deg tilt of v1.44): 4 deg / 1.35 x / 25 deg
+    -- (v1.31 2.5 / 1.2 / 18)
+    local OSC_MIN, OSC_GROW, OSC_DEAD, OSC_HANDBACK = 4, 1.35, 0.5, 25
     local function oscGuard(name, e, t)
         local o = H.osc[name] or { peaks = {} }
         H.osc[name] = o
@@ -1353,6 +1442,7 @@ return function(ctx)
     -- the hold, per frame
     ------------------------------------------------------------
     local function holdFrame(t, dt, s)
+        followFrame(t, s)                            -- v1.43
         ovNote()
         -- targets move smoothly toward the clicked ones
         -- (a smooth profile: speeds up and slows down at RAMP_ACC, so the copilot doesn't overshoot)
@@ -1419,10 +1509,12 @@ return function(ctx)
         local Kp = num("crewHoverPosK")
         local vfd, vrd = clamp(Kp * ef, -vmax, vmax), clamp(Kp * er, -vmax, vmax)
         local Kv, Kvi = num("crewHoverVelK"), num("crewHoverVelKi")
-        H.ivf = clamp(H.ivf + Kvi * (vfd - vf) * dt, -1.5, 1.5)
-        H.ivr = clamp(H.ivr + Kvi * (vrd - vr) * dt, -1.5, 1.5)
-        local afd, ard = Kv * (vfd - vf) + H.ivf, Kv * (vrd - vr) + H.ivr
+        -- v1.44: the wind integral may use the whole tilt (G tan(tilt); was a fixed 1.5 m/s2 = 8.7 deg)
         local tilt = num("crewHoverMaxTiltDeg")
+        local imax = G * math.tan(tilt / R2D)
+        H.ivf = clamp(H.ivf + Kvi * (vfd - vf) * dt, -imax, imax)
+        H.ivr = clamp(H.ivr + Kvi * (vrd - vr) * dt, -imax, imax)
+        local afd, ard = Kv * (vfd - vf) + H.ivf, Kv * (vrd - vr) + H.ivr
         local pitchWant = H.pitch0 + clamp(-math.atan(afd / G) * R2D, -tilt, tilt)
         local bankWant = H.bank0 + clamp(math.atan(ard / G) * R2D, -tilt, tilt)
         local tr = num("crewHoverTiltRateDeg") * dt
@@ -1455,7 +1547,7 @@ return function(ctx)
             local st = H.sat[name]
             if math.abs(o) < ca - 1e-6 or (H.ov[name] and H.ov[name].on) then H.sat[name] = nil; return end
             if not st then H.sat[name] = { since = t, eA = math.abs(eA), eP = math.abs(eP) }; return end
-            if t - st.since > num("crewHoverSatS") and (math.abs(eA) > st.eA + 0.5 or math.abs(eP) > st.eP + 0.5) then
+            if t - st.since > num("crewHoverSatS") and (math.abs(eA) > st.eA + num("crewHoverSatGrowDeg") or math.abs(eP) > st.eP + num("crewHoverSatGrowM")) then
                 log(string.format("%s at the authority limit (%.2f) for %.1f s: attitude error %.1f -> %.1f deg, position error %.1f -> %.1f m - handing back",
                     name, o, t - st.since, st.eA, math.abs(eA), st.eP, math.abs(eP)))
                 return "the " .. AX[name].label .. " is at my control limit and we're still going away"
@@ -1785,7 +1877,8 @@ return function(ctx)
     -- responding)". Per axis (h = height, y = heading): the clicks are summed; a click of the same axis either way
     -- restarts the quiet timer; after crewHoverCallQuietS without one the call goes ONCE in the net direction of what
     -- was applied (net zero = no call), with the text. Dropped when the hold is handed back.
-    local CALLCLIP = { h = { [1] = "cp_moving_up.ogg", [-1] = "cp_moving_down.ogg" }, y = { [1] = "cp_turning_right.ogg", [-1] = "cp_turning_left.ogg" } }
+    local CALLCLIP = { h = { [1] = "cp_moving_up.ogg", [-1] = "cp_moving_down.ogg" }, y = { [1] = "cp_turning_right.ogg", [-1] = "cp_turning_left.ogg" },
+                       s = { [1] = "cp_moving_right.ogg", [-1] = "cp_moving_left.ogg" } }   -- v1.44 s = sideways (Move Left / Right)
     local function stepClick(ax, dir, applied)
         H.calls = H.calls or {}
         local c = H.calls[ax]
@@ -1796,7 +1889,7 @@ return function(ctx)
     M.calls = function() return H.calls end
     local function callsFrame(t)
         if not H.calls then return end
-        for _, ax in ipairs({ "h", "y" }) do
+        for _, ax in ipairs({ "h", "y", "s" }) do
             local c = H.calls[ax]
             if c and t - c.t >= num("crewHoverCallQuietS") then
                 H.calls[ax] = nil
@@ -1807,6 +1900,10 @@ return function(ctx)
                     txt = dir ~= 0 and ("Copilot: moving " .. (dir > 0 and "up" or "down") .. " to " .. fmtH(H.hTarget)) or nil
                     log(string.format("step calls: height %d up, %d down = %+.1f m applied, target %.1f m - %s", c.pos, c.neg, c.applied, H.hTarget,
                         dir ~= 0 and ("call " .. CALLCLIP.h[dir]) or "net zero, no call"))
+                elseif ax == "s" then
+                    txt = dir ~= 0 and ("Copilot: moving " .. (dir > 0 and "right" or "left") .. " " .. fmtH(math.abs(c.applied))) or nil
+                    log(string.format("step calls: sideways %d right, %d left = %+.1f m applied, point x %.1f z %.1f - %s", c.pos, c.neg, c.applied, H.px, H.pz,
+                        dir ~= 0 and ("call " .. CALLCLIP.s[dir]) or "net zero, no call"))
                 else
                     txt = dir ~= 0 and ("Copilot: turning " .. (dir > 0 and "right" or "left") .. " to heading " .. fmtHdg(H.hdgTarget)) or nil
                     log(string.format("step calls: heading %d right, %d left = %+.0f deg applied, target %.1f - %s", c.pos, c.neg, c.applied, H.hdgTarget,
@@ -1815,7 +1912,7 @@ return function(ctx)
                 if dir ~= 0 then voice(CALLCLIP[ax][dir]); say(txt, 4) end
             end
         end
-        if not H.calls.h and not H.calls.y then H.calls = nil end
+        if not H.calls.h and not H.calls.y and not H.calls.s then H.calls = nil end
     end
 
     function M.frame()
@@ -1871,7 +1968,7 @@ return function(ctx)
     end
 
     ------------------------------------------------------------
-    -- wheel / menu: "toggle" (Control), "up", "down", "left", "right"
+    -- wheel / menu: "toggle" (Control), "up", "down", "left", "right", "moveleft", "moveright" (v1.44), "follow"
     ------------------------------------------------------------
     -- "toggle" = Hover Control, "level" = Control - Level Flt: either one hands back whichever hold is on (Toni)
     function M.command(what)
@@ -1887,7 +1984,7 @@ return function(ctx)
             return
         end
         if H.mode == "level" then
-            say("Copilot: Move Up / Down and Turn Left / Right are for the hover hold - I'm holding level flight", 5)
+            say("Copilot: Move and Turn are for the hover hold - I'm holding level flight", 5)
             return
         end
         if what == "up" or what == "down" then
@@ -1905,10 +2002,31 @@ return function(ctx)
             local before = H.hTarget
             H.hTarget = clamp(want, lo, hi)
             stepClick("h", what == "up" and 1 or -1, H.hTarget - before)   -- v1.34: the call and its text come after the last click
+        elseif what == "follow" then                   -- v1.43: Follow Viviane / Athos (toggle)
+            if H.follow then followStop("Follow selected again") else followStart(ctx.now()) end
+            return
         elseif what == "left" or what == "right" then
+            if H.follow then followStop("Turn " .. what) end       -- v1.43: the pilot steers again
             local d = num("crewHoverStepDeg") * (what == "right" and 1 or -1)
             H.hdgTarget = (H.hdgTarget + d) % 360
             stepClick("y", d > 0 and 1 or -1, d)
+        elseif what == "moveleft" or what == "moveright" then   -- v1.44 (Toni): the hover point moves sideways
+            local d = num("crewHoverSideStepFt") * FT * (what == "moveright" and 1 or -1)
+            local hr = H.hdgTarget * D2R                           -- right of the nose: (-sin, cos) in x north / z east
+            local nx, nz = H.px - math.sin(hr) * d, H.pz + math.cos(hr) * d
+            local s = sample()                                     -- v1.46: not while he is still catching up
+            if s then
+                local far = math.sqrt((nx - s.x) ^ 2 + (nz - s.z) ^ 2)
+                if far > num("crewHoverMoveMaxM") then
+                    say("Copilot: Wait for me to get stabilized first", 5)
+                    log(string.format("move %s refused: the hover point would be %.1f m from the aircraft (limit %.1f m)",
+                        what == "moveright" and "right" or "left", far, num("crewHoverMoveMaxM")))
+                    return
+                end
+            end
+            H.px, H.pz = nx, nz
+            stepClick("s", d > 0 and 1 or -1, d)
+            log(string.format("hover point moved %s %.1f m: x %.1f z %.1f", what == "moveright" and "right" or "left", math.abs(d), H.px, H.pz))
         else
             log("unknown command " .. tostring(what)); return
         end

@@ -37,8 +37,8 @@ local P = {
     -- Toni, 16 Dec: hit / shot events go through the bridge too; crew texts in the DCSCrew message box are not a loss (no entry).
     sandboxLosses = {
         { bridge = true, short = "F10 marks", text = "F10 map marks: DCT Marker (IP / TGT / LZ / PZ / HOME marks), DF<freq> marks, and the marks the Navigator draws (Nearest, AUTO TARGET). The waypoint box and the F10 point key still work" },
-        { bridge = true, short = "DF beacons", text = "DF beacons: Divert > Divert Beacon and Radio > R1155 to DF Mark (Divert > Tune Radios > R1155 to Beacon tunes the map's NDB within 5 NM of the divert field instead)" },
-        { bridge = true, short = "flares", text = "Divert > Signal Flares" },
+        { bridge = true, short = "DF beacons", text = "DF beacons: Nearest > Divert Beacon and Radio > R1155 to DF Mark (Nearest > Tune Radios > R1155 to Beacon tunes the map's NDB within 5 NM of the divert field instead)" },
+        { bridge = true, short = "flares", text = "Nearest > Signal Flares" },
         { bridge = true, short = "hit call", text = "the \"We're hit\" call (no hit events)" },
         { bridge = true, short = "gunfire calls", text = "\"Taking fire\" for gunfire, AAA and hits (missiles closing on you are still called while object export is on)" },
         { bridge = true, short = "bomb reports", text = "bomb impact reports (no shot event for your bombs)" },
@@ -64,7 +64,7 @@ local P = {
     only          = { key = "onlyInMosquito", missionOnly = false },
     stripMap      = { kneeboard = "MosquitoFBMkVI", speed = 240, routeResend = "7728", divFlag = "7716",
                       crew = "Navigator", noRouteText = "No route yet (Navigator v2.9 sends it when you are in your aircraft)" },
-    hotkeys       = { { config = "autopilotHotkey", action = "autopilot", label = "autopilot" } },
+    hotkeys       = { { config = "autopilotHotkey", action = "autopilot", label = "control" } },
 }
 
 -- player aircraft type -> this profile
@@ -371,7 +371,7 @@ function P.create(C)
     local function loadAutopilot()
         local path = C.dir .. [[Autopilot\AltHold.lua]]
         if lfs.attributes(path, "mode") ~= "file" then
-            log("AltHold: " .. path .. " not found - autopilot off")
+            log("AltHold: " .. path .. " not found - control key off")
             autopilot = false
             return
         end
@@ -386,7 +386,7 @@ function P.create(C)
             Export = C.Export,
             outText = C.outText,
         })
-        log("autopilot (altitude + wings level) loaded, hotkey " .. tostring(config.autopilotHotkey))
+        log("control key: hold (altitude + wings level) loaded, hotkey " .. tostring(config.autopilotHotkey))
     end
 
     local function loadTanks()
@@ -423,7 +423,7 @@ function P.create(C)
     ------------------------------------------------------------
     local function autopilotRequest(what)
         if not autopilot then
-            log("autopilot request ignored: AltHold module not loaded")
+            log("control request ignored: AltHold module not loaded")
             if C.inMission() then
                 C.outText("Navigator: autopilot not available (Autopilot\\AltHold.lua missing - see DCSCrew.log)", 6)
             end
@@ -432,7 +432,7 @@ function P.create(C)
         if what == "off" or (what == "toggle" and autopilot.engaged) then
             autopilot.disengage()
         elseif not C.inMission() then
-            log("autopilot: needs a running mission")
+            log("control: needs a running mission")
         elseif not C.inAircraft() then
             autopilot.say("Navigator: I can only fly the Mosquito", 6)
         else
@@ -449,7 +449,7 @@ function P.create(C)
     ------------------------------------------------------------
     function I.onText(key, text)
         if key == "ap" then
-            log("autopilot request: " .. text)
+            log("control request: " .. text)
             autopilotRequest(text)
         elseif key == "fuel" then
             log("fuel request: " .. text)
@@ -560,7 +560,7 @@ function P.create(C)
                 autopilot.disengage("left the Mosquito")
             else
                 local okAP, errAP = pcall(autopilot.frame)
-                if not okAP then log("autopilot error: " .. tostring(errAP)); pcall(autopilot.disengage, "autopilot error") end
+                if not okAP then log("control error: " .. tostring(errAP)); pcall(autopilot.disengage, "control error") end
             end
         end
         if tanks then

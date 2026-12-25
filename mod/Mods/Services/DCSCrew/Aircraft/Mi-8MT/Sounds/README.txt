@@ -26,3 +26,11 @@ vol80/60/40/20: linear 0.8/0.6/0.4/0.2 copies (Vorbis q5).
 DCSCrew v1.29: copilot (Dmitry, Cyrillic respellings, same chain, ZERO60) radio read-back pieces: radio_tuned_to
   ("Radio tuned to", 150 ms / 0.06 s), adf_tuned_to ("A D F tuned to", 150 ms / 0.06 s), decimal (20 ms / 0.06 s),
   kilohertz (20 ms / 0.25 s), with vol80/60/40/20 copies. Spoken with d_0-9: "Radio tuned to one two four decimal five zero".
+v1.47 (Toni, 22 Dec): NEW CREW VOICES - ElevenLabs, model eleven_multilingual_v2 (keeps the Russian accent; eleven_v4
+  lost it). Copilot "Alexey - Podcast with Russian accent" (voice sb6hIJZu1Cu9UKHIMUdc), 129 clips from
+  tools/voice/mi8/lines_mi8_copilot.txt - replaces the Azure Dmitry clips and adds the Mi-8's own copies of the shared
+  clips (numbers, word pieces, bandit, reference altitude, radio read-back). Flight engineer "Lev Professional EN"
+  (voice c4SXHtM2HtgFXyqxb5Yp), the 6 fe_* clips from lines_mi8_engineer.txt - replaces the Azure Lev clips.
+  atc_*_pad unchanged (ATC voice). Chain: make_clips.sh + intercom_chain.sh, TARGET_LUFS=-17.5 MAX_BOOST_DB=12
+  (fe_drift_back, cp_pedal_right, we_hit also COMPRESS=1); lead-in / tail as the Gazelle (Ryan) set, plus w_point
+  20 ms / 0.06 s, w_epr / w_psi 20 ms / 0.25 s, cp_hovering / cp_hovering_at / cp_lowrotor 150 ms / 0.06 s.

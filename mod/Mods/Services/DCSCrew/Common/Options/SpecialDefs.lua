@@ -35,7 +35,7 @@ D.COLS = {
     { id = "Map",       label = "Map on/off", kind = "hotkey", cfg = "stripMapHotkey", field = "map" },
     { id = "Prev",      label = "Prev leg",   kind = "hotkey", cfg = "stripMapKeyPrev", field = "prev" },
     { id = "Next",      label = "Next leg",   kind = "hotkey", cfg = "stripMapKeyNext", field = "next" },
-    { id = "Autopilot", label = "Autopilot",  kind = "hotkey", cfg = "autopilotHotkey" },
+    { id = "Autopilot", label = "Control",    kind = "hotkey", cfg = "autopilotHotkey" },   -- v1.40 (Toni, 19 Dec): shown as "Control" - it hands control to / takes it from the crew; id and config key unchanged
     { id = "MPrev",     label = "Prev item",  kind = "nav",    cfg = "navKeyPrev" },
     { id = "MNext",     label = "Next item",  kind = "nav",    cfg = "navKeyNext" },
     { id = "Back",      label = "Back",  kind = "nav",    cfg = "navKeyBack" },
@@ -104,6 +104,7 @@ D.TERRAINS = {
     { id = "Afghanistan",        label = "Afghanistan" },
     { id = "Iraq",               label = "Iraq" },
     { id = "GermanyCW",          label = "Cold War Germany" },
+    { id = "Balkans",            label = "Balkans" },   -- v1.47 (Toni, 22 Dec): due 2027; ASSUMED map / folder name "Balkans"
 }
 -- Mods\terrains folder name -> map name (the mission's theatre) where they differ.
 -- ASSUMED: folder names as in DCS 2.9 (GermanyColdWar = GermanyCW is in Toni's log,
@@ -114,7 +115,7 @@ D.FOLDER_TO_ID = {
     marianas = "MarianaIslands", marianaislands = "MarianaIslands",
     sinai = "SinaiMap", sinaimap = "SinaiMap", southatlantic = "Falklands", falklands = "Falklands",
     persiangulf = "PersianGulf", caucasus = "Caucasus", nevada = "Nevada", normandy = "Normandy",
-    syria = "Syria", kola = "Kola", afghanistan = "Afghanistan", iraq = "Iraq",
+    syria = "Syria", kola = "Kola", afghanistan = "Afghanistan", iraq = "Iraq", balkans = "Balkans",
 }
 
 function D.tileKey(id) return "tiles" .. id end
@@ -182,7 +183,7 @@ local NAME_HINTS = {
     PersianGulf = { "persian", "gulf", "pg" }, TheChannel = { "channel" }, Syria = { "syria" },
     MarianaIslands = { "mariana" }, MarianaIslandsWWII = { "mariana" }, Falklands = { "falkland", "southatlantic", "atlantic" },
     SinaiMap = { "sinai" }, Kola = { "kola" }, Afghanistan = { "afghan" }, Iraq = { "iraq" },
-    GermanyCW = { "germany", "gcw", "coldwar" },
+    GermanyCW = { "germany", "gcw", "coldwar" }, Balkans = { "balkan" },
 }
 function D.filesFor(id, files)
     local hints = NAME_HINTS[id] or { lower(id) }
@@ -265,6 +266,20 @@ function D.setClockKey(store, text, chk)
     store.stripMapClockKey = norm
     return true
 end
+-- v1.49 (Toni, 23 Dec): Show/Hide Stopwatch key (all aircraft, top-level stripMapClockShowKey, "" = none)
+D.CLOCKSHOW_KEY = "stripMapClockShowKey"
+function D.clockShowKey(store)
+    local v = (store or {}).stripMapClockShowKey
+    return shownKey(v == nil and "" or v)
+end
+function D.setClockShowKey(store, text, chk)
+    local v = trim(text)
+    if v == "" or v:lower() == "none" then store.stripMapClockShowKey = ""; return true end
+    local norm, why = chk.hotkey(v)
+    if not norm then return nil, why end
+    store.stripMapClockShowKey = norm
+    return true
+end
 function D.clockShow(store)
     return ((store or {}).stripMapClockShow == false) and "hide" or "show"
 end
@@ -328,6 +343,7 @@ D.SLIP_SENSES = { { value = "low", label = "Low (10 s)", s = 10 }, { value = "me
 D.TURN_DEGS = { { value = "10", label = "10 deg", deg = 10 }, { value = "20", label = "20 deg", deg = 20 },
                 { value = "30", label = "30 deg", deg = 30 } }
 D.BEACON_SND = "beaconSnd"   -- v1.38
+D.WHEEL_LOCK = "wheelLock"   -- v1.41
 D.CALL_DEFAULTS = { ballThresholdTime = 4, sideslipCalls = true, turnForTrackDeg = 10, turnForTrackCalls = true }
 local function onOff(text)
     local v = trim(text):lower()
@@ -389,6 +405,17 @@ D.CALLS = {
           store.beaconSoundAuto = on
           return true
       end },
+    -- v1.41 (Toni, 19 Dec: the wheel's D also turned the Gazelle's missile station selector): "Wheel Menu locks
+    -- key presses" (default unticked) = navKeysLockDCS: while the wheel is open with the menu keys, DCS gets no
+    -- keyboard input. Read when the wheel opens, so it applies at once.
+    { key = D.WHEEL_LOCK, label = "Wheel Menu locks key presses", check = true,
+      get = function(store) return ((store or {}).navKeysLockDCS == true) and "true" or "false" end,
+      set = function(store, text)
+          local on = onOff(text)
+          if on == nil then return nil, "not on / off" end
+          store.navKeysLockDCS = on
+          return true
+      end },
 }
 
 -- every page value the config gives: key -> text
@@ -400,6 +427,8 @@ function D.values(store)
     out[D.XHAIR_KEY] = D.xhair(store)
     out[D.CLOCK_KEY] = D.clockKey(store)                -- v1.24
     out[D.CLOCK_SHOW] = D.clockShow(store)
+    out[D.HEAD_KEY] = D.head(store)                     -- v1.43
+    out[D.CLOCKSHOW_KEY] = D.clockShowKey(store)        -- v1.49
     for _, t in ipairs(D.TERRAINS) do out[D.tileKey(t.id)] = D.tile(store, t.id) end
     for _, c in ipairs(D.CREWS) do out[D.crewKey(c)] = D.crewOn(store, c) end   -- v1.24
     for _, c in ipairs(D.CALLS) do out[c.key] = c.get(store) end                -- v1.37
@@ -484,6 +513,22 @@ function D.setXhair(store, text, chk)
     return true
 end
 
+-- v1.43 (Toni, 19 Dec): the head-select key (wheel slices by head movement; top-level headSelectHotkey,
+-- default none). A hotkey like the window key (needs a modifier); "" = off
+D.HEAD_KEY = "headKey"
+function D.head(store) return tostring((store or {}).headSelectHotkey or "") end
+function D.setHead(store, text, chk)
+    local v = trim(text)
+    if v == "" or v:lower() == "none" then store.headSelectHotkey = ""; return true end
+    if chk and chk.hotkey then
+        local norm, why = chk.hotkey(v)
+        if not norm then return nil, why end
+        v = norm
+    end
+    store.headSelectHotkey = v
+    return true
+end
+
 -- key -> { kind = "cell" / "folder" / "tile" / "units" / "xhair" / "clockkey" / "clockshow" / "crew" /
 -- "calls" (v1.37), ... }
 function D.index()
@@ -494,6 +539,8 @@ function D.index()
     ix[D.XHAIR_KEY] = { kind = "xhair" }
     ix[D.CLOCK_KEY] = { kind = "clockkey" }             -- v1.24
     ix[D.CLOCK_SHOW] = { kind = "clockshow" }
+    ix[D.HEAD_KEY] = { kind = "headkey" }               -- v1.43
+    ix[D.CLOCKSHOW_KEY] = { kind = "clockshowkey" }    -- v1.49
     for _, t in ipairs(D.TERRAINS) do ix[D.tileKey(t.id)] = { kind = "tile", id = t.id } end
     for _, c in ipairs(D.CREWS) do ix[D.crewKey(c)] = { kind = "crew", crew = c } end   -- v1.24
     for _, c in ipairs(D.CALLS) do ix[c.key] = { kind = "calls", call = c } end   -- v1.37
@@ -509,6 +556,8 @@ function D.keys()
     out[#out + 1] = D.XHAIR_KEY
     out[#out + 1] = D.CLOCK_KEY                         -- v1.24
     out[#out + 1] = D.CLOCK_SHOW
+    out[#out + 1] = D.HEAD_KEY                          -- v1.43
+    out[#out + 1] = D.CLOCKSHOW_KEY                     -- v1.49
     for _, t in ipairs(D.TERRAINS) do out[#out + 1] = D.tileKey(t.id) end
     for _, c in ipairs(D.CREWS) do out[#out + 1] = D.crewKey(c) end   -- v1.24
     for _, c in ipairs(D.CALLS) do out[#out + 1] = c.key end           -- v1.37

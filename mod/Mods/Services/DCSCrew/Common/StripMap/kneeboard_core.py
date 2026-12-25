@@ -107,6 +107,47 @@ def _boxes_touch(a, b, gap=1):
     return not (a[2] + gap <= b[0] or b[2] + gap <= a[0] or a[3] + gap <= b[1] or b[3] + gap <= a[1])
 
 
+# v1.46 (Toni, 20 Dec): the turn arrow - from the leg's end waypoint toward the next leg, so the pilot sees
+# which way the turn goes after the waypoint. About 2 cm on screen whatever the map scale: TURN_ARROW_PX on the
+# 420 px window page (shown 1:1; 76 px = 2 cm at 96 dpi), scaled by the page width elsewhere. Dashed stem as wide
+# as the track line, filled head, the track's red.
+TURN_ARROW_PX = 76
+
+
+def turn_angle(track, next_track):
+    """the next leg's direction on a track-up page, degrees right of up (-180 .. 180)"""
+    return (next_track - track + 180.0) % 360.0 - 180.0
+
+
+def draw_turn_arrow(draw, p, angle, length, width, start_r=0.0, colour="red", box=None):
+    """dashed arrow from waypoint p (page pixels), angle degrees right of up, length px from p's centre;
+    start_r = the waypoint circle's radius (the stem starts at its edge); box = (x0, y0, x1, y1): the arrow is
+    shortened to stay inside it (not below a third of its length). Returns the tip."""
+    a = math.radians(angle)
+    ux, uy = math.sin(a), -math.cos(a)
+    if box:
+        lim = length
+        for v, lo, hi, c in ((ux, box[0], box[2], p[0]), (uy, box[1], box[3], p[1])):
+            if v > 1e-9:
+                lim = min(lim, (hi - c) / v)
+            elif v < -1e-9:
+                lim = min(lim, (lo - c) / v)
+        length = max(length / 3, lim)
+    head = max(8.0, width * 4.0)
+    tip = (p[0] + ux * length, p[1] + uy * length)
+    base = length - head
+    dash, gap = max(4.0, width * 3.0), max(3.0, width * 2.0)
+    d = start_r
+    while d < base:
+        e = min(d + dash, base)
+        draw.line([(p[0] + ux * d, p[1] + uy * d), (p[0] + ux * e, p[1] + uy * e)], fill=colour, width=int(round(width)))
+        d = e + gap
+    bx, by = p[0] + ux * base, p[1] + uy * base
+    hw = head * 0.55
+    draw.polygon([tip, (bx - uy * hw, by + ux * hw), (bx + uy * hw, by - ux * hw)], fill=colour)
+    return tip
+
+
 def draw_minute_marks(draw, t0, t1, p1, p2, size=1.0, font=None, small_font=None, avoid=None, end_r=None):
     """(DCSCrew v1.24) draws minute_marks across the track p1 -> p2: ticks perpendicular to
     it (white under black, so they show on any map), labels "5", "10", ... left of the track
@@ -837,7 +878,15 @@ class DCSKneeboardGenerator:
             t += " - " + i["note"]
         return t
 
-    def create_leg_kneeboard(self, wp_from, wp_to, leg_number, total_legs, cumulative_time, speed_kts=250, leg_secs=None, marks=None):
+    def leg_turn_angle(self, a, b, c):
+        """v1.46: the next leg (b -> c) right of this leg's track (a -> b), degrees; None if c is on b"""
+        if c is None or self.calculate_distance(b["lat"], b["lon"], c["lat"], c["lon"]) < 1.0:
+            return None
+        return turn_angle(self.calculate_bearing(a["lat"], a["lon"], b["lat"], b["lon"]),
+                          self.calculate_bearing(b["lat"], b["lon"], c["lat"], c["lon"]))
+
+    def create_leg_kneeboard(self, wp_from, wp_to, leg_number, total_legs, cumulative_time, speed_kts=250, leg_secs=None, marks=None,
+                             turn=None):
         lat1, lon1 = wp_from['lat'], wp_from['lon']
         lat2, lon2 = wp_to['lat'], wp_to['lon']
         track = self.calculate_bearing(lat1, lon1, lat2, lon2)
@@ -890,6 +939,12 @@ class DCSKneeboardGenerator:
                                   small_font=mark_font(16), end_r=20)   # v1.25: circles r 15 + line
                 # v1.25: font=mark_font(22) = label_font (Arial 22) on Windows; DejaVu where
                 # Arial is missing instead of the tiny PIL default
+
+            lp = getattr(self, "last_leg_px", None)
+            if turn is not None and lp:                # v1.46: the turn arrow toward the next leg
+                k = self.image_width / 420.0               # the same share of the page as on the window
+                draw_turn_arrow(draw, (lp[1][0], lp[1][1] + map_y), turn, TURN_ARROW_PX * k, 6, start_r=17,
+                                box=(0, map_y, leg_map.width, map_y + leg_map.height))
 
             map_center_x = self.image_width // 2
             map_center_y = map_y + leg_map.height // 2
@@ -952,7 +1007,9 @@ class DCSKneeboardGenerator:
             leg_time = (distance_nm / speed_kts) * 60
             cumulative_time += leg_time
 
-            img = self.create_leg_kneeboard(waypoints[i], waypoints[i+1], i+1, total_legs, cumulative_time, speed_kts)
+            nxt = waypoints[i + 2] if i + 2 < len(waypoints) else None          # v1.46: the turn arrow
+            img = self.create_leg_kneeboard(waypoints[i], waypoints[i+1], i+1, total_legs, cumulative_time, speed_kts,
+                                            turn=self.leg_turn_angle(waypoints[i], waypoints[i+1], nxt))
             filename = f"{output_prefix}_leg{i+1}.png"
             img.save(filename)
             kneeboards.append(filename)

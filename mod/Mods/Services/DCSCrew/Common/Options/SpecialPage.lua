@@ -1,5 +1,5 @@
 ----------------------------------------------------------------
--- SpecialPage.lua  v1.1 (DCSCrew v1.24: crew check boxes; v1.0 v1.23)
+-- SpecialPage.lua  v1.2 (DCSCrew v1.40: page = default at mission start; v1.1 v1.24: crew check boxes; v1.0 v1.23)
 -- The hook side of DCS Options > Special > DCSCrew: reads the page and keeps
 -- Config\DCSCrewConfig.lua in step with it. The settings are listed in SpecialDefs.lua.
 --
@@ -13,6 +13,11 @@
 --     the page is the source of truth.
 --   * else a config value that differs from the last one seen: changed in the crew
 --     window's Settings boxes (or the strip map) -> written to the page.
+--   * v1.40 (Toni's v1.39 test, 19 Dec: stopwatch shown at spawn with Clock: Hidden on the page): when the
+--     page can't be written (Options.Data has no setPlugin - Toni's DCS - or the write fails), an in-game change can't reach the
+--     page and the page never "changed" again, so it lost for good. Now the page is the default at each
+--     mission start (S.missionStart(), and when the hook loads): any page value that differs from the config
+--     is applied at the first sync; in-game changes then last for that flight. Logged per entry.
 -- Called from the core every 2 s in a mission (and at mission load).
 --
 -- ASSUMED (not tested in DCS):
@@ -30,9 +35,11 @@ return function(ctx)
         local ok, m = pcall(require, "Options.Data")       -- ASSUMED (see the header)
         OD = ok and type(m) == "table" and m or false
     end
-    local S = { D = D, version = "1.1" }
+    local S = { D = D, version = "1.2" }
     local ix = D.index()
     local noData, pushFailLogged = false, false
+    local atStart = true          -- v1.40: the next sync is a mission start (also the first one after loading)
+    function S.missionStart() atStart = true end
 
     local function getPage(key)
         local ok, v = pcall(OD.getPlugin, D.PLUGIN, key)
@@ -57,6 +64,8 @@ return function(ctx)
         if e.kind == "xhair" then return "F10 point key" end
         if e.kind == "clockkey" then return "strip map clock key" end          -- v1.24
         if e.kind == "clockshow" then return "strip map clock" end
+        if e.kind == "clockshowkey" then return "Show/Hide Stopwatch key" end   -- v1.49
+        if e.kind == "headkey" then return "head select key" end              -- v1.43
         if e.kind == "calls" then return e.call.label end                       -- v1.37
         return key
     end
@@ -68,6 +77,8 @@ return function(ctx)
         if e.kind == "xhair" then return D.xhair(store) end
         if e.kind == "clockkey" then return D.clockKey(store) end              -- v1.24
         if e.kind == "clockshow" then return D.clockShow(store) end
+        if e.kind == "clockshowkey" then return D.clockShowKey(store) end   -- v1.49
+        if e.kind == "headkey" then return D.head(store) end                   -- v1.43
         if e.kind == "calls" then return e.call.get(store) end                  -- v1.37
         return D.mapsFolder(store)
     end
@@ -97,6 +108,8 @@ return function(ctx)
         if e.kind == "xhair" then return D.setXhair(store, v, CHK) end
         if e.kind == "clockkey" then return D.setClockKey(store, v, CHK) end   -- v1.24
         if e.kind == "clockshow" then return D.setClockShow(store, v) end
+        if e.kind == "clockshowkey" then return D.setClockShowKey(store, v, CHK) end   -- v1.49
+        if e.kind == "headkey" then return D.setHead(store, v, CHK) end        -- v1.43
         if e.kind == "calls" then return e.call.set(store, v) end               -- v1.37
         return D.setMapsFolder(store, v)
     end
@@ -121,14 +134,20 @@ return function(ctx)
         end
         local res = { keys = false, tiles = false, units = false, crew = false, n = 0 }
         local dirty, pushed = first, false
+        -- v1.40: the page is the default at each mission start. A config value that differs from an
+        -- unchanged page value can only come from an in-game change the page didn't take (no setPlugin,
+        -- or the write failed): the page's value comes back.
+        local restore = atStart
+        atStart = false
         for _, key in ipairs(D.keys()) do
             local e = ix[key]
             local cv = cfgValue(store, e)
             if sp.cfg[key] == nil then sp.cfg[key] = cv; dirty = true end
             if sp.page[key] == nil then sp.page[key] = cv; dirty = true end
             local pv = getPage(key)
-            if pv ~= nil and pv ~= sp.page[key] then
-                -- changed on the page: the page wins
+            local back = restore and pv ~= nil and pv == sp.page[key] and pv ~= cv
+            if pv ~= nil and (pv ~= sp.page[key] or back) then
+                -- changed on the page: the page wins (v1.40: or a mission start, page not writable)
                 sp.page[key] = pv
                 dirty = true
                 local ok, why = apply(store, e, pv)
@@ -136,9 +155,10 @@ return function(ctx)
                 if ok then
                     if now ~= cv then
                         log("Special page: " .. label(e, key) .. " = " .. (now ~= "" and now or "(empty)") ..
-                            " (was " .. (cv ~= "" and cv or "empty") .. ")")
+                            " (was " .. (cv ~= "" and cv or "empty") .. ")" ..
+                            (back and " - the page's value at mission start; the in-game change was for one flight" or ""))
                         res.n = res.n + 1
-                        if e.kind == "cell" or e.kind == "xhair" or e.kind == "clockkey" then res.keys = true
+                        if e.kind == "cell" or e.kind == "xhair" or e.kind == "clockkey" or e.kind == "headkey" or e.kind == "clockshowkey" then res.keys = true
                         elseif e.kind == "clockshow" then res.clock = true     -- v1.24: the strip map re-reads it
                         elseif e.kind == "units" then res.units = true
                         elseif e.kind == "crew" then res.crew = true   -- from the next mission

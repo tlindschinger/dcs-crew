@@ -1,4 +1,10 @@
 -- Altitude/RefAlt.lua  v0.35 (DCSCrew 1.08) + DCSCrew 1.09 and 1.13 changes (no module version bump)
+-- DCSCrew 1.40 (Toni's v1.39 test, 19 Dec, OH-6A hovering at 1842 ft: "RefAlt: drum rollover: decoded 842 ft,
+--   taken as 1842 ft" about twice a second; raw 304=0.8419 325=0.1000 326=0.0000): the reading was right, the log
+--   spammed. 1. a rollover correction is logged once per run of the same correction (again when it changes or
+--   stops and comes back); 2. "auto" also learns with the pointer at x150-x300 and x700-x850 ft, where the two
+--   models still differ clearly: odometer = the drum within 0.05 of a digit, smooth = within 0.05 of the pointer
+--   (x300-x700: as before). At x842 ft the odometer drum is learned, so the decode is right without a correction.
 -- DCSCrew 1.13 (Toni, OH-6A: "sometimes gives a 1,000 feet below call when
 --   another call is given", log 15:51:22 "-41 ft" then "1011"): the OH-6A's drums step at x000
 --   (325 = 0.1000 exactly), and around each rollover the 100 ft drum (304) wraps a little before
@@ -188,12 +194,18 @@ return function(ctx)
         local t = ctx.now()
         if t - lastDrumSample < DRUM_SAMPLE_S then return nil end
         local f = p100 % 1
-        if f < 0.3 or f > 0.7 then return nil end
+        if f < 0.15 or f > 0.85 then return nil end
         lastDrumSample = t
-        local fr = ((p1000 % 1) * 10) % 1
+        local fr = ((p1000 % 1) * 10 + 1e-9) % 1          -- 0.1 * 10 is 0.99999.. in floating point
+        if fr > 1 - 2e-9 then fr = 0 end
         local kind
-        if math.abs(fr - f) <= 0.15 then kind = "smooth"
-        elseif fr < 0.1 or fr > 0.9 then kind = "odometer" end
+        if f >= 0.3 and f <= 0.7 then
+            if math.abs(fr - f) <= 0.15 then kind = "smooth"
+            elseif fr < 0.1 or fr > 0.9 then kind = "odometer" end
+        else                                              -- v1.40: the edges, tighter tolerances
+            if math.abs(fr - f) <= 0.05 then kind = "smooth"
+            elseif fr < 0.05 or fr > 0.95 then kind = "odometer" end
+        end
         if not kind then return nil end
         M.drumLast = kind
         if kind == drumRun then drumRunN = drumRunN + 1 else drumRun, drumRunN = kind, 1 end
@@ -261,8 +273,13 @@ return function(ctx)
         elseif acc.alt and anchor and math.abs(best - acc.alt) > JUMP_FT then
             ctx.log(string.format("RefAlt: altimeter re-anchored on true altitude + offset: %.0f ft (was %.0f)", best, acc.alt))
         end
-        if best ~= a and acc.alt then
-            ctx.log(string.format("RefAlt: drum rollover: decoded %.0f ft, taken as %.0f ft", a, best))
+        -- v1.40: once per run of the same correction (Toni's log: twice a second in a steady hover)
+        local corr = best - a
+        if best == a then
+            acc.rollLogged = nil
+        elseif acc.alt and acc.rollLogged ~= corr then
+            ctx.log(string.format("RefAlt: drum rollover: decoded %.0f ft, taken as %.0f ft (logged once while it lasts)", a, best))
+            acc.rollLogged = corr
         end
         acc.alt, acc.t, acc.rejected = best, t, 0
         if tru then
@@ -481,7 +498,7 @@ return function(ctx)
         M.on, M.band, M.dev, M.paused, M.status = false, nil, nil, false, ""
         lastPoll, lastCall, pending = -1e9, -1e9, nil
         lastDrumSample, lastRawLog = -1e9, -1e9   -- v1.12: model time starts again (the learned drums stay)
-        acc.alt, acc.t, acc.sampleT, acc.rejected = nil, -1e9, -1e9, 0   -- v1.13 (the learned offset stays)
+        acc.alt, acc.t, acc.sampleT, acc.rejected, acc.rollLogged = nil, -1e9, -1e9, 0, nil   -- v1.13 (the learned offset stays)
         zoneCand, zoneSince = nil, nil
     end
     M.missionStop = M.missionStart
