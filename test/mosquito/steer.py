@@ -42,7 +42,7 @@ check("toggle message ON", any("Turn cues" in m and "ON" in m for m in g.MSG.val
 check("cues back with toggle on", len(cues(60))>=2)
 # v1.07: no turn cues while vectors are on; back when they stop
 lua.execute("""
-  local fn = find(find(find(find(nil,'Navigator').id,'Divert').id,'Vectors Final').id,'Stop Vectors').cmd
+  local fn = find(find(find(find(nil,'Navigator').id,'Nearest').id,'Vectors Final').id,'Stop Vectors').cmd
   local i = 1
   while true do local n, v = debug.getupvalue(fn, i); if not n then break end; if n == 'CREW_TEXT' then CT = v end; i = i + 1 end""")
 lua.execute("CT.VEC.service = function() end; CT.VEC.on = true")   # stand-in: vectors on, no flight plan

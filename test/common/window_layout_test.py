@@ -151,7 +151,8 @@ check("Close and open again: the wheel, 480 x 610", b("WINDOW")[2:] == (480, 610
 check("never a 480 x 256 window", not e.logs("window layout: 480x256"))
 
 print("== 5. Status line in the window title bar while the status box is hidden")
-check("v1.28: on open the menu-key hint flashes in the title bar", " - Menu keys: a / d move" in e.window().text)
+check("v1.28: on open the title bar shows the crew (v1.43 Sandbox path: the Sandbox status stays, no menu-key hint)",
+      e.window().text.split(" - ")[0] in ("Navigator", "Copilot"))
 e.frames(9)      # v1.28: the hint (STATUS_S 8 s) is gone
 t0, c0 = e.ev("WINDOW.MenuBox.MenuTitle.text"), e.window().text
 e.run("WINDOW.MenuBox.BtnRefSet:click()"); e.frames(0.2)

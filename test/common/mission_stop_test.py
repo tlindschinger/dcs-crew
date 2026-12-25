@@ -6,6 +6,7 @@
 # Stand-ins only (test/common/env.py), not DCS. In DCS the hook gets every
 # callback from DCS; here they are called on every registered handler.
 from env import make_root, Env, check, done
+import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 
 SND = {a: ["greeting.ogg"] for a in ("Mosquito", "UH-1H", "Mi-8MT", "OH-6A")}
 FLAG = {"UH-1H": "8710", "Mi-8MT": "9710", "OH-6A": "10710", "Mosquito": "7710"}

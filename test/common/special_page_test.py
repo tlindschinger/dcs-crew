@@ -41,7 +41,7 @@ keys = list(l.eval("D.keys()").values())
 check("option names are unique", len(keys) == len(set(keys)))
 check("Other row: only Map / Prev / Next", [k for k in keys if k.startswith("k") and k.endswith("Other")] == ["kMapOther", "kPrevOther", "kNextOther"])
 check("Autopilot only for Mosquito and OH-6A", [k for k in keys if k.startswith("kAutopilot")] == ["kAutopilotMosquito", "kAutopilotOH6A"])
-check("mapsFolder + 14 tiles<map> options", "mapsFolder" in keys and len([k for k in keys if k.startswith("tiles")]) == 14)
+check("mapsFolder + 15 tiles<map> options (v1.47: + Balkans)", "mapsFolder" in keys and len([k for k in keys if k.startswith("tiles")]) == 15)
 v = l.eval("D.values({})")
 check("empty config: All aircraft row = the defaults",
       v.kWindowDefault == "Ctrl+Shift+n" and v.kMapDefault == "Ctrl+Shift+j" and v.kPrevDefault == "Ctrl+Shift+[" and v.kSelectDefault == "w"
@@ -106,7 +106,7 @@ ids = l.eval(f"(function() local ids, src = D.terrains(FLFS, {tmp!r}); return {{
 check("Mods\\terrains read: installed maps only (GermanyColdWar -> GermanyCW, files and unknown folders skipped)",
       ids.src == "installed" and list(ids.ids.values()) == ["Caucasus", "GermanyCW"])
 ids = l.eval(f"(function() local ids, src = D.terrains(FLFS, {tmp + '/nothere'!r}); return {{ ids = ids, src = src }} end)()")
-check("Mods\\terrains not readable: the fixed list of 14", ids.src == "fixed" and len(ids.ids) == 14)
+check("Mods\\terrains not readable: the fixed list of 15 (v1.47: + Balkans)", ids.src == "fixed" and len(ids.ids) == 15)
 ids = l.eval("(function() local ids, src = D.terrains(nil, ''); return { ids = ids, src = src } end)()")
 check("no lfs: the fixed list", ids.src == "fixed")
 files = list(l.eval(f"D.mapFiles(FLFS, {{ {tmp + '/Maps1'!r}, {tmp + '/Maps2/'!r}, '' }})").values())
@@ -197,7 +197,40 @@ check("Other row set: replaces the by-type keys of non-crew aircraft, keeps the 
       and l.eval("STORE.stripMapKeysByAircraft.MosquitoFBMkVI.next") == "Ctrl+Alt+2" and l.eval("logs('F-16C_50 are replaced')") == 1)
 
 l.execute("SP2 = mk()")
-check("a new session (hook reload) keeps the remembered values: no change", l.eval("SP2.sync()").n == 0)
+r = l.eval("SP2.sync()")
+check("v1.40: a new session after a failed push: the page's value is the default again (key, logged)",
+      r.n == 2 and r["keys"] and l.eval("STORE.stripMapHotkey") == "Ctrl+Alt+k" and l.eval("STORE.hotkey") == "Ctrl+Alt+n"
+      and l.eval("logs('the in-game change was for one flight')") == 2)
+check("a new session keeps the remembered values: then no change", l.eval("SP2.sync()").n == 0)
+
+# v1.40 (Toni's v1.39 test): Options.Data without setPlugin, stopwatch shown in flight, Clock: Hidden on the page
+l.execute(r'''
+PAGEV = {}; LOGS = {}
+OD2 = { getPlugin = function(p, k) return PAGEV[k] end }
+STORE = { stripMapClockShow = false }
+for k, v in pairs(D.values(STORE)) do PAGEV[k] = v end
+SPN = dofile(PAGE_PATH)({ log = function(m) LOGS[#LOGS+1] = m end, defs = D, optionsData = OD2,
+    store = function() return STORE end, saveConfig = function() end, checkHotkey = CHK.hotkey, checkNavKey = CHK.nav })
+''')
+CK = [k for k in keys if l.eval(f"D.index()[{k!r}].kind") == "clockshow"][0]
+hidden = l.eval(f"PAGEV[{CK!r}]")
+r = l.eval("SPN.sync()")
+l.execute("STORE.stripMapClockShow = true")             # shown in flight (strip map / wheel)
+r = l.eval("SPN.sync()")
+check("no setPlugin: an in-game change can't reach the page, logged; it stays for this flight",
+      l.eval("STORE.stripMapClockShow") is True and l.eval("logs('no setPlugin')") == 1 and l.eval(f"PAGEV[{CK!r}]") == hidden)
+r = l.eval("SPN.sync()")
+check("... still shown later in the same flight", l.eval("STORE.stripMapClockShow") is True and r.n == 0)
+l.execute("SPN.missionStart()")
+r = l.eval("SPN.sync()")
+check("next mission start: the page's Hidden is applied again (clock change, logged)",
+      l.eval("STORE.stripMapClockShow") is not True and r.clock and r.n == 1
+      and l.eval("logs('the in-game change was for one flight')") == 1)
+r = l.eval("SPN.sync()")
+check("... and then stable", r.n == 0)
+l.execute("SPN.missionStart()")
+r = l.eval("SPN.sync()")
+check("a mission start with config = page: nothing to do", r.n == 0)
 
 l.execute("STORE2 = { stripMapHotkey = 'Ctrl+Alt+j' }; for k, v in pairs(D.values(STORE2)) do PAGEV[k] = v end; PAGEV.kMapDefault = 'Ctrl+Alt+z'; STORE = STORE2; SP3 = mk()")
 r = l.eval("SP3.sync()")
@@ -330,6 +363,21 @@ db.callbackOnShowDialog(o.eval("DLG"))
 D_ = o.eval("DLG")
 check("callbackOnShowDialog: maps not installed are hidden", not D_.tilesNevadaLabel.vis and not D_.tilesNevadaComboList.vis and D_.tilesCaucasusLabel.vis)
 check("... the installed ones move up (Syria to the 2nd row)", D_.tilesSyriaLabel.y == 382 + 32 and D_.tilesSyriaComboList.y == 382 + 32 and D_.tilesSyriaComboList.x == 165)
+# v1.47: the 15th map row (Balkans): with 14 or fewer maps installed the rows below the maps move up into it
+o.execute(r'''
+DLG2 = {}
+local function w(x, y) local t = { x = x, y = y, w = 100, h = 24, vis = true }
+  function t:getBounds() return self.x, self.y, self.w, self.h end
+  function t:setBounds(x, y, w, h) self.x, self.y, self.w, self.h = x, y, w, h end
+  function t:setVisible(v) self.vis = v end
+  return t end
+DLG2.tilesCaucasusLabel, DLG2.tilesCaucasusComboList = w(20, 414), w(165, 414)
+DLG2.crewOnLabel, DLG2.headKeyEditBox, DLG2.slipSenseComboList = w(20, 642), w(160, 702), w(215, 672)
+''')
+db.callbackOnShowDialog(o.eval("DLG2"))
+D2 = o.eval("DLG2")
+check("v1.47: 2 maps installed: Crew on / crew calls / head key rows move up 28 into the unused Balkans row",
+      D2.crewOnLabel.y == 614 and D2.slipSenseComboList.y == 644 and D2.headKeyEditBox.y == 674)
 o2, db2 = run_db(INST + "nothere/")
 o2.execute("DLG = { tilesNevadaLabel = { vis = true, setVisible = function(s, v) s.vis = v end, getBounds = function() return 1, 2, 3, 4 end }, tilesNevadaComboList = { vis = true, setVisible = function(s, v) s.vis = v end, getBounds = function() return 1, 2, 3, 4 end } }")
 db2.callbackOnShowDialog(o2.eval("DLG"))
@@ -341,7 +389,7 @@ check("SpecialDefs.lua missing: empty db, logged", len(list(db3.keys())) == 0 an
 
 print("== F. v1.37 crew calls: Sideslip call sensitivity / off, Turn for track / off (all aircraft)")
 l = lua()
-check("F: the four call options are page keys, last (v1.38: then Add beacon sound)", list(l.eval("D.keys()").values())[-5:] == ["slipSense", "slipOff", "turnDeg", "turnOff", "beaconSnd"])
+check("F: the four call options are page keys, last (v1.38: then Add beacon sound)", list(l.eval("D.keys()").values())[-6:] == ["slipSense", "slipOff", "turnDeg", "turnOff", "beaconSnd", "wheelLock"])   # v1.41
 check("F: literal labels", [l.eval(f"D.CALLS[{i}].label") for i in range(1, 5)]
       == ["Sideslip call sensitivity", "Sideslip calls off", "Turn for track", "Turn for track calls off"])
 check("F: empty config (a saved config from before v1.37) -> Med (4 s), sideslip on, 10 deg, turn cues on",
@@ -397,5 +445,13 @@ check("G: beaconSoundAuto = false -> unticked", l.eval("D.values({beaconSoundAut
 l.execute("S = {}; local c; for _, x in ipairs(D.CALLS) do if x.key == 'beaconSnd' then c = x end end; OK1 = c.set(S, 'false'); V1 = S.beaconSoundAuto; OK2 = c.set(S, 'true'); V2 = S.beaconSoundAuto")
 check("G: unticking writes beaconSoundAuto = false, ticking true", l.eval("OK1") and l.eval("V1") is False and l.eval("OK2") and l.eval("V2") is True)
 check("G: literal label", any(x.label == "Add beacon sound" for x in l.eval("D.CALLS").values()))
+
+print("== H. v1.41 Wheel Menu locks key presses (navKeysLockDCS, default unticked)")
+l = lua()
+check("H: empty config -> unticked", l.eval("D.values({}).wheelLock") == "false")
+check("H: navKeysLockDCS = true -> ticked", l.eval("D.values({navKeysLockDCS = true}).wheelLock") == "true")
+l.execute("S = {}; local c; for _, x in ipairs(D.CALLS) do if x.key == 'wheelLock' then c = x end end; OK1 = c.set(S, 'true'); V1 = S.navKeysLockDCS; OK2 = c.set(S, 'false'); V2 = S.navKeysLockDCS")
+check("H: ticking writes navKeysLockDCS = true, unticking false", l.eval("OK1") and l.eval("V1") is True and l.eval("OK2") and l.eval("V2") is False)
+check("H: literal label", any(x.label == "Wheel Menu locks key presses" for x in l.eval("D.CALLS").values()))
 
 done()

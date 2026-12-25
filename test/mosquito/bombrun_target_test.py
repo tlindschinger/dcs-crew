@@ -19,6 +19,7 @@ def new(names=("Start", "target", "Home")):
     lua = L.LuaRuntime()
     lua.execute(open('harness.lua').read())
     lua.execute("MARKS = {}; trigger.action.markToAll = function(id, t, pos) MARKS[#MARKS+1] = {id=id, t=t, x=pos.x, z=pos.z} end")
+    lua.execute("trigger.action.removeMark = function(id) for i = #MARKS, 1, -1 do if MARKS[i].id == id then table.remove(MARKS, i) end end end")
     pts = ",".join("{x=%d,y=%d,alt=3000,name=%s}" % ((WP if i == 1 else (i * 90000, 0)) + (repr(n),)) for i, n in enumerate(names))
     lua.execute("mist.getGroupRoute=function() return {%s} end" % pts)
     lua.execute(open('../../mission/Mosquito_NavigatorAI.lua', encoding='utf-8').read())
@@ -191,10 +192,11 @@ for ev, what in ((25, "added"), (26, "changed")):   # DCS fires the mark events 
 check("  logged as not listed", any(f"mark {aid} \"AUTO TARGET\"" in l and "not listed" in l for l in lua.eval("LOG").values()))
 bombrun(lua)                                       # stop
 msgs = bombrun(lua)                                # start again
-check("Bomb Run again: the waypoint, not the AUTO TARGET mark",
-      active(lua).tag == "TGT_WP" and any("Bombing on the waypoint 'target' you're steering to" in x for x in msgs)
+# v1.45: the stop deselects the target and removes its AUTO TARGET mark, so the restart finds the waypoint again
+check("Bomb Run again: the 'target' waypoint, not the AUTO TARGET mark",
+      active(lua).tag == "TGT_WP" and any("waypoint 'target'" in x for x in msgs)
       and not any("Bombing on the marker" in x or "TGT marker 'AUTO" in x for x in msgs))
-check("  no second AUTO TARGET mark", len(auto_marks(lua)) == 1)
+check("  one AUTO TARGET mark (v1.45: the stop removed the old one)", len(auto_marks(lua)) == 1)
 mark(lua, 900777, "Target", ev=25)
 check("a mark with a script id (900777) reading 'Target': not a TGT marker", "TGT" not in items(lua, "DCT Marker"))
 mark(lua, 900003, "Nearest", ev=25)
@@ -239,6 +241,30 @@ mark(lua, 141, "TGT", x=11000, z=0)
 msgs = bombrun(lua)
 check("steering to a word-inside mark keeps it over a better-ranked 'TGT'",
       at(active(lua), MK) and any("Bombing on the marker 'Bridge target' you're steering to" in x for x in msgs))
+
+print("== v1.45 (Toni, 20 Dec): Stop Bomb Run closes the bomb doors and deselects the target")
+lua = new()
+mark(lua, 150, "TARGET")
+msgs = bombrun(lua)
+check("bomb run on the TARGET mark, flag 7701 = 1 (panel)", at(active(lua), MK) and lua.eval("trigger.misc.getUserFlag('7701')") == 1)
+lua.execute("runUntil(4)")
+msgs = bombrun(lua)                                        # second press = Stop Bomb Run
+txt = " ".join(msgs)
+check("Stop: flag 7701 = 2 (MosquitoAuto closes the bomb doors)", lua.eval("trigger.misc.getUserFlag('7701')") == 2)
+check("Stop: the target is no longer the nav source", active(lua) is None)
+check("Stop: says so (%r)" % txt[:120], "BOMB RUN STOPPED - closing the bomb doors" in txt and "target deselected - BRG/RNG STOPPED" in txt)
+lua.execute("MSG = {}; runUntil(12)")
+check("no 'No active marker selected' spam afterwards (BRG/RNG off)", not any("No active marker" in x for x in lua.eval("MSG").values()))
+lua = new()
+mark(lua, 151, "TARGET")
+bombrun(lua); lua.execute("runUntil(4)")
+lua.execute(f"(function() local f = UPV(find({nav(lua)}, 'Bomb Run').cmd, 'activeMarker', 3) end)()")
+# steering elsewhere before the stop: a waypoint picked during the run stays
+wp = lua.eval(f"children(find({nav(lua)}, 'DCT Waypoint').id)")
+pick_wp = [c for c in wp.values() if "Home" in str(c.name)]
+if pick_wp:
+    pick_wp[0].cmd(); bombrun(lua)
+    check("Stop after switching to another waypoint: that waypoint stays the nav source", active(lua) is not None and not at(active(lua), MK))
 
 check("no script errors", not any("ERR" in l or "SCHEDERR" in l for l in lua.eval("LOG").values()))
 print("\nALL PASS" if ok_all else "\nSOME FAILED")

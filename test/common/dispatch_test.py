@@ -6,6 +6,7 @@
 # Stand-ins only (test/common/env.py), not DCS.
 import os, lupa.lua51 as L
 from env import make_root, Env, check, done, put, tree
+import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 
 SND = {"Mosquito": ["greeting.ogg", "bombs_away.ogg", "Turn Left for Track.ogg"],
        "UH-1H": ["greeting.ogg", "fuel_low.ogg", "Left Pedal Boss.ogg"],
@@ -48,7 +49,7 @@ check("OH-6A: device ids table (v1.35: the updated mod of Toni's 16 Dec 2026 dcs
 print("== 2. Hook load: profiles listed, callbacks registered once by the core")
 root = make_root(sounds=SND)
 e = Env(root)
-check("log: DCSCrew hook v1.39 loaded", e.logs("DCSCrew hook v1.39 loaded") == ["DCSCrew hook v1.39 loaded"])
+check("log: DCSCrew hook v1.49 loaded", e.logs("DCSCrew hook v1.49 loaded") == ["DCSCrew hook v1.49 loaded"])
 check("log: Mosquito profile: Navigator v3.30", "Mosquito profile: Navigator v3.30" in e.log())
 check("log: UH-1H profile: Copilot v0.14", "UH-1H profile: Copilot v0.14" in e.log())
 check("v1.08 log: Mi-8MT profile: Copilot v0.08", "Mi-8MT profile: Copilot v0.08" in e.log())
@@ -122,7 +123,7 @@ e.run("TYPE = 'MosquitoFBMkVI'"); e.frames(4)
 check("log: profile: UH-1H -> Mosquito", "profile: UH-1H -> Mosquito" in e.log())
 check("retitled Navigator, still one window", e.window().text == "Navigator"
       and len([p for p in e.ev("SPAWNS").values() if "CrewWindow" in p]) == 1)
-check("autopilot hotkey back", "autopilot Ctrl+Shift+a" in e.logs("hotkeys:")[-1])
+check("control hotkey back (v1.40: logged as control)", "control Ctrl+Shift+a" in e.logs("hotkeys:")[-1])
 e.press("Ctrl+Shift+a"); e.frames(0.3)
 check("... and it works", e.logs("pressed (autopilot)") != [])
 check("Navigator not loaded a second time", len([c for c in e.scripts_sent() if "Mosquito_NavigatorAI.lua" in c]) == 1)

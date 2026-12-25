@@ -130,9 +130,21 @@ check("keys inert once closed", not list(mission.eval("MSG").values()) and hidde
 print("== 7. The Window key closes; radio frequency box focus blocks the keys")
 key("Ctrl+Shift+n"); check("Window key opens", not hidden()); key("Ctrl+Shift+n"); check("Window key closes", hidden())
 key("Ctrl+Shift+n")
-hook.execute("WINDOW.MenuBox.EditFreq:setFocused(true)")
-before = marked(); key("d"); key("s")
+hook.execute("WINDOW.MenuBox.EditFreq:setFocused(true); frames(0.5)")
+before = marked(); key("d")
 check("keys ignored while typing a frequency", marked() == before and not hidden())
+# v1.48 (Toni, 23 Dec: Radio > Enter VHF with the box hidden - Back did nothing): the hub reads "Cancel Entry";
+# the Back key or a click on it closes the entry and the keyboard is free again
+check("v1.48 hub reads 'Cancel Entry' while the frequency box is open", hook.eval("WINDOW.MenuBox.BtnBack.text") == "Cancel Entry"
+      and hook.eval("WINDOW.MenuBox.BtnBack.visible"))
+hook.execute("WINDOW.MenuBox.EditFreq:setText('12')"); key("s")
+check("v1.48 Back key cancels the entry: box closed and emptied, window still open, menu unchanged",
+      not hook.eval("WINDOW.MenuBox.EditFreq:getFocused()") and hook.eval("WINDOW.MenuBox.EditFreq:getText()") == ""
+      and not hidden() and marked() == before and any("entry cancelled (Back key)" in l for l in hook.eval("LOG").values()))
+check("v1.48 hub back to Close / Back", hook.eval("WINDOW.MenuBox.BtnBack.text") in ("Close", "Back"))
+hook.execute("WINDOW.MenuBox.EditFreq:setFocused(true); frames(0.5); WINDOW.MenuBox.BtnBack:click(); frames(0.5)")
+check("v1.48 clicking Cancel Entry closes the entry, not the window", not hook.eval("WINDOW.MenuBox.EditFreq:getFocused()")
+      and not hidden() and any("entry cancelled (Cancel Entry)" in l for l in hook.eval("LOG").values()))
 hook.execute("WINDOW.MenuBox.EditFreq:setFocused(false)")
 key("Ctrl+Shift+n"); check("Window key closes after the box loses focus", hidden())
 check("DCS keyboard not locked by default", not hook.eval("LOCKED"))

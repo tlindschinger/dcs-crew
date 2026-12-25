@@ -1,0 +1,152 @@
+# DCSCrew Mi-8MTV2 copilot, ElevenLabs voice Alexey (Russian accent). file name | text
+# Lines marked '# CHECK' are guesses at the current wording: listen to the current clip and correct them.
+# Anything after "  #" is a note and is not spoken. A take already in the output folder is skipped.
+# Run (PowerShell, from the repository folder):
+#   python tools\voice\elevenlabs_tts.py tools\voice\mi8\lines_mi8_copilot.txt --voice sb6hIJZu1Cu9UKHIMUdc --model eleven_multilingual_v2 --out takes_mi8_cp
+# Goes to Aircraft\Mi-8MT\Sounds (replaces the Azure Dmitry clips). Not here: atc_*_pad (ATC voice), fe_* (engineer file).
+
+greeting | Copilot here, Commander. Intercom is working. Ready when you are.    # CHECK
+
+# --- height calls (radar altimeter) ---
+cp_500 | Five hundred.    # CHECK
+cp_300 | Three hundred.    # CHECK
+cp_200 | Two hundred.    # CHECK
+cp_100 | One hundred.    # CHECK
+cp_50 | Fifty.    # CHECK
+cp_20 | Twenty.
+
+# --- hover ---
+cp_hovering_at | Hovering at    # CHECK - followed by a decimal and "E P R"
+cp_hovering | Hovering    # CHECK - followed by the number and "percent"
+cp_pedal_left | Left pedal please, Commander.
+cp_pedal_right | Right pedal please, Commander.
+
+# --- warnings ---
+cp_sinkrate | Sink rate, watch your descent.
+cp_rotor_high | High rotor.
+cp_lowrotor | Low rotor    # followed by the figure, or said twice
+cp_egt_high_left | Left engine, E G T high.
+cp_egt_high_right | Right engine, E G T high.
+cp_n1_high_left | Left engine, N one high.
+cp_n1_high_right | Right engine, N one high.
+cp_engine_low_left | Left engine R P M low.
+cp_engine_low_right | Right engine R P M low.
+
+# --- numbers and word pieces (said in a row with other pieces: keep them plain) ---
+d_0 | Zero.
+d_1 | One.
+d_2 | Two.
+d_3 | Three.
+d_4 | Four.
+d_5 | Five.
+d_6 | Six.
+d_7 | Seven.
+d_8 | Eight.
+d_9 | Nine.
+n_10 | Ten.
+n_11 | Eleven.
+n_12 | Twelve.
+n_13 | Thirteen.
+n_14 | Fourteen.
+n_15 | Fifteen.
+n_16 | Sixteen.
+n_17 | Seventeen.
+n_18 | Eighteen.
+n_19 | Nineteen.
+n_20 | Twenty
+n_30 | Thirty
+n_40 | Forty
+n_50 | Fifty
+n_60 | Sixty
+n_70 | Seventy
+n_80 | Eighty
+n_90 | Ninety
+n_hundred | hundred
+n_thousand | thousand
+decimal | decimal
+kilohertz | kilohertz.
+w_and | and
+w_fuel | Fuel
+w_endurance | Endurance
+w_range | Range
+w_steer | Steer
+w_hour | hour
+w_hours | hours
+w_minute | minute
+w_minutes | minutes
+w_minute_to_run | minute to go.
+w_minutes_to_run | minutes to go.
+w_mile | mile
+w_miles | miles
+w_kilometre | kilometre
+w_kilometres | kilometres
+w_percent | percent
+w_pounds | pounds
+w_kilograms | kilograms
+w_at_target | At the waypoint    # CHECK (the current Mi-8 clip says "On arrival")
+w_point | point
+w_epr | E P R
+w_psi | P S I
+
+# --- radio read-back (followed by digits: "Radio tuned to one two four decimal five zero") ---
+radio_tuned_to | Radio tuned to
+adf_tuned_to | A D F tuned to
+
+# --- navigation and threats ---
+Turn Left for Track | Turn left for track.
+Turn Right for Track | Turn right for track.
+taking_fire | Taking fire!
+we_hit | We're hit!
+bandit_1 | Bandit, one o'clock.
+bandit_1_high | Bandit, one o'clock high.
+bandit_1_low | Bandit, one o'clock low.
+bandit_2 | Bandit, two o'clock.
+bandit_2_high | Bandit, two o'clock high.
+bandit_2_low | Bandit, two o'clock low.
+bandit_3 | Bandit, three o'clock.
+bandit_3_high | Bandit, three o'clock high.
+bandit_3_low | Bandit, three o'clock low.
+bandit_4 | Bandit, four o'clock.
+bandit_4_high | Bandit, four o'clock high.
+bandit_4_low | Bandit, four o'clock low.
+bandit_5 | Bandit, five o'clock.
+bandit_5_high | Bandit, five o'clock high.
+bandit_5_low | Bandit, five o'clock low.
+bandit_6 | Bandit, six o'clock.
+bandit_6_high | Bandit, six o'clock high.
+bandit_6_low | Bandit, six o'clock low.
+bandit_7 | Bandit, seven o'clock.
+bandit_7_high | Bandit, seven o'clock high.
+bandit_7_low | Bandit, seven o'clock low.
+bandit_8 | Bandit, eight o'clock.
+bandit_8_high | Bandit, eight o'clock high.
+bandit_8_low | Bandit, eight o'clock low.
+bandit_9 | Bandit, nine o'clock.
+bandit_9_high | Bandit, nine o'clock high.
+bandit_9_low | Bandit, nine o'clock low.
+bandit_10 | Bandit, ten o'clock.
+bandit_10_high | Bandit, ten o'clock high.
+bandit_10_low | Bandit, ten o'clock low.
+bandit_11 | Bandit, eleven o'clock.
+bandit_11_high | Bandit, eleven o'clock high.
+bandit_11_low | Bandit, eleven o'clock low.
+bandit_12 | Bandit, twelve o'clock.
+bandit_12_high | Bandit, twelve o'clock high.
+bandit_12_low | Bandit, twelve o'clock low.
+
+# --- reference altitude ---
+ref_200_above | Two hundred feet above.
+ref_200_below | Two hundred feet below.
+ref_500_above | Five hundred feet above.
+ref_500_below | Five hundred feet below.
+ref_1000_above | One thousand feet above.
+ref_1000_below | One thousand feet below.
+ref_100m_above | One hundred metres above.
+ref_100m_below | One hundred metres below.
+ref_300m_above | Three hundred metres above.
+ref_300m_below | Three hundred metres below.
+
+# --- fuel ---
+fuel_calc | Still working out the fuel burn, Commander.    # CHECK
+fuel_low | Fuel's getting low, Commander. Time we headed for home.    # CHECK
+fuel_short | Commander, we haven't the fuel to reach the waypoint.    # CHECK

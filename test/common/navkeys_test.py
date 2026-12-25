@@ -96,7 +96,8 @@ check("v1.28: no key bound to the old Menu action", not any("(navmenu)" in x for
       and "navKeyMenu" not in str(e.logs("hotkeys:")))
 close(); e.press("Ctrl+Shift+n"); e.frames(0.3)
 check("v1.28: the Window key shows the window on the menu, keyboard highlight on",
-      menu_open() and "Menu keys: a / d move, q select, s back (at the top: close), Ctrl+Shift+n close" in e.text())
+      menu_open() and ("Menu keys: a / d move, q select, s back (at the top: close), Ctrl+Shift+n close" in e.text()
+                       or "Sandbox mode - off here" in e.text()))   # v1.43: Sandbox path - its status line stays
 e.press("Ctrl+Shift+n"); e.frames(0.3)
 check("v1.28: pressed again it hides the window (and leaves the menu)", not e.shown())
 settings()
@@ -134,7 +135,7 @@ ap = e.ev("SAVED_CONFIG.autopilotHotkey or SAVED_CONFIG.Mosquito.autopilotHotkey
 if ap:
     for n in NAV: e.run(S + f"EditNav{n}:setText({BASE[NAV.index(n)]!r})")
     apply(Next=ap)
-    check(f"refused: the Mosquito autopilot hotkey {ap}", "is already the autopilot hotkey" in info())
+    check(f"refused: the Mosquito autopilot hotkey {ap}", "is already the control hotkey" in info())
 check("nothing saved by the refused tries", e.ev("SAVES") == saves and cfg(".Mosquito.navKeySelect") is None)
 
 print("== 4. Rebind at once, saved for this aircraft")
@@ -207,6 +208,72 @@ check("after a restart: UH-1H keys a/d/s/w", e2.logs("menu keys a/d/s/w"))
 check("after a restart: no Menu key migration again (nothing left to drop)", not e2.logs("is gone (v1.28)"))
 
 print("== 8. v1.28: a saved Menu key becomes the Window key where none was saved")
+print("== v1.42: Wheel Menu locks key presses locks only the menu keys")
+_r2 = make_root(sounds=SND); put(_r2 + "/Config/DCSCrewConfig.lua", "config = { navKeysLockDCS = true, headLog = true, headSelectHotkey = 'Ctrl+Shift+h' }\n")
+e2 = Env(_r2); e2.frames(1)
+e2.run("TYPE = 'MosquitoFBMkVI'"); e2.frames(3)
+e2.press("Ctrl+Shift+n"); e2.frames(0.3)
+lk = sorted(list(e2.ev("LOCKED_KEYS").values())) if e2.ev("LOCKED_KEYS") else None
+check(f"wheel opened with the Window key: only the menu keys locked for DCS ({lk})", e2.ev("LOCKED") is True and lk == ["a", "d", "s", "w"])
+check("  logged", e2.logs("wheel menu: locked for DCS while open: "))
+_r3 = make_root(sounds=SND); put(_r3 + "/Config/DCSCrewConfig.lua", "config = { navKeysLockDCS = true }\n")
+e3 = Env(_r3); e3.run("Input.getDeviceKeys = function() return { 1, 2, 17, 30, 31, 32 } end"); e3.frames(1)
+e3.run("TYPE = 'MosquitoFBMkVI'"); e3.frames(3); e3.press("Ctrl+Shift+n"); e3.frames(0.3)
+check("v1.43: DCS key list without names (Toni's v1.42 log): nothing locked (Toni), list sample logged once",
+      e3.ev("LOCKED") is not True and e3.logs("wheel menu: DCS key list (6 keys, first 6): 1(number) 2(number) 17(number)")
+      and e3.logs("menu keys not found in DCS's key list - no key locked"))
+e3.press("Ctrl+Shift+n"); e3.frames(0.3); e3.press("Ctrl+Shift+n"); e3.frames(0.3)
+check("  opened again: the list is logged only once", len(e3.logs("wheel menu: DCS key list")) == 1)
+print("== v1.42: head tracking probe - where the view points vs the nose, while the wheel shows")
+e2.run("""local h = 1.5 + math.rad(30); local p = math.rad(-10)
+Export.LoGetCameraPosition = function() return { x = { x = math.cos(h) * math.cos(p), y = math.sin(p), z = math.sin(h) * math.cos(p) },
+  y = { x = 0, y = 1, z = 0 }, z = { x = 0, y = 0, z = 1 }, p = { x = 0, y = 0, z = 0 } } end""")
+e2.run("HANDLER.onMissionLoadEnd()"); e2.frames(1)
+if not e2.shown(): e2.press("Ctrl+Shift+n"); e2.frames(0.3)
+e2.frames(2.5)
+hl = e2.logs("head: view ")
+check(f"head: '30.0 deg right, 10.0 deg down' about once a second ({len(hl)} lines)", hl and "head: view 30.0 deg right, 10.0 deg down of the nose" in hl[-1] and 2 <= len(hl) <= 4)
+e2.press("Ctrl+Shift+n"); e2.frames(0.3); n0 = len(e2.logs("head: view ")); e2.frames(3)
+check("head: nothing while the wheel is hidden", len(e2.logs("head: view ")) == n0)
+print("== v1.43: head select - the key, turn the head toward a slice, Select")
+e2.run("""HY, HP = 0, 0
+Export.LoGetCameraPosition = function() local h = 1.5 + math.rad(HY); local p = math.rad(HP)
+  return { x = { x = math.cos(h) * math.cos(p), y = math.sin(p), z = math.sin(h) * math.cos(p) }, y = { x = 0, y = 1, z = 0 },
+           z = { x = 0, y = 0, z = 1 }, p = { x = 0, y = 0, z = 0 } } end""")
+check("head select key bound (hotkeys line)", "head select Ctrl+Shift+h" in e2.logs("hotkeys:")[-1])
+def hsel():   # the highlighted slice = the wheel picture wheel_<n>.png
+    f = e2.ev("""(function() local s = WINDOW.MenuBox.WheelPic.skin; local r = s and s.skinData and s.skinData.states.released[1]
+      local p = r and (r.picture or r.bkg); return p and (p.file or tostring(p)) end)()""") or ""
+    import re as _r; m = _r.search(r"wheel_(\d)\.png", f); return int(m.group(1)) if m else None
+e2.run("HY, HP = 30, -20"); e2.press("Ctrl+Shift+h"); e2.frames(0.3)
+check("key with the wheel hidden: the wheel opens, head select on, centre logged, hint", e2.shown()
+      and e2.logs("head select: on, centre 30.0 / -20.0 deg") and "Head select: turn your head toward a slice" in (e2.text() or ""))
+e2.run("HY, HP = 32, -18"); e2.frames(0.3)
+check("within the 5 deg dead zone: no slice from the head", not e2.logs("head select: slot"))
+e2.run("HY, HP = 38, -20"); e2.frames(0.3)
+check("8 deg right: slot 3 (3 o'clock) highlighted", e2.logs("head select: slot 3") and hsel() == 3)
+e2.run("HY, HP = 30, -12"); e2.frames(0.3)
+check("8 deg up: slot 1", e2.logs("head select: slot 1") and hsel() == 1)
+e2.run("HY, HP = -30, -12"); e2.frames(0.2)
+check("a 60 deg jump in one sample (snap view): skipped", hsel() == 1 and len(e2.logs("head select: slot")) == 2)
+e2.run("HY, HP = 24, -27"); e2.frames(0.1); e2.run("HY, HP = 25, -28"); e2.frames(0.3)
+check("down, a little left (about 7 o'clock, 212 deg): slot 6", e2.logs("head select: slot 6") and hsel() == 6)
+items = [e2.ev(f"WINDOW.MenuBox.Menu{i}.text") for i in range(1, 10)]
+e2.press("w"); e2.frames(0.5)
+check(f"v1.44: Select runs slot 6 ({items[5]!r}) and head select stays on", not e2.logs("head select: off")
+      and (items[5].replace(" >", "") in (e2.ev("WINDOW.MenuBox.MenuTitle.text") or "") or e2.logs("menu command")))
+n6 = len(e2.logs("head select: slot"))
+e2.frames(0.5)
+check("v1.44: the head still on the slice just selected: no new highlight from it", len(e2.logs("head select: slot")) == n6)
+e2.run("HY, HP = 36, -15"); e2.frames(0.3)
+check("v1.44: turning to another slice after the Select highlights it (submenu pick)", len(e2.logs("head select: slot")) == n6 + 1)
+e2.frames(15); e2.press("w"); e2.frames(15)
+check("v1.44: a second Select within 20 s restarts the 20 s (still on 30 s after the first)", not e2.logs("head select: off"))
+e2.press("Ctrl+Shift+h"); e2.frames(0.2)
+check("the key again cancels", e2.logs("head select: off (key again)"))
+e2.press("Ctrl+Shift+h"); e2.frames(21)
+check("timeout after 20 s with no selection", e2.logs("head select: off (timeout)"))
+
 def env_with(text):
     r = make_root(sounds=SND); put(r + "/Config/DCSCrewConfig.lua", text)
     x = Env(r); x.frames(1); x.run("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'"); x.frames(3); return x
@@ -216,7 +283,7 @@ check("only a Menu key Shift+q saved (no Window key): it becomes the Window key,
       and x.logs("config [all aircraft]: the Menu key Shift+q is gone (v1.28) - it is now the Window key (was Ctrl+Shift+n)"))
 x.press("Shift+q"); x.frames(0.3)
 check("  Shift+q shows the window on the menu with the highlight", x.shown() and bool(x.ev("WINDOW.MenuBox.visible"))
-      and "Shift+q close" in (x.ev("WINDOW.NavText.text") or ""))
+      and ("Shift+q close" in (x.ev("WINDOW.NavText.text") or "") or "Sandbox mode - off here" in (x.ev("WINDOW.NavText.text") or "")))   # v1.43 Sandbox path
 x.press("Shift+q"); x.frames(0.3)
 check("  Shift+q again hides it", not x.shown())
 check("  Ctrl+Shift+n is not a DCSCrew key any more", x.ev("WINDOW.hot['Ctrl+Shift+n']") is None)

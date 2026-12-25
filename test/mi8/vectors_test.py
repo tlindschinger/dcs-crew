@@ -112,21 +112,21 @@ def call(m, *path):
     parent = menu_id(m, *path[:-1])
     m.eval(f"find({parent}, {path[-1]!r})").cmd()
 
-def vec_items(m): return items(m, "Copilot", "Divert", "Vectors Final")
+def vec_items(m): return items(m, "Copilot", "Nearest", "Vectors Final")
 
 def vec_on(m, rwy="25", contact=True):
-    """v0.02: pick the runway under Divert > Vectors to Final (1.21: after an ATC contact with Kutaisi)"""
+    """v0.02: pick the runway under Nearest > Vectors to Final (1.21: after an ATC contact with Kutaisi)"""
     if contact: m.execute("ATC_CONTACT(22, 'airfield', 'Kutaisi')")
     name = [n for n in vec_items(m) if n.startswith("RWY " + rwy)]
     assert name, (rwy, vec_items(m))
-    call(m, "Copilot", "Divert", "Vectors Final", name[0])
+    call(m, "Copilot", "Nearest", "Vectors Final", name[0])
 
-def vec_off(m): call(m, "Copilot", "Divert", "Vectors Final", "Stop Vectors")
+def vec_off(m): call(m, "Copilot", "Nearest", "Vectors Final", "Stop Vectors")
 
 def msgs(m): return list(m.eval("MSG").values())
 
 def select_divert(m):
-    call(m, "Copilot", "Divert", "Airfields", [n for n in items(m, "Copilot", "Divert", "Airfields") if n.startswith("Kutaisi")][0])
+    call(m, "Copilot", "Nearest", "Airfields", [n for n in items(m, "Copilot", "Nearest", "Airfields") if n.startswith("Kutaisi")][0])
 
 def fly(m, start, hdg, alt_ft=8000, limit_s=3600, rwy="25"):
     """start = (bearing deg from the field, distance nm); returns the aircraft state at 'Vectors complete'."""
@@ -155,8 +155,8 @@ print("== 1. Menu names (v3.17): no 'Toggle', RWY Length, Vectors in Divert")
 m = mission_env()
 m.execute("function CREW_TEXT_VEC_ON() return true end")
 top = items(m, "Copilot"); print("    Copilot:", top)
-check("top level: Nav Updates, Divert, Radio; no Control (removed)", "Nav Updates" in top and "Divert" in top and "Radio" in top and "Control" not in top)
-div = items(m, "Copilot", "Divert"); print("    Divert:", div)
+check("top level: Nav Updates, Divert, Radio; no Control (removed)", "Nav Updates" in top and "Nearest" in top and "Radio" in top and "Control" not in top)
+div = items(m, "Copilot", "Nearest"); print("    Divert:", div)
 check("Divert: RWY Length first, then Select Airfield", div[:2] == ["RWY Length", "Airfields"])
 check("v0.02: Divert has 'Vectors Final' after Tune Radios", "Vectors Final" in div and div.index("Vectors Final") == div.index("Tune Radios") + 1)
 check("  no plain 'Vectors' item", "Vectors" not in div)
@@ -168,11 +168,11 @@ check("Settings names (Sideslip Calls back; Crew Calls)", sett == ["Units km / N
 allnames = [v.name for v in m.eval("MENU").values()]
 check("no menu item says Toggle", not any("Toggle" in n for n in allnames))
 check("no 'Planning' item", not any("Planning" in n for n in allnames))
-check("RWY Length: All (incl. helipads, FARPs), 2000 / 4000 ft (airfields)", items(m, "Copilot", "Divert", "RWY Length") == ["All Sites", "2000 ft RWY", "4000 ft RWY"])
+check("RWY Length: All (incl. helipads, FARPs), 2000 / 4000 ft (airfields)", items(m, "Copilot", "Nearest", "RWY Length") == ["All Sites", "2000 ft RWY", "4000 ft RWY"])
 check("Copilot v0.08", m.eval("MI8_COPILOT_LOADED") == "0.08")
 
 print("== 2. Vectors refused without a divert airfield / without an ATC contact (1.21)")
-m.execute("MSG = {}"); call(m, "Copilot", "Divert", "Vectors Final", "No Divert Set")
+m.execute("MSG = {}"); call(m, "Copilot", "Nearest", "Vectors Final", "No Divert Set")
 check("no divert airfield -> message", any("No divert airfield selected" in s for s in msgs(m)))
 select_divert(m)
 m.execute("runUntil(timer.getTime() + 2)")
@@ -183,7 +183,7 @@ check("flag 9719 = divert airfield id", m.eval("trigger.misc.getUserFlag('9719')
 def ctrl(m): return [s for s in msgs(m) if s.startswith("Controller:")]
 m.execute("ATC_NONE(); FIXED_STATUS = 220; runUntil(timer.getTime() + 2); MSG = {}"); vec_on(m, contact=False)
 check("no ATC contact, radio not on the ATC frequency -> 'Contact ATC to enable vectors' plus the tuning help, not on",
-      any("Copilot: Contact ATC to enable vectors - call Kutaisi inbound; no radio on Kutaisi's ATC frequency - Divert > Tune Radios sets the R-863 or R-828 to it" in s for s in msgs(m))
+      any("Copilot: Contact ATC to enable vectors - call Kutaisi inbound; no radio on Kutaisi's ATC frequency - Nearest > Tune Radios sets the R-863 or R-828 to it" in s for s in msgs(m))
       and not ctrl(m))
 m.execute("FIXED_STATUS = 221; runUntil(timer.getTime() + 2); MSG = {}"); vec_on(m, contact=False)
 check("no ATC contact, radio tuned -> 'Contact ATC to enable vectors - call Kutaisi inbound' (no tuning help), not on",
@@ -198,7 +198,7 @@ check("ATC contact with another field -> 'the ATC contact is with Kobuleti', not
 m.execute("ATC_CONTACT(22, 'airfield', 'Kutaisi'); FIXED_STATUS = 220; runUntil(timer.getTime() + 2); MSG = {}"); vec_on(m, contact=False)
 check("ATC contact with Kutaisi, no radio on its frequency: vectors on (the radio no longer gates)",
       ctrl(m) and not any("Contact ATC" in s for s in msgs(m)))
-call(m, "Copilot", "Divert", "Vectors Final", "Stop Vectors"); m.execute("runUntil(timer.getTime() + 2)")
+call(m, "Copilot", "Nearest", "Vectors Final", "Stop Vectors"); m.execute("runUntil(timer.getTime() + 2)")
 check("Stop Vectors ends the contact: flags 6741 = 0, 6742 = 0, 6743 raised, global cleared",
       m.eval("trigger.misc.getUserFlag('6741')") == 0 and m.eval("trigger.misc.getUserFlag('6742')") == 0
       and m.eval("trigger.misc.getUserFlag('6743')") >= 1 and m.eval("DCSCREW_ATC.id") is None)
@@ -207,13 +207,13 @@ check("  then vectors again without a new call: 'Contact ATC to enable vectors'"
 m.execute("DCSCREW_ATC = nil; trigger.action.setUserFlag('6741', 22); trigger.action.setUserFlag('6742', 1); trigger.action.setUserFlag('6743', 50); MSG = {}")
 vec_on(m, contact=False)
 check("no global, flags 6741 = 22 (fallback): vectors on", len(ctrl(m)) > 0)
-call(m, "Copilot", "Divert", "Vectors Final", "Stop Vectors"); m.execute("runUntil(timer.getTime() + 2)")
+call(m, "Copilot", "Nearest", "Vectors Final", "Stop Vectors"); m.execute("runUntil(timer.getTime() + 2)")
 m.execute("DCSCREW_ATC = { seq = 3, id = 22, kind = 'airfield', name = 'Kutaisi' }; trigger.action.setUserFlag('6741', 0); trigger.action.setUserFlag('6743', 60); MSG = {}")
 vec_on(m, contact=False)
 check("global older than the flags (seq 3 < 60, flags say none): refused", any("Contact ATC to enable vectors" in s for s in msgs(m)) and not ctrl(m))
 m.execute("DCSCREW_ATC = { seq = 61, id = -1, kind = 'airfield', name = 'KUTAISI' }; MSG = {}"); vec_on(m, contact=False)
 check("id -1 (name not resolved), name 'KUTAISI': matched by name, vectors on", len(ctrl(m)) > 0)
-call(m, "Copilot", "Divert", "Vectors Final", "Stop Vectors"); m.execute("runUntil(timer.getTime() + 2)")
+call(m, "Copilot", "Nearest", "Vectors Final", "Stop Vectors"); m.execute("runUntil(timer.getTime() + 2)")
 m.execute("DCSCREW_ATC = { seq = 70, id = -1, kind = 'carrier', name = 'Marshal' }; MSG = {}"); vec_on(m, contact=False)
 check("carrier contact (Marshal, id -1) does not count for an airfield", any("Contact ATC to enable vectors - the ATC contact is with Marshal" in s for s in msgs(m)) and not ctrl(m))
 m.execute("ATC_CONTACT(22, 'airfield', 'Kutaisi'); FIXED_STATUS = 221; runUntil(timer.getTime() + 2)")
@@ -221,7 +221,7 @@ m.execute("ATC_CONTACT(22, 'airfield', 'Kutaisi'); FIXED_STATUS = 221; runUntil(
 # expose VEC.on for the flight loop (CREW_TEXT is local to the chunk; the menu closure reaches it)
 def expose(m):
     m.execute("""
-      local fn = find(find(find(find(nil,'Copilot').id,'Divert').id,'Vectors Final').id,'Stop Vectors').cmd
+      local fn = find(find(find(find(nil,'Copilot').id,'Nearest').id,'Vectors Final').id,'Stop Vectors').cmd
       local i = 1
       while true do
         local n, v = debug.getupvalue(fn, i); if not n then break end
@@ -498,7 +498,7 @@ mission.execute("""function VECPICK(div, prefix)
   error('no menu item ' .. prefix)
 end""")
 nav = mission.eval("find(nil, 'Copilot')").id
-div = mission.eval(f"find({nav}, 'Divert')").id
+div = mission.eval(f"find({nav}, 'Nearest')").id
 sel = mission.eval(f"find({div}, 'Airfields')").id
 mission.execute(f"find({sel}, 'Refresh List').cmd()")
 kut = [c for c in mission.eval(f"children({sel})").values() if c.name.startswith("Kutaisi")][0]

@@ -155,9 +155,32 @@ check("fast clicks: still no diversion map", not log6("diversion map requested")
 check("Copilot ends on WP2: leg 1 followed", "Leg 1/5" in W.MapInfo.text and "following" in W.MapInfo.text)
 W.MapBox.BtnNext.click(W.MapBox.BtnNext); W.MapBox.BtnNext.click(W.MapBox.BtnNext); W.MapBox.BtnNext.click(W.MapBox.BtnNext)
 hook.execute("frames(4)")
+# v1.45 (Toni, 20 Dec): the crew's answer already turned Follow on - the button says so; it toggles
+check("v1.45 after the crew's answer the button reads 'Following'", W.MapBox.BtnFollow.text == "Following")
 W.MapBox.BtnFollow.click(W.MapBox.BtnFollow)
+check("v1.45 Follow clicked while following: off, the button reads 'Follow'", W.MapBox.BtnFollow.text == "Follow"
+      and "following" not in W.MapInfo.text)
+W.MapBox.BtnFollow.click(W.MapBox.BtnFollow)
+check("v1.45 clicked again: 'Following'", W.MapBox.BtnFollow.text == "Following")
 check("Next Leg x3 then Follow: leg 4 (WP5 Home is the target)", "Leg 4/5" in W.MapInfo.text and "following" in W.MapInfo.text
       and not log6("diversion map requested"))
+
+# v1.44 (Toni, 20 Dec): flying past the target waypoint turns the page (the crew's DCT choice stays WP5)
+def _at(i, f):
+    return (float(rows[i]["DCS_X"]) + f * (float(rows[i + 1]["DCS_X"]) - float(rows[i]["DCS_X"])),
+            float(rows[i]["DCS_Z"]) + f * (float(rows[i + 1]["DCS_Z"]) - float(rows[i]["DCS_Z"])))
+hook.execute("OWN = {x=%f, y=1500, z=%f}; frames(3)" % _at(3, 0.8))
+check("v1.44 80% along leg 4 (to the target WP5): still leg 4", "Leg 4/5" in W.MapInfo.text and "following" in W.MapInfo.text)
+hook.execute("OWN = {x=%f, y=1500, z=%f}; frames(3)" % _at(4, 0.2))
+check("v1.44 past WP5, 20% along leg 5: the page turns to leg 5 by itself, still following",
+      "Leg 5/5" in W.MapInfo.text and "following" in W.MapInfo.text and log6("past the end of leg 4 - following leg 5"))
+check("v1.45 ... and WP6 is sent as the crew's DCT Waypoint (steering cues follow the page)", log6("Follow: ") and log6("DCT WP6 sent")
+      and "Leg 5/5" in W.MapInfo.text)
+hook.execute("OWN = {x=%f, y=1500, z=%f}; frames(3)" % (x, z))
+W.MapBox.BtnPrev.click(W.MapBox.BtnPrev); hook.execute("frames(4)")
+if W.MapBox.BtnFollow.text == "Follow": W.MapBox.BtnFollow.click(W.MapBox.BtnFollow)
+hook.execute("frames(3)")
+check("v1.44 a new target (Prev Leg -> WP5) starts again from its leg", "Leg 4/5" in W.MapInfo.text and "following" in W.MapInfo.text)
 
 print("== 7. Options > Picture method cycles the picture methods and saves the choice (v1.20: the map redraws on Back)")
 def method_via_options():

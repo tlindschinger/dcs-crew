@@ -15,11 +15,12 @@ Layout, panel 974 x 680 (DCS-ROLEX: 974 x 600; v1.23: 620; v1.37: 680):
   key help 2                              y 266
   second maps folder + F10 point key + units drop-down    y 298
   maps help                               y 326
-  strip map clock key + clock shown/hidden y 354  (v1.24; v1.38: + Add beacon sound; v1.39: Crew runs in removed)
+  strip map clock key + clock shown/hidden y 354  (v1.24; v1.38: + Add beacon sound; v1.39: Crew runs in removed; v1.41: + Wheel Menu locks key presses)
   tiles help                              y 386
   14 map rows in 2 columns of 7           y 414 .. 606 (step 28)
   v1.24: crew on/off check boxes (v1.30: 5) y 614
   v1.37: crew calls - sideslip sensitivity + off, turn for track + off   y 644 (panel 680, was 650)
+  v1.43: head select key + help                                             y 674 (panel 710)
 The .dlg uses no globals (DCS may load it in an empty environment): a plain table
 with numbers, like DCS-ROLEX's.
 Use: python3 tools/make_options_dlg.py   (writes both files in place, CRLF)
@@ -34,7 +35,7 @@ DEFS = os.path.join(ROOT, "Common", "Options", "SpecialDefs.lua")
 OUT_DLG = os.path.join(ROOT, "Options", "options.dlg")
 OUT_DATA = os.path.join(ROOT, "Options", "optionsData.lua")
 
-PANEL_W, PANEL_H = 974, 680     # v1.37: 680 (was 650) for the crew calls row
+PANEL_W, PANEL_H = 974, 740     # v1.37: 680 (was 650) for the crew calls row; v1.43: 710 for the head row; v1.47: 740 (Balkans row)
 LABEL_X, LABEL_W = 20, 110
 COL_X0 = 135
 HOTKEY_STEP, HOTKEY_W = 103, 100     # Ctrl+Shift+[ fits
@@ -49,8 +50,9 @@ def col_xw(cols, i):
 ROW_Y0, ROW_STEP, ROW_H = 86, 25, 24     # v1.30: step 25 (was 30) for the seventh row (Gazelle)
 TILE_Y0, TILE_STEP = 414, 28     # v1.24: 382 / 32 before the clock row
 CLOCK_Y, TILES_HELP_Y = 354, 386
-CREW_Y, CREW_STEP, CREW_W = 614, 165, 160
-CALLS_Y = 644     # v1.37: crew calls row     # v1.24: crew check boxes (v1.30: 5, was 205 / 200 for 4)
+CREW_Y, CREW_STEP, CREW_W = 642, 165, 160     # v1.47: 614 before the Balkans row
+CALLS_Y = 672     # v1.37: crew calls row (v1.47: was 644)
+HEAD_Y = 702      # v1.43: head select key row (v1.47: was 674)     # v1.24: crew check boxes (v1.30: 5, was 205 / 200 for 4)
 TILE_COLS = [(20, 140, 165, 290), (495, 140, 640, 310)]   # label x, label w, combo x, combo w
 
 
@@ -66,6 +68,8 @@ def lua_str(s):
 
 def widget(name, kind, skin, x, y, w, h, text="", tooltip="", ind="\t\t\t\t\t"):
     extra = ""
+    # v1.40 (Toni's v1.39 test, 19 Dec): DCS binds an option to the widget named <key>Checkbox (lower-case b, as in
+    # DCS-SRS / DCS-ROLEX); "<key>CheckBox" showed the static "state" and was never saved
     if kind == "CheckBox":    # v1.24; ASSUMED: "state" is the initial tick (DCS binds the option value)
         extra = f'{ind}\t\t["state"] = true,\n'
     if kind == "EditBox":
@@ -155,7 +159,7 @@ def build():
     cdata = [("TITLE", "DCSCrew"),
              ("KEYS_HELP", "Keys: Ctrl/Shift/Alt + key, e.g. Ctrl+Shift+n (names: DCS World\\dxgui\\bind\\KeyNames.txt). "
                            "Window also opens the crew menu. Menu keys may be one key (w)."),
-             ("KEYS_HELP2", "Aircraft rows: empty = as All aircraft, none = no key; Autopilot empty = Ctrl+Shift+a. "
+             ("KEYS_HELP2", "Aircraft rows: empty = as All aircraft, none = no key; Control empty = Ctrl+Shift+a. "
                             "Other aircraft: no DCSCrew crew."),
              ("MAPS_FOLDER", "Second maps folder"),
              ("MAPS_HELP", "Searched with Saved Games\\DCS\\DCSCrew\\Maps for .mbtiles files. "
@@ -207,15 +211,27 @@ def build():
     # v1.38 (Toni, 17 Dec): "Add beacon sound" check box on the clock row (default ticked)
     bs = next(c for c in (D.CALLS[i] for i in range(1, len(D.CALLS) + 1)) if c.key == D.BEACON_SND)
     cdata.append(("CALL_" + D.BEACON_SND.upper(), bs.label))
-    add(widget(D.BEACON_SND + "CheckBox", "CheckBox", "CheckBoxSkin", 795, CLOCK_Y, 160, ROW_H,
+    add(widget(D.BEACON_SND + "Checkbox", "CheckBox", "CheckBoxSkin", 795, CLOCK_Y, 160, ROW_H,
                "$CALL_" + D.BEACON_SND.upper(),
                tooltip="Tick: a mission without a beacon sound gets one when it loads, for DF beacons "
                        "(the .miz is not changed; SP / host). From the next mission"))
+    # v1.41 (Toni, 19 Dec): "Wheel Menu locks key presses" check box on the clock row (default unticked)
+    wl = next(c for c in (D.CALLS[i] for i in range(1, len(D.CALLS) + 1)) if c.key == D.WHEEL_LOCK)
+    cdata.append(("CALL_" + D.WHEEL_LOCK.upper(), wl.label))
+    add(widget(D.WHEEL_LOCK + "Checkbox", "CheckBox", "CheckBoxSkin", 500, CLOCK_Y, 285, ROW_H,
+               "$CALL_" + D.WHEEL_LOCK.upper(),
+               tooltip="Tick: while the wheel menu is open, the menu keys go to DCSCrew only, so a wheel key "
+                       "can't also work a cockpit control (e.g. the Gazelle's D). Other keys still reach DCS. "
+                       "DCS blocks the whole key: with Shift+w as a menu key, w is blocked too while the wheel is open"))
     add(widget("tilesHelpLabel", "Static", "HelpSkin", 20, TILES_HELP_Y, 930, 20, "$TILES_HELP"))
-    half = (len(terrains) + 1) // 2
+    half = 7     # v1.47: two columns of 7 as before; a 15th map (Balkans) gets an eighth row in the left column
     for n, t in enumerate(terrains):
-        colx = TILE_COLS[n // half]
-        y = TILE_Y0 + (n % half) * TILE_STEP
+        if n < 2 * half:
+            colx = TILE_COLS[n // half]
+            y = TILE_Y0 + (n % half) * TILE_STEP
+        else:
+            colx = TILE_COLS[0]
+            y = TILE_Y0 + (half + n - 2 * half) * TILE_STEP
         key = D.tileKey(t.id)
         cdata.append(("MAP_" + t.id.upper(), t.label))
         add(widget(key + "Label", "Static", "LabelSkin", colx[0], y, colx[1], ROW_H, "$MAP_" + t.id.upper()))
@@ -228,7 +244,7 @@ def build():
     for n, c in enumerate(crews):
         key = D.crewKey(c)
         cdata.append(("CREW_" + c.id.upper(), c.label))
-        add(widget(key + "CheckBox", "CheckBox", "CheckBoxSkin", COL_X0 + n * CREW_STEP, CREW_Y, CREW_W, ROW_H,
+        add(widget(key + "Checkbox", "CheckBox", "CheckBoxSkin", COL_X0 + n * CREW_STEP, CREW_Y, CREW_W, ROW_H,
                    "$CREW_" + c.id.upper(),
                    tooltip=f"Untick: no {c.label} from the next mission (no voices, wheel items; strip map stays)"))
     # v1.37 (Toni, 17 Dec): crew calls, all aircraft - label, drop-down, "... off" check box, twice
@@ -248,8 +264,21 @@ def build():
         add(widget(sense + "ComboList", "ComboList", "ComboListSkin", cx, CALLS_Y, cw, ROW_H, tooltip=tips[sense]))
         b = calls[off]
         cdata.append(("CALL_" + off.upper(), b.label))
-        add(widget(off + "CheckBox", "CheckBox", "CheckBoxSkin", bx, CALLS_Y, bw, ROW_H, "$CALL_" + off.upper(),
+        add(widget(off + "Checkbox", "CheckBox", "CheckBoxSkin", bx, CALLS_Y, bw, ROW_H, "$CALL_" + off.upper(),
                    tooltip=tips[off]))
+    # v1.43 (Toni, 19 Dec): head select key (wheel slices by head movement)
+    cdata.append(("HEAD_KEY", "Head select key"))
+    cdata.append(("HEAD_HELP", "Look at a slice, Select. TrackIR / VR."))   # v1.49: shorter, for the stopwatch key
+    add(widget(D.HEAD_KEY + "Label", "Static", "LabelSkin", 20, HEAD_Y, 135, ROW_H, "$HEAD_KEY"))
+    add(widget(D.HEAD_KEY + "EditBox", "EditBox", "EditBoxSkin", 160, HEAD_Y, 100, ROW_H,
+               tooltip="Head select: the wheel opens, the view now is the centre; turn your head a little toward a "
+                       "slice (up = top slice) and press Select. none = no key"))
+    add(widget("headHelpLabel", "Static", "HelpSkin", 275, HEAD_Y, 320, 20, "$HEAD_HELP"))
+    # v1.49 (Toni, 23 Dec): Show/Hide Stopwatch key, on the head select row
+    cdata.append(("CLOCKSHOW_KEY", "Show/Hide Stopwatch key"))
+    add(widget(D.CLOCKSHOW_KEY + "Label", "Static", "LabelSkin", 610, HEAD_Y, 230, ROW_H, "$CLOCKSHOW_KEY"))
+    add(widget(D.CLOCKSHOW_KEY + "EditBox", "EditBox", "EditBoxSkin", 845, HEAD_Y, 105, ROW_H,
+               tooltip="Shows or hides the stopwatch (all aircraft; none = no key)"))
     body = "".join(w)
     dlg = ("-- DCSCrew v1.24: DCS Options > Special > DCSCrew (generated by tools/make_options_dlg.py - edit that)\n"
            "-- Pattern: DCS-ROLEX's Options\\options.dlg (Window > containerPlugin Panel; widget <option>EditBox /\n"

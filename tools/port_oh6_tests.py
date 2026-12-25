@@ -111,7 +111,7 @@ said = [x for x in msgs(mission) if x.startswith("Copilot: UHF")]"""),
     ("copilot_features_test.py", """for set_, label in [("VHF", "VHF AM"), ("UHF", "UHF"), ("FM", "FM")]:
     r = radio_req("Transmit on", label)""", """for set_, label in [("UHF", "UHF"), ("FM", "FM")]:
     r = radio_req("Transmit on", label)"""),
-    # Divert > Tune Radios: UHF / FM to ATC (no VHF AM set) -> bits 2 + 4
+    # Nearest > Tune Radios: UHF / FM to ATC (no VHF AM set) -> bits 2 + 4
     ("copilot_features_test.py", """for set_, item in [("VHF", "VHF AM to ATC"), ("UHF", "UHF to ATC"), ("FM", "FM to ATC")]:""",
      """for set_, item in [("UHF", "UHF to ATC"), ("FM", "FM to ATC")]:"""),
     ("copilot_features_test.py", """check("all three on Kutaisi -> 10718 = 227", mission.eval("trigger.misc.getUserFlag('10718')") == 227)""",
@@ -176,21 +176,21 @@ check("FARP without a mission frequency -> map list request 'af|UHF|42|Neutral F
     # radio stand-in: the OH-6 folder has no Radio\ folder until OH6Radios.lua exists
     ("radio_stub.py", 'def install_radio_stub(root):\n',
      'def install_radio_stub(root):\n    os.makedirs(root + "/Mods/Services/DCSCrew/Aircraft/OH-6A/Radio", exist_ok=True)\n'),
-    # OH-6 Radio menu and Divert > Tune Radios
+    # OH-6 Radio menu and Nearest > Tune Radios
     ("beacon_test.py", """check("Radio menu: Enter VHF AM/UHF/FM/VOR/LOC/ADF, ADF to DF beacon, Say frequencies, Transmit on",
       ritems == ["Enter VHF AM", "Enter UHF", "Enter FM", "Enter VOR/LOC",
                  "Enter ADF", "ADF to DF Mark", "Say frequencies", "Transmit on"])""",
      """check("Radio menu: Enter UHF/FM/ADF, ADF to DF beacon, Say frequencies, Transmit on",
       ritems == ["Enter UHF", "Enter FM", "Enter ADF", "ADF to DF Mark", "Say frequencies", "Transmit on"])"""),
-    ("beacon_test.py", """check("Divert > Tune Radios: VHF AM / UHF / FM to ATC Freq, ADF to DF Beacon",
+    ("beacon_test.py", """check("Nearest > Tune Radios: VHF AM / UHF / FM to ATC Freq, ADF to DF Beacon",
       [c.name for c in mission.eval(f"children({dtune})").values()] == ["VHF AM to ATC", "UHF to ATC", "FM to ATC", "ADF to Beacon"])""",
-     """check("Divert > Tune Radios: UHF / FM to ATC Freq, ADF to DF Beacon",
+     """check("Nearest > Tune Radios: UHF / FM to ATC Freq, ADF to DF Beacon",
       [c.name for c in mission.eval(f"children({dtune})").values()] == ["UHF to ATC", "FM to ATC", "ADF to Beacon"])"""),
     ("beacon_test.py", """for name, set_, want in [("VHF AM to ATC", "VHF", 134000000), ("UHF to ATC", "UHF", 263000000), ("FM to ATC", "FM", 41300000)]:""",
      """for name, set_, want in [("UHF to ATC", "UHF", 263000000), ("FM to ATC", "FM", 41300000)]:"""),
     # vectors: the radio check with UHF (bit 2) and FM (bit 4) only
     ("vectors_test.py", "# from radio_stub.py: VHF AM / UHF / FM, flag 10718 bits 1 / 2 / 4)", "# from radio_stub.py: UHF / FM, flag 10718 bits 2 / 4)"),
-    ("vectors_test.py", "Divert > Tune Radios sets VHF AM, UHF or FM to it", "Divert > Tune Radios sets UHF or FM to it"),
+    ("vectors_test.py", "Nearest > Tune Radios sets VHF AM, UHF or FM to it", "Nearest > Tune Radios sets UHF or FM to it"),
     ("vectors_test.py", """mission.execute(f"find({tune}, 'VHF AM to ATC').cmd()"); hook.execute("frames(12)")
 print("    radio calls:", radio_calls(hook), "; 10718 =", mission.eval("trigger.misc.getUserFlag('10718')"))
 check("Tune Radios > VHF AM to ATC Freq -> radio.tuneAirfield('VHF', 22, 'Kutaisi')", "af|VHF|22|Kutaisi" in radio_calls(hook))

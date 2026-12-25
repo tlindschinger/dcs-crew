@@ -2,7 +2,7 @@ import sys, json, subprocess, os, re
 sys.path.insert(0, os.path.dirname(__file__))
 from lib import Manual
 import content_a as A, content_b as B, content_c as C
-OUT = "/home/user/workspace/manual/v1.0"
+OUT = os.environ.get("MANUAL_OUT", "/tmp/manual_build"); os.makedirs(OUT, exist_ok=True)
 DOCX = OUT + "/DCSCrew_Manual_1.0.docx"
 
 def build(plan, pages):
@@ -45,4 +45,4 @@ pdf = render(); pages, n = find_pages(pdf, plan)
 build(plan, pages); pdf = render(); pages2, n2 = find_pages(pdf, plan)
 missing = [h for l, h in plan if l <= 2 and h not in pages2]
 print("pages", n2, "stable", pages == pages2, "missing", missing)
-json.dump(pages2, open(OUT + "/src/pages.json", "w"), indent=0)
+json.dump(pages2, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pages.json"), "w"), indent=0)

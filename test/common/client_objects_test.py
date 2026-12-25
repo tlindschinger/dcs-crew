@@ -187,7 +187,24 @@ check("sequence complete logged (client)", [l for l in e.ev("LOG").values() if "
 check("'bomb panel set up complete' through the client sound queue",
       any(p.name == "bomb_panel_set.ogg" for p in e.ev("CPLAYED").values()))
 check("setup-complete text in the client box", "Bomb panel setup complete" in " ".join(e.ev("CL().messages.rows()").values()))
+# v1.45 (Toni, 20 Dec): Stop Bomb Run closes the bomb doors - on a client through the same request, "close"
+n0 = e.ev("#WDEV")
+res = e.ev("W().run([[local ok, why = DCSCREW_CLIENT_BOMB_PANEL('close'); return tostring(ok) .. ',' .. tostring(why)]])")
+e.run("allframes(3)")
+last = [(w.dev, w.cmd, w.val) for w in e.ev("WDEV").values()][n0:]
+check(f"v1.45 close request accepted ({res}): bomb doors lever release, up, release, up, release on 17 / 3001 ({last})", res == "true,nil" and last == [(17, 3001, 0), (17, 3001, 1), (17, 3001, 0), (17, 3001, 1), (17, 3001, 0)])
+check("v1.45 doors closing logged, no 'bomb panel set up' this time", e.logs("Bomb doors lever up - doors closing")
+      and len([p for p in e.ev("CPLAYED").values() if p.name == "bomb_panel_set.ogg"]) == 1)
+# a close asked for while the panel sequence still runs: after it
+e.run("W().run([[DCSCREW_CLIENT_BOMB_PANEL()]])"); n1 = e.ev("#WDEV")
+res = e.ev("W().run([[local ok = DCSCREW_CLIENT_BOMB_PANEL('close'); return tostring(ok)]])")
+e.run("allframes(4)")
+after = [(w.dev, w.cmd, w.val) for w in e.ev("WDEV").values()][n1:]
+check(f"v1.45 close during the panel sequence: waits, then lever down x2 (open) and up x2 (close) last ({len(after)} clicks)", res == "true"
+      and after[-5:] == [(17, 3001, 0), (17, 3001, 1), (17, 3001, 0), (17, 3001, 1), (17, 3001, 0)] and after.count((17, 3001, 1)) == 2 and after.count((17, 3001, -1)) == 2)
 navsrc = open(os.path.join(E.TOP, "mod/Mods/Services/DCSCrew/Aircraft/Mosquito/Mosquito_NavigatorAI.lua"), encoding="utf-8").read()
+check("v1.45 Navigator: Stop Bomb Run asks for the close (client 'close', flag 7701 = 2 otherwise)",
+      'pcall(direct, "close")' in navsrc and "trigger.action.setUserFlag(BOMB_PANEL_FLAG, 2)" in navsrc)
 check("Navigator: client request first, flag 7701 otherwise",
       'rawget(_G, "DCSCREW_CLIENT_BOMB_PANEL")' in navsrc and "trigger.action.setUserFlag(BOMB_PANEL_FLAG, 1)" in navsrc)
 check("mission copy of the Navigator identical",

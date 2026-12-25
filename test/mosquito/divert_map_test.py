@@ -26,10 +26,10 @@ MAIN = hook.eval("WINDOW"); MAIN.hot["Ctrl+Shift+j"](); W = hook.eval("WINDOW")
 
 print("== 1. Divert menu has Strip Map; window has a Divert button")
 nav = mission.eval("find(nil, 'Navigator')").id
-div = mission.eval(f"find({nav}, 'Divert')").id
+div = mission.eval(f"find({nav}, 'Nearest')").id
 items = [c.name for c in mission.eval(f"children({div})").values()]
 print("    Divert:", items)
-check("Divert > Strip Map", "Strip Map" in items)
+check("Nearest > Strip Map", "Strip Map" in items)
 check("Divert button in the strip-map window", W.MapBox.BtnDivert is not None)
 
 print("== 2. No active target: told to pick one, nothing sent")

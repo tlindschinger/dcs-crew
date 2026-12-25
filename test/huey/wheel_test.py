@@ -37,7 +37,7 @@ check("open on the top menu", not hidden() and title().startswith("Copilot") and
 check("all 7 copilot top items on one page, no More", len(top) == 7 and vis(7) and not vis(8) and not vis(9)
       and not any("More" in b for b in top) and " (1/" not in title())
 check("copilot items: Divert, Radio, Status, Settings; no Bomb Run / Control", [b.replace(" >", "") for b in top]
-      == ["Nav Updates", "DCT Marker", "DCT Waypoint", "Divert", "Radio", "Status", "Settings"]
+      == ["Nav Updates", "DCT Marker", "DCT Waypoint", "Nearest", "Radio", "Status", "Settings"]
       and not any("Bomb" in b or "Control" in b for b in top))
 pos = [bounds(f"Menu{i}") for i in range(1, 10)]   # slot positions are fixed even when slots 8, 9 are hidden; print("    slots:", pos)
 check("v1.01: slot 1 top-centre at r 168, box 114 x 34", pos[0] == (183, 53, 114, 34))
@@ -63,11 +63,84 @@ check("v1.18: window 480 x 610 (v1.24: waypoint rows) (menu panel at y 0, no sta
       and bounds("EditRefAlt")[1] == 480 and bounds("RefInfo")[1] == 480
       and tuple(hook.eval("{WINDOW.MenuBox:getBounds()}").values())[1:4:2] == (0, 558)
       and tuple(hook.eval("{WINDOW.Box:getBounds()}").values())[1] == 560)
-check("v0.26: wheel buttons transparent, highlighted text white, others amber",
+check("v0.26: wheel buttons transparent, highlighted text white, others amber (v1.40: also on mouse hover)",
       sk(1).bkg.center_center == "0x00000000" and sk(1).text.color == "0xffffffff"
       and sk(2).bkg.center_center == "0x00000000" and sk(2).text.color == "0xd8b030ff"
-      and sk(2, "hover").text.color == "0xffffffff")
+      and sk(2, "hover").text.color == "0xd8b030ff")   # v1.40: hover keeps amber (white vanished)
 check("first slot highlighted", marked() == [top[0]])
+
+print("== 2b. v1.40: the mouse over a wedge highlights it as the keys do; leaving it goes back")
+check("v1.40: logged: hover highlights the wedge", hook.eval("(function() for _, l in ipairs(LOG) do if l:find('mouse hover highlights the wedge', 1, true) then return true end end return false end)()"))
+hook.execute("WINDOW.MenuBox.Menu4:enter(); frames(0.2)")
+check("mouse on slot 4: slot 4 white, gold wedge 4, the key slot (1) amber", marked() == [buttons()[3]] and picfile().endswith("wheel_4.png"))
+check("  its text is still shown", hook.eval("WINDOW.MenuBox.Menu4.text") == buttons()[3] and vis(4))
+hook.execute("WINDOW.MenuBox.Menu6:enter(); WINDOW.MenuBox.Menu4:leave(); frames(0.2)")
+check("on to slot 6 (enter 6, then leave 4): slot 6 stays highlighted", marked() == [buttons()[5]] and picfile().endswith("wheel_6.png"))
+hook.execute("WINDOW.MenuBox.Menu6:leave(); frames(0.2)")
+check("v1.42: mouse off the wheel: slot 6 stays selected (Toni: no jump back to the key selection)",
+      marked() == [buttons()[5]] and picfile().endswith("wheel_6.png"))
+key("d")
+check("v1.42: then D: the keys carry on from slot 6 (slot 7)", marked() == [buttons()[6]] and picfile().endswith("wheel_7.png"))
+hook.execute("WINDOW.MenuBox.Menu9:enter(); frames(0.2)")
+check("mouse on an empty slot (9): the selection stays (slot 7)", marked() == [buttons()[6]] and picfile().endswith("wheel_7.png"))
+hook.execute("WINDOW.MenuBox.Menu9:leave(); frames(0.2)")
+for _ in range(9):                       # back to the first slot
+    if marked() == [top[0]]: break
+    key("d")
+
+print("== 2c. v1.41: the whole slice takes the mouse (WheelHit cells), not only the text box")
+import math as _m
+def cells():
+    out = []
+    for k in range(1, 401):
+        w = hook.eval(f"WINDOW.MenuBox.WheelHit{k}")
+        if w is None: break
+        x, y, ww, hh = tuple(hook.eval(f"{{WINDOW.MenuBox.WheelHit{k}:getBounds()}}").values())
+        dx, dy = x + ww / 2 - 240, y + hh / 2 - 238
+        ang = _m.degrees(_m.atan2(dx, -dy)) % 360
+        out.append((k, int(ang / 40 + 0.5) % 9 + 1, _m.hypot(dx, dy)))
+    return out
+C = cells()
+check(f"v1.41: {len(C)} hit cells in the window, all slices covered, logged", len(C) > 200 and {c[1] for c in C} == set(range(1, 10))
+      and hook.eval("(function() for _, l in ipairs(LOG) do if l:find('hit cells - the whole slice takes the mouse', 1, true) then return true end end return false end)()"))
+check("  cells shown with the wheel, transparent, no text", all(hook.eval(f"WINDOW.MenuBox.WheelHit{k}.visible") for k, _, _ in C[:5])
+      and hook.eval(f"WINDOW.MenuBox.WheelHit{C[0][0]}.skin.skinData.states.released[1].bkg.center_center") == "0x00000000"
+      and hook.eval(f"WINDOW.MenuBox.WheelHit{C[0][0]}.text") == "")
+_B = {k: tuple(hook.eval(f"{{WINDOW.MenuBox.WheelHit{k}:getBounds()}}").values()) for k, _, _ in C}
+_S = {k: sl for k, sl, _ in C}
+_miss = []
+for rr in range(66, 207, 3):
+    for deg in range(0, 360, 2):
+        if min((deg - 20) % 40, 40 - (deg - 20) % 40) * _m.pi / 180 * rr < 18: continue     # near a slice line: either side is fine
+        px, py = 240 + rr * _m.sin(_m.radians(deg)), 238 - rr * _m.cos(_m.radians(deg))
+        want_s = int(deg / 40 + 0.5) % 9 + 1
+        hit = [k for k, (x, y, w, h) in _B.items() if x <= px < x + w and y <= py < y + h]
+        if not hit or _S[hit[0]] != want_s: _miss.append((rr, deg))
+check(f"v1.42: every point of the ring (r 66-206 px, away from the slice lines) is in a cell of its own slice ({len(_miss)} misses)", not _miss)
+check("v1.42: z-order picture 0 < cells 1 < slice text / Close 2 (DCS makes children in table order)",
+      hook.eval("WINDOW.MenuBox.WheelPic") is not None)
+outer4 = sorted([c for c in C if c[1] == 4], key=lambda c: -c[2])
+inner4 = sorted([c for c in C if c[1] == 4], key=lambda c: c[2])
+hook.execute(f"WINDOW.MenuBox.WheelHit{outer4[0][0]}:enter(); frames(0.2)")
+check("mouse on the outer edge of slice 4 (no text there): slice 4 highlighted", marked() == [buttons()[3]] and picfile().endswith("wheel_4.png"))
+hook.execute(f"WINDOW.MenuBox.WheelHit{inner4[0][0]}:enter(); WINDOW.MenuBox.WheelHit{outer4[0][0]}:leave(); frames(0.2)")
+check("  on to the inner part of slice 4 (next cell's enter first, then the old leave): still 4", marked() == [buttons()[3]])
+hook.execute(f"WINDOW.MenuBox.Menu4:enter(); WINDOW.MenuBox.WheelHit{inner4[0][0]}:leave(); frames(0.2)")
+check("  onto its text box: still 4", marked() == [buttons()[3]] and picfile().endswith("wheel_4.png"))
+hook.execute("WINDOW.MenuBox.Menu4:leave(); frames(0.2)")
+check("  off the wheel: slice 4 stays selected (v1.42)", marked() == [buttons()[3]] and picfile().endswith("wheel_4.png"))
+c8 = [c for c in C if c[1] == 8][0][0]
+hook.execute(f"WINDOW.MenuBox.WheelHit{c8}:enter(); frames(0.2)")
+check("mouse on empty slice 8: the selection stays (4)", marked() == [buttons()[3]])
+hook.execute(f"WINDOW.MenuBox.WheelHit{c8}:leave(); frames(0.2)")
+c6 = outer4 = sorted([c for c in C if c[1] == 6], key=lambda c: -c[2])[0][0]
+want = top[5].replace(" >", "")
+hook.execute(f"WINDOW.MenuBox.WheelHit{c6}:click(); frames(1.5)")
+check(f"click on the outer edge of slice 6: opens {want!r}", want in title())
+key("s")
+for _ in range(9):                       # back to the first slot for section 3
+    if marked() == [top[0]]: break
+    key("d")
 
 print("== 3. D clockwise, A anticlockwise, W selects, S back")
 key("d"); check("D: slot 2", marked() == [buttons()[1]] and picfile().endswith("wheel_2.png"))

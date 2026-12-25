@@ -241,8 +241,8 @@ def ch6(m):
 
     # ================= Gazelle
     m.h(2, "6.5 SA342 Gazelle - Copilot", False)
-    m.p("The copilot works in the Polychop SA342M, L, Mistral and Minigun. He always runs in the sandbox (3.1). "
-        "Besides navigation, radios and calls he can hold a hover and hold level flight.")
+    m.p("The copilot works in the Polychop SA342M, L, Mistral and Minigun. In addition to navigation, radios and "
+        "calls, he can hold a hover and hold level flight.")
     m.h(3, "6.5.1 Radios and NADIR", False)
     m.p("VHF AM, UHF, FM (PR4G, 8 presets) and ADF. **Radio** holds **Enter VHF AM**, **Enter UHF**, **Enter FM**, "
         "**Enter ADF**, **ADF to DF Mark**, **Say frequencies**, **Transmit on >** and **NADIR to Current** "
@@ -259,29 +259,36 @@ def ch6(m):
         ["Rotor high / low", "430 / 360 and 330 rpm"],
     ], [6.0, 10.6], size=8.5)
     m.h(3, "6.5.3 Hover hold", False)
-    m.p("**Hover > Hover Control** makes the copilot hold the present spot, height and heading. **Move Up** and "
-        "**Move Down** change the height by 10 ft, **Turn Left** and **Turn Right** the heading by 10 deg per press "
-        "(\"Moving up.\" and so on).")
-    m.figure("Hover.png", "Hover submenu. This picture shows an earlier order; since v1.38 Hover Control is the first item, "
-             "at the top, and highlighted.", width=6.5, max_h=6.5)
-    m.p("Gates for taking control: ground speed below 6 kt, vertical speed below 200 fpm, height from 3 ft to "
-        "below 700 ft, bank and pitch within 10 deg. Outside the gates he declines with the reason, for example "
-        "\"Stabilize it for me please, Boss\".")
+    m.p("When you select **Hover** in the main menu, the copilot takes control and holds the present spot, height "
+        "and heading. The Hover menu opens at the same time. **Move Up** and **Move Down** change the height by 10 ft. "
+        "**Turn Left** and **Turn Right** change the heading by 10 deg for each press (\"Moving up.\" and so on).")
+    m.figure("Hover.png", "Hover menu. In the current menu, Hover Control is the first item, at the top of the wheel.",
+             width=6.5, max_h=6.5)
+    m.p("The copilot takes control only within these limits:")
+    m.bullets(["Ground speed less than 6 kt.", "Vertical speed less than 200 fpm.",
+               "Height from 3 ft to less than 700 ft.", "Bank and pitch within 10 deg."])
+    m.p("Outside the limits he does not take control and gives the reason, for example \"Stabilize it for me "
+        "please, Boss\". The Hover menu opens.")
     m.steps([
-        "Bring the Gazelle to a steady hover within the gates.",
-        "Select **Hover > Hover Control**. The copilot calls \"I have control, turning off the magnetic brake\" (if the magnetic brake was on).",
-        "Let go of the controls. Use **Move Up**, **Move Down**, **Turn Left**, **Turn Right** to adjust.",
-        "To take control back, hold the controls in the hover position and select **Hover > Hover Control** again. He calls \"You have control, magnetic brake is back on\".",
+        "Bring the Gazelle to a steady hover within the limits.",
+        "Select **Hover** in the main menu. The copilot calls \"I have control\". If the magnetic brake is on, he adds \"turning off the magnetic brake\".",
+        "Let go of the controls. To adjust, use **Move Up**, **Move Down**, **Turn Left** and **Turn Right**.",
+        "To take back control, hold the controls in the hover position. Select **Hover Control** in the Hover menu. He calls \"You have control, magnetic brake is back on\".",
+        "If the copilot did not take control (outside the limits), stabilize the hover and select **Hover Control**.",
     ], "Procedure - hover hold")
     m.p("The lowest height he holds is 5 ft: \"Five feet is as low as I go. You land it.\"")
-    m.box("WARNING", ["While the copilot has control, your control inputs are ignored. If you move a control he calls "
-                      "\"Boss, I have control. Hands off the controls please.\" and keeps control. If you keep overriding "
-                      "for 10 seconds he hands back with the reason.",
-                      "Only the Control menu items (**Hover Control** or **Control - Level Flt**) hand control back on "
-                      "your request. Moving the controls does not."])
-    m.p("He also hands back by himself, with the reason, when: aircraft data is lost; rotor rpm falls below 340 or "
-        "NG below 30,000; bank exceeds 20 deg or pitch 15 deg; the aircraft is more than 15 m off the spot or the "
-        "height; the aircraft touches down; the hover diverges in the first 3 seconds; or a control axis reaches its limit.")
+    m.box("WARNING", ["While the copilot has control, he ignores your control inputs. If you move a control, he calls "
+                      "\"Boss, I have control. Hands off the controls please.\" and keeps control. If you continue to "
+                      "move the controls for 10 seconds, he hands back control and gives the reason.",
+                      "To take back control, select **Hover Control** or **Control - Level Flt**. Moving the controls "
+                      "does not give you control.",
+                      "Do not select **Hover Control** directly after **Hover** in the main menu. The copilot then hands "
+                      "back control at once."])
+    m.p("He also hands back control by himself, and gives the reason, when:")
+    m.bullets(["The aircraft data is lost.", "Rotor rpm is less than 340, or NG is less than 30,000.",
+               "Bank is more than 20 deg or pitch is more than 15 deg.",
+               "The aircraft is more than 15 m from the spot or the height.", "The aircraft touches down.",
+               "The hover diverges in the first 3 seconds.", "A control axis gets to its limit."])
     m.h(3, "6.5.4 Control - Level Flt", False)
     m.steps([
         "Fly at 40 kt or more, near level.",
@@ -300,18 +307,18 @@ def ch7(m):
                "`Saved Games\\DCS\\DCSCrew\\StripMap\\helper_log.txt` - strip-map helper."])
     m.h(2, "7.2 Common problems", False)
     m.table(["Symptom", "Check / action"], [
-        ["No crew, no window", "`DCSCrew.log` exists and shows `DCSCrew hook v1.38 loaded`? If not, check the install (2.2). Look for `DCSCrew load error:`."],
-        ["Two crews or old behaviour", "`WARNING: old ...` in the log: remove old versions (2.3)."],
+        ["No crew, no window", "Make sure that `DCSCrew.log` exists and shows `DCSCrew hook v1.0 loaded`. If not, do the install again (2.2). Look for `DCSCrew load error:`."],
         ["Crew silent in one aircraft", "`crew off for <type> (Special page)`: tick the crew under **Crew on:** (4.5.2)."],
         ["\"Crew stood down on this server\"", "The server does not export own-aircraft data. Nothing to do on the client side."],
-        ["No F10 marks, no DF beacon", "Mission bridge not up (3.2). Check the `mission bridge:` line. Protected mission or MP client: expected."],
+        ["Message \"DCSCrew: add net.allow_dostring_in(...)\"", "A line is missing in `autoexec.cfg`. Run `Set up autoexec.cfg for DCSCrew.bat` (2.2), then restart DCS."],
+        ["No F10 marks, no DF beacon", "The mission bridge is not up (3.2). Read the `mission bridge:` line. In a protected mission or on a multiplayer client this is normal."],
         ["Vectors refused", "\"Contact ATC to enable vectors\": call ATC, field, Inbound first."],
         ["Strip map stays empty", "\"Strip map helper isn't running\": double-click `StripMap helper.pyw`. Check `helper_log.txt`."],
         ["Grey strip map", "No tile file covers the route. Add an MBTiles file (5.1.2) or pick one in Options (5.1.3)."],
         ["New map file not listed", "Restart DCS; new files are found at DCS start."],
         ["No beacon sound", "Check **Add beacon sound** and the `DF beacon:` line in the log (5.7)."],
         ["No voice, text only", "`sound not found:` lines in the log: reinstall the mod files."],
-        ["After editing scripts or config", "**Settings > Reload DCSCrew** (twice within 5 s). `reload: does not compile:` names the file and line."],
+        ["After you edit scripts or the configuration", "Select **Settings > Reload DCSCrew** two times within 5 s. If a file has an error, `reload: does not compile:` gives the file and line."],
     ], [4.8, 11.8], size=8.5)
     m.h(2, "7.3 Reporting a problem", False)
     m.steps([
@@ -340,41 +347,39 @@ def appendices(m):
         m.mono(lines, size=8)
     m.h(1, "Appendix C - Log message reference")
     m.table(["Log line (DCSCrew.log)", "Meaning"], [
-        ["`DCSCrew hook v1.38 loaded`", "Normal start."],
-        ["`DCSCrew v1.38 reloaded`", "Reload DCSCrew done."],
+        ["`DCSCrew hook v1.0 loaded`", "Normal start."],
+        ["`DCSCrew v1.0 reloaded`", "Reload DCSCrew done."],
         ["`config loaded (hotkey ...)`, `strip map loaded ...`, `waypoint box loaded ...`", "Parts loaded with their keys."],
-        ["`<aircraft>: Crew runs in: Auto (= Sandbox, v1.38) - ...`", "Run mode for this mission (3.1)."],
+        ["`<aircraft>: crew runs in client/sandbox mode (...)`", "The crew runs in the DCS sandbox (3.1)."],
         ["`Gazelle: sandbox-first - ...`", "Gazelle crew runs in the sandbox."],
         ["`mission bridge: up (...)`", "Bridge running (3.2)."],
-        ["`mission bridge: not started - the mission state doesn't answer (protected mission?)`", "No bridge; also `agent file missing`, `the agent didn't answer`."],
-        ["`protected mission - crew in client mode (mission scripting blocked)`", "Protected mission (3.3)."],
-        ["`Sandbox mode - off here: <items>`", "Functions off in this mode (status line, once per mission)."],
+        ["`mission bridge: not started - autoexec.cfg has no net.allow_dostring_in(...) line ...`", "A line is missing in `autoexec.cfg` (2.2)."],
+        ["`mission bridge: not started - the mission state doesn't answer (protected mission?)`", "Protected mission (3.3). Other reasons: `agent file missing`, `the agent didn't answer`."],
+        ["`Sandbox mode - off here: <items>`", "Functions that are not available (status line, once in each mission)."],
         ["`greeting skipped - crew stood down on this server`", "Own-aircraft export off on the server."],
         ["`crew off for <type> (Special page)`", "Crew switched off for this aircraft."],
         ["`client: dynamic slot: route from the aircraft (Export.LoGetRoute): N waypoint(s)`", "Route from the dynamic-slot planner (5.6)."],
         ["`client: dynamic slot: route from the F10 route tool's saved route \"<name>\" (...)`", "Route from an F10 route tool preset."],
         ["`strip map: route read from the aircraft (Export.LoGetRoute, dynamic slot)`", "Strip map route source."],
-        ["`strip map: older helper vX running - starting vY`", "Helper replaced at start."],
         ["`DF beacon: no beacon sound in the mission - added Y_morse_code.ogg to the loaded mission (...)`", "Beacon sound added (5.7); `- beacon sound not added` gives the reason when it was not."],
         ["`ATC contact: airfield <name> (<callsign>, id N)`", "ATC contact found; vectors possible."],
         ["`vectors on - automatic steer cue suppressed (n so far)`", "Normal during vectors."],
         ["`RefAlt: altimeter jump ... ignored`", "Reference altitude ignored a jump."],
         ["`cockpit writes wait until the aircraft is born (Flags.Born)`", "Normal at spawn."],
-        ["`WARNING: old ...`", "Old version files found (2.3)."],
-        ["`DCSCrew load error: ...`", "The mod could not load; send the log."],
+        ["`DCSCrew load error: ...`", "The mod did not load. Send the log (7.3)."],
         ["`reload: does not compile: ...`", "A changed file has an error; the old code keeps running."],
         ["`sound not found: ...`", "A sound file is missing; the call is shown as text."],
         ["`Special page: could not write ...`", "The Special page could not save its settings."],
     ], [8.6, 8.0], size=8)
     m.h(1, "Appendix D - Map sources")
     m.h(2, "D.1 Included maps", False)
-    m.p("The MBTiles files made by Toni that ship with this release are listed below.")
+    m.p("The package contains these MBTiles files, made by Toni.")
     m.table(["Map", "Theatre", "Source", "Licence"], [
         ["(list to follow)", "", "", ""], ["", "", "", ""],
     ], [5.0, 3.6, 4.4, 3.6])
-    m.box("CAUTION", "Toni does not have a licence to include all the MBTiles files he uses. Maps that are not in "
-                     "the list above must be obtained by each user from the original source, under that source's terms. "
-                     "Do not pass on map files that you are not allowed to share.")
+    m.box("CAUTION", "Toni does not have a licence to include all the MBTiles files that he uses. You must get maps "
+                     "that are not in the list above from the original source, under the terms of that source. "
+                     "Do not give map files to other persons if the terms do not allow it.")
     m.h(2, "D.2 Sources", False)
     m.table(["Source", "Address", "Content"], [
         ["CombatFlite", "https://www.combatflite.com/", "Flight planning tool for DCS with offline MBTiles maps."],

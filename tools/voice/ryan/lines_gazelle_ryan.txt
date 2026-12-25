@@ -1,0 +1,176 @@
+# DCSCrew Gazelle (SA342) copilot, ElevenLabs voice Ryan (Yorkshire). file name | text
+# Lines marked '# CHECK' are guesses at the current wording: listen to the current clip and correct them.
+# Anything after "  #" is a note and is not spoken. A take already in the output folder is skipped.
+# Run (PowerShell, from the repository folder):
+#   python tools\voice\elevenlabs_tts.py tools\voice\ryan\lines_gazelle_ryan.txt --voice EvfUC5EzfWjmoPWebkXG --out takes_ryan
+# Goes to Aircraft\SA342\Sounds (looked up first), so the UH-1H, Mi-8 and OH-6A keep their own voices.
+# Not here: atc_* (the ATC controller's voice stays), README.txt.
+
+greeting | Copilot here, Boss. Intercom's working. Let's do this.    # CHECK
+cp_i_have_control | I have control.
+cp_you_have_control | You have control.
+cp_hands_off | Boss, I have control. Hands off the controls please.
+cp_level_first | Level it out a bit first, then I'll take it.
+cp_too_slow | Get me above forty knots first.
+cp_stabilize_please | Stabilize it for me first please, Boss.
+cp_magbrake_off | Turning off the magnetic brake.
+cp_magbrake_on | Magnetic brake is back on.
+
+# --- hover hold steps ---
+cp_moving_up | Moving up.
+cp_moving_down | Moving down.
+cp_moving_left | Moving left.
+cp_moving_right | Moving right.
+cp_turning_left | Turning left.
+cp_turning_right | Turning right.
+cp_low_limit_5ft | That's as low as I go. You land it.    # 5 ft limit (same words as cp_low_limit, own take)
+cp_low_limit | That's as low as I go. You land it.
+
+# --- hover and landing calls ---
+cp_drift_left | Drifting left.
+cp_drift_right | Drifting right.
+cp_drift_forward | Drifting forward.
+cp_drift_back | Drifting back.
+cp_skids_down | Skids down.
+cp_hovering_at | Hovering at    # followed by the number and "percent"
+cp_pedal_left | Left pedal please, Boss.
+cp_pedal_right | Right pedal please, Boss.
+
+# --- height calls (radar altimeter) ---
+cp_500 | Five hundred.    # CHECK
+cp_300 | Three hundred.    # CHECK
+cp_200 | Two hundred.    # CHECK
+cp_100 | One hundred.    # CHECK
+cp_50 | Fifty.    # CHECK
+cp_20 | Twenty.    # CHECK (metric)
+
+# --- warnings ---
+cp_sinkrate | Sink rate, watch your descent.
+cp_torque | Torque limit.
+cp_rotor_high | High rotor.
+cp_lowrotor | Low rotor, low rotor.
+cp_t4_high | T four high.
+cp_ng_high | N G high.
+
+# --- NADIR ---
+cp_nadir_set | NADIR waypoint nine set.
+cp_nadir_not_aligned | NADIR not aligned.
+cp_nadir_off | The NADIR is off.
+cp_nadir_check | NADIR entry doesn't match. Check it please.
+cp_no_current_point | No current waypoint. Where do you want to go?    # CHECK (the menu now says Nearest)
+
+# --- numbers and word pieces (said in a row with other pieces: keep them plain) ---
+d_0 | Zero.
+d_1 | One.
+d_2 | Two.
+d_3 | Three.
+d_4 | Four.
+d_5 | Five.
+d_6 | Six.
+d_7 | Seven.
+d_8 | Eight.
+d_9 | Nine.
+n_10 | Ten.
+n_11 | Eleven.
+n_12 | Twelve.
+n_13 | Thirteen.
+n_14 | Fourteen.
+n_15 | Fifteen.
+n_16 | Sixteen.
+n_17 | Seventeen.
+n_18 | Eighteen.
+n_19 | Nineteen.
+n_20 | Twenty
+n_30 | Thirty
+n_40 | Forty
+n_50 | Fifty
+n_60 | Sixty
+n_70 | Seventy
+n_80 | Eighty
+n_90 | Ninety
+n_hundred | hundred
+n_thousand | thousand
+decimal | decimal
+kilohertz | kilohertz.
+w_and | and
+w_fuel | Fuel
+w_endurance | Endurance
+w_range | Range
+w_steer | Steer
+w_hour | hour
+w_hours | hours
+w_minute | minute
+w_minutes | minutes
+w_minute_to_run | minute to go.
+w_minutes_to_run | minutes to go.
+w_mile | mile
+w_miles | miles
+w_kilometre | kilometre
+w_kilometres | kilometres
+w_percent | percent
+w_pounds | pounds
+w_kilograms | kilograms
+w_at_target | At the waypoint    # CHECK (UH-1H says "On arrival")
+
+# --- radio read-back (followed by digits: "Radio tuned to one two four decimal five zero") ---
+radio_tuned_to | Radio tuned to
+adf_tuned_to | A D F tuned to
+
+# --- navigation and threats ---
+Turn Left for Track | Turn left for track.
+Turn Right for Track | Turn right for track.
+taking_fire | Taking fire!
+we_hit | We're hit!
+bandit_1 | Bandit, one o'clock.
+bandit_1_high | Bandit, one o'clock high.
+bandit_1_low | Bandit, one o'clock low.
+bandit_2 | Bandit, two o'clock.
+bandit_2_high | Bandit, two o'clock high.
+bandit_2_low | Bandit, two o'clock low.
+bandit_3 | Bandit, three o'clock.
+bandit_3_high | Bandit, three o'clock high.
+bandit_3_low | Bandit, three o'clock low.
+bandit_4 | Bandit, four o'clock.
+bandit_4_high | Bandit, four o'clock high.
+bandit_4_low | Bandit, four o'clock low.
+bandit_5 | Bandit, five o'clock.
+bandit_5_high | Bandit, five o'clock high.
+bandit_5_low | Bandit, five o'clock low.
+bandit_6 | Bandit, six o'clock.
+bandit_6_high | Bandit, six o'clock high.
+bandit_6_low | Bandit, six o'clock low.
+bandit_7 | Bandit, seven o'clock.
+bandit_7_high | Bandit, seven o'clock high.
+bandit_7_low | Bandit, seven o'clock low.
+bandit_8 | Bandit, eight o'clock.
+bandit_8_high | Bandit, eight o'clock high.
+bandit_8_low | Bandit, eight o'clock low.
+bandit_9 | Bandit, nine o'clock.
+bandit_9_high | Bandit, nine o'clock high.
+bandit_9_low | Bandit, nine o'clock low.
+bandit_10 | Bandit, ten o'clock.
+bandit_10_high | Bandit, ten o'clock high.
+bandit_10_low | Bandit, ten o'clock low.
+bandit_11 | Bandit, eleven o'clock.
+bandit_11_high | Bandit, eleven o'clock high.
+bandit_11_low | Bandit, eleven o'clock low.
+bandit_12 | Bandit, twelve o'clock.
+bandit_12_high | Bandit, twelve o'clock high.
+bandit_12_low | Bandit, twelve o'clock low.
+
+# --- reference altitude ---
+ref_200_above | Two hundred feet above.
+ref_200_below | Two hundred feet below.
+ref_500_above | Five hundred feet above.
+ref_500_below | Five hundred feet below.
+ref_1000_above | One thousand feet above.
+ref_1000_below | One thousand feet below.
+ref_100m_above | One hundred metres above.
+ref_100m_below | One hundred metres below.
+ref_300m_above | Three hundred metres above.
+ref_300m_below | Three hundred metres below.
+
+# --- fuel ---
+fuel_calc | Still working out the fuel burn, Boss.    # CHECK
+fuel_low | Fuel's getting low, Boss. Time we headed for home.    # CHECK
+fuel_short | Boss, we haven't the fuel to reach the waypoint.    # CHECK

@@ -55,7 +55,7 @@ def msgs(): return list(mission.eval("MSG").values())
 def played(): return [p.name for p in hook.eval("PLAYED").values()]
 def ac(k): return hook.eval("AC." + k)
 def deg(x): return math.degrees(x)
-check("autopilot module loaded", any("autopilot (altitude + wings level) loaded" in l for l in hook.eval("LOG").values()))
+check("autopilot module loaded", any("control key: hold (altitude + wings level) loaded" in l for l in hook.eval("LOG").values()))
 
 print("== 1. Engage from a 20 deg bank by hotkey: wings level, height held")
 hook.execute("AC.bank = math.rad(20); AC.h = 2500")

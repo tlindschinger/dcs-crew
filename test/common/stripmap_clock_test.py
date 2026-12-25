@@ -307,25 +307,28 @@ r, lg, nx = run_hs(998, both, True)
 check("fresh heartbeat (2 s): not started, logged", r == "running" and nx == 0 and "helper already running at DCS start" in lg)
 PYW = open(os.path.join(TOP, "mod", "Mods", "Services", "DCSCrew", "Common", "StripMap", "StripMap helper.pyw"), encoding="utf-8").read()
 r, lg, nx = run_hs(998, both, True, "4242 1797179400 v0.31\n", PYW)
-check("v1.25: fresh v0.31 heartbeat, bundled 0.35: started anyway, logged", r == "replaced" and nx == 1
-      and "strip map: older helper v0.31 running - starting v0.35" in lg and "helper started at DCS start" in lg)
+check("v1.25: fresh v0.31 heartbeat, bundled 0.36: started anyway, logged", r == "replaced" and nx == 1
+      and "strip map: older helper v0.31 running - starting v0.36" in lg and "helper started at DCS start" in lg)
 r, lg, nx = run_hs(998, both, True, "4242 1797179400\n", PYW)
 check("heartbeat without a version (before v0.31): started anyway", r == "replaced" and nx == 1
-      and "older helper (before v0.31) running - starting v0.35" in lg)
+      and "older helper (before v0.31) running - starting v0.36" in lg)
 r, lg, nx = run_hs(998, both, True, "4242 1797179400 v0.32\n", PYW)
-check("v1.30: fresh v0.32 heartbeat (the v1.29 helper), bundled 0.35: replaced", r == "replaced" and nx == 1
-      and "older helper v0.32 running - starting v0.35" in lg)
+check("v1.30: fresh v0.32 heartbeat (the v1.29 helper), bundled 0.36: replaced", r == "replaced" and nx == 1
+      and "older helper v0.32 running - starting v0.36" in lg)
 r, lg, nx = run_hs(998, both, True, "4242 1797179400 v0.34\n", PYW)
-check("v1.37: fresh v0.34 heartbeat (the v1.36 helper), bundled 0.35: replaced", r == "replaced" and nx == 1
-      and "older helper v0.34 running - starting v0.35" in lg)
+check("v1.37: fresh v0.34 heartbeat (the v1.36 helper), bundled 0.36: replaced", r == "replaced" and nx == 1
+      and "older helper v0.34 running - starting v0.36" in lg)
 r, lg, nx = run_hs(998, both, True, "4242 1797179400 v0.35\n", PYW)
-check("same version running: not started", r == "running" and nx == 0 and "already running at DCS start (v0.35)" in lg)
+check("v1.41: fresh v0.35 heartbeat (the v1.37-v1.40 helper), bundled 0.36: replaced", r == "replaced" and nx == 1
+      and "older helper v0.35 running - starting v0.36" in lg)
+r, lg, nx = run_hs(998, both, True, "4242 1797179400 v0.36\n", PYW)
+check("same version running: not started", r == "running" and nx == 0 and "already running at DCS start (v0.36)" in lg)
 r, lg, nx = run_hs(998, both, True, "4242 1797179400 v0.40\n", PYW)
 check("newer running: not started", r == "running" and nx == 0)
-r, lg, nx = run_hs(998, both, True, "4242 1797179400 v0.35\n", 'x\nHELPER_VERSION = "0.36"\n')
-check("bundled version read from the .pyw (0.36)", r == "replaced" and "starting v0.36" in lg)
+r, lg, nx = run_hs(998, both, True, "4242 1797179400 v0.36\n", 'x\nHELPER_VERSION = "0.37"\n')
+check("bundled version read from the .pyw (0.37)", r == "replaced" and "starting v0.37" in lg)
 r, lg, nx = run_hs(998, both, True, "4242 1797179400 v0.31\n", None)
-check(".pyw unreadable: H.HELPER_VERSION (0.35) used", r == "replaced" and "starting v0.35" in lg)
+check(".pyw unreadable: H.HELPER_VERSION (0.36) used", r == "replaced" and "starting v0.36" in lg)
 r, lg, nx = run_hs(998, both, True, "garbage", PYW)
 check("heartbeat unreadable: treated as running (as v1.24)", r == "running" and nx == 0)
 hsv = lu.eval("HS.HELPER_VERSION")
@@ -390,4 +393,22 @@ check("core: onSimulationStop -> stripMap.missionStop (which calls ensureHelper(
 HS = open(os.path.join(TOP, "mod", "Mods", "Services", "DCSCrew", "Common", "DCSCrew_core.lua"), encoding="utf-8").read()
 check("core: only on the first load (not reloaded, no handoff)", "if not reloaded and type(handoff) ~= \"table\" then" in HS
       and "HelperStart.lua" in HS)
+print("== v1.49: Show/Hide Stopwatch key (Special page, default none)")
+e9 = new_env(page=True)
+check("default: none, not in the hotkeys", e9.ev("SAVED_CONFIG.stripMapClockShowKey") == "" and "smclockshow" not in str(e9.logs("hotkeys:")))
+e9.run('PAGEV.stripMapClockShowKey = "Ctrl+Alt+w"'); e9.frames(2.5)
+check("page key saved at the top level, bound, named in the hotkeys line",
+      e9.ev("SAVED_CONFIG.stripMapClockShowKey") == "Ctrl+Alt+w" and "Ctrl+Alt+w" in e9.hot() and e9.logs("stopwatch show/hide Ctrl+Alt+w"))
+e9.press("Ctrl+Shift+j"); e9.frames(1.2)
+v0 = cvis(e9)
+e9.press("Ctrl+Alt+w"); e9.frames(0.5)
+check("press: stopwatch hidden (was shown), saved", v0 and not cvis(e9) and e9.ev("SAVED_CONFIG.stripMapClockShow") is False
+      and e9.logs("hotkey Ctrl+Alt+w pressed (smclockshow)"))
+e9.press("Ctrl+Alt+w"); e9.frames(0.5)
+check("press again: shown", cvis(e9) and e9.ev("SAVED_CONFIG.stripMapClockShow") is True)
+e9.run('PAGEV.stripMapClockShowKey = "Ctrl+Shift+j"'); e9.frames(2.5)
+check("the strip map key: refused and logged", e9.logs("stopwatch show/hide key Ctrl+Shift+j not used - already the stripmap key"))
+e9.run('PAGEV.stripMapClockShowKey = "none"'); e9.frames(2.5)
+check("none: saved empty", e9.ev("SAVED_CONFIG.stripMapClockShowKey") == "")
+
 done()

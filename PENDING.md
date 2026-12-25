@@ -1460,7 +1460,11 @@ Check in DCS (v1.39):
 5. Gazelle: Hover from the main menu in a steady hover (control taken + Hover page), while drifting > 6 kt (refusal +
    page), and again while the copilot holds (page only). Note: Hover then Hover Control now hands control straight back.
 
-## v1.40 candidates
+## v1.40 (built 19 Dec; not yet tested in DCS)
+
+Built: items 2-11, 13, 14 and the text part of 12. Moved to v1.41 candidates: 1 (test migration), 12 (screenshots), 15.
+Full suite: 148 test files, all pass (crew_env_test and dispatch_test updated for the bridge in protected missions and the "control" log word).
+
 
 1. Move the remaining crew tests onto the Sandbox path (Toni, 18 Dec: "publish now, migrate later").
    - 65 test files still run the crew scripts in env.py's stand-in mission state through DCSCREW_DEFAULT_CREW_ENV =
@@ -1470,9 +1474,518 @@ Check in DCS (v1.39):
    - Batches: test/common first, then one aircraft at a time; push each batch when it passes.
    - When all are moved: remove DCSCREW_DEFAULT_CREW_ENV and the mission-state crew load path from DCSCrew_core.lua.
 
+2. DONE (18 Dec, not tested in DCS): Gazelle voice clips for the T4 and NG limits (Toni, 18 Dec). Clips made from
+   Toni's algenib take with tools/voice/intercom_chain.sh (matched to cp_torque etc. within about 3 dB per band).
+   Manual 6.5.2 still says "text only": change it after Toni's Word edits.
+3. tools/voice (18 Dec): gemini_tts.py (Toni's PC, standard library only, key from GEMINI_API_KEY or typed, never in chat;
+   lines file "name | text" -> raw WAV takes, default voice Algenib, model gemini-3.1-flash-tts-preview), intercom_chain.sh
+   and make_clips.sh (takes folder -> .ogg + vol copies, OggS check). The Gemini API is not reachable from the Claude
+   workspace, so takes are made on Toni's PC and uploaded.
+   - Aircraft\SA342\Crew\CrewCalls.lua already plays cp_t4_high.ogg ("T4 high") and cp_ng_high.ogg ("NG high") when the
+     files exist; until then text only.
+   - Voice: Gemini TTS "algenib" (as the other Gazelle clips). Not available in this sandbox: Toni makes the raw takes
+     ("T four high." / "N G high.") and uploads them. Then: the intercom chain (ww2_fx2.sh is not in the repo - rebuild it
+     with ffmpeg and match an existing clip such as cp_torque.ogg), 150 ms lead-in, 0.5 s tail, Vorbis q5, vol80/60/40/20
+     copies, OggS check, Sounds\README.txt lines, manual 6.5.2 (drop "text only").
+
+4. DONE (19 Dec, not tested in DCS): Special page "Autopilot" key column now reads "Control" (Toni: it hands control to /
+   takes it from the copilot or navigator, it is not an autopilot). Label, tooltips ("Mosquito: Control", "OH-6A: Control")
+   and the help line ("Control empty = Ctrl+Shift+a") only; column id Autopilot and config key autopilotHotkey unchanged, so
+   saved keys still apply. The manual already says "control" keys (Toni's Word edits).
+
+5. DONE (19 Dec, not tested in DCS): OH-6A RefAlt log spam in a steady hover (Toni's v1.39 test, 19 Dec): "RefAlt: drum rollover: decoded 842 ft, taken as
+   1842 ft" about twice a second at 1842 ft. Cause: drums "auto" learns only while the 100 ft pointer is in 0.3-0.7, so at
+   x842 ft it never learns, stays on the smooth decode (842 ft) and RefAlt.resolve corrects it with the true-altitude anchor
+   (1842 ft, right) and logs each time. Reading correct; log only. Fix: log the correction once per run of identical
+   corrections; let the drum model learn outside 0.3-0.7 where smooth and odometer still differ clearly (odometer drum within
+   0.05 of a digit while the pointer is 0.15-0.85). Add a test with the logged raw values 304=0.8419 325=0.1000 326=0.0000.
+
+6. DONE (19 Dec, not tested in DCS): DF marks on MHz and FM for homing radios (Toni, 19 Dec).
+   - Helicopters (Huey, Mi-8, OH-6A, Gazelle) DF.parse: no unit 30.00-75.00 = MHz FM ("DF30.30"); "FM" suffix optional
+     ("DF30.30fm"); "MHZ" = MHz ("DF251.0MHz" = 251.000 MHz AM); anything 30-75 MHz is FM; else no unit = kHz.
+     Mosquito: FM suffix only (no-unit rule unchanged: up to 19.1 Mc/s, from 72 kc/s). DF.parse returns hz, modulation.
+   - Transmitter and truck use the modulation (FM = 1); messages say "30.300 MHz FM".
+   - ADF to DF Mark (R1155 to DF Mark): a MHz / FM beacon is not tuned - "tune your homing radio with the Radio menu"
+     (Toni: the pilot tells the copilot which radio). Hint: "e.g. DF350, DF251.0MHz, DF30.30".
+   - Tests: huey / mi8 / oh6 copilot_features_test (parse cases), beacon_test (modulation, DF76 ignored).
+   - Manual 5.7 (Toni's Word file): frequency-form table, step 2 for MHz / FM; OH-6A 6.4.1 CAUTION on the mod's ADF.
+
+7. DONE (19 Dec, not tested in DCS; enter / leave callbacks ASSUMED): Wheel: mouse hover hides the wedge text (Toni, 19 Dec, screenshot: pointer on Divert - the label vanishes).
+   - Cause (likely): WH.makeSkin gives every non-released button state (also the mouse hover state) the white text
+     WH.TEXT_HOT on a transparent background, so over the light-grey wheel and a bright ground it can't be seen. Keyboard
+     selection is readable because it also swaps the wheel picture (wheel_<n>.png, the gold wedge).
+   - Want: hovering the mouse over a wedge highlights it the same way as selecting it with the keys (gold wedge, white
+     text); leaving it goes back to the key selection. Use the buttons' mouse enter / leave callbacks (ASSUMED available
+     in the DCS GUI: addMouseEnterCallback / addMouseLeaveCallback - check, else poll the pointer position against the
+     wedges); hover state text stays amber if no highlight can be shown.
+   - Test: the wheel tests with a stand-in hover event; check in DCS on a bright background.
+
+8. DONE (19 Dec, not tested in DCS): Special page vs in-game changes (Toni's v1.39 test, 19 Dec): stopwatch shown at spawn with Clock: Hidden on the page.
+   - Cause (from Toni's DCSCrewConfig.lua and DCSCrew.log): the stopwatch was shown in flight (11:23), which saves
+     stripMapClockShow = true; SpecialPage.sync then tries to write "show" to the page, but Options.Data has no setPlugin
+     ("could not write stripMapClockShow to the page (no setPlugin)"). The page keeps "Hidden", the config keeps "shown",
+     and the page only wins when its value changes, so it never wins again.
+   - Fix: when the page can't be written (no setPlugin), the page is the default at each mission start: a page value that
+     differs from the config is applied every sync, not only when the page changed. In-game toggles last for that flight.
+     Same rule for every page entry (keys, tiles, units, clock, calls). Log the first time a page value overrides an
+     in-game change. Tests: special_page_test with no setPlugin.
+9. DONE (19 Dec, not tested in DCS): no DCSCrew check box on the Special page ever saved (Toni's test: unticked Gazelle
+   Copilot, OK, reopened - ticked again; options.lua keeps crewSA342 = true, slipOff / turnOff = false).
+   - Cause: DCS binds an option to the widget named <key>Checkbox (lower-case b: DCS-SRS, DCS-ROLEX on Toni's PC);
+     ours were <key>CheckBox, so DCS showed the dialog's static state (ticked) and saved the option's default.
+     Affected since v1.24: Crew on (5), Add beacon sound, Sideslip calls off, Turn for track calls off.
+   - Fix: tools/make_options_dlg.py names them <key>Checkbox; options.dlg regenerated; options_dlg_test checks the name.
+   - DCS check: untick Gazelle Copilot + OK, reopen (stays unticked), options.lua crewSA342 = false; tick both call
+     boxes: log "sideslip calls off ..., turn cues off".
+
+10. DONE (19 Dec, not tested in DCS; .bat not run here): URGENT (found in Toni's v1.39 test, 19 Dec): the autoexec.cfg line format in v1.39 is wrong.
+   - DCS (since 2.9.18, ED's post "Changes to the behaviour of net.dostring_in()") wants TABLES, as in Toni's own file:
+       if not net then net = {} end
+       net.allow_unsafe_api = { "userhooks", }
+       net.allow_dostring_in = { "server", "mission", }
+     v1.39 assumed calls: net.allow_dostring_in("server") / ("mission").
+   - Affected: Set up autoexec.cfg for DCSCrew.bat (appends call lines: a Lua error in autoexec.cfg, nothing enabled -
+     do not run it), MissionBridge.autoexecMissing (a correct table file reads as "both missing"; only used when the
+     bridge fails), the on-screen note text, manual 2.2 / 3.2 / 7.2 / App. C, README.
+   - Fix: read the table form (entries of net.allow_dostring_in = {...}, and "userhooks" in net.allow_unsafe_api);
+     the .bat adds missing entries inside the existing tables, or the whole block when there is none; the note and the
+     manual show the table form. Tests with Toni's file (table form + "export" + comments) and an empty / missing file.
+   - Toni's retest (19 Dec 12:22, "mission" removed from the table, DCS restarted): mission bridge up, DF beacon on 350 kHz
+     in the Gazelle. So the bridge needs only "server" (+ "userhooks" in net.allow_unsafe_api); the "mission" probe in
+     MissionBridge.start answers even without "mission" allowed, so it can't tell a protected mission either.
+     Decide: require "server" only for the bridge; keep "mission" only where something needs it (MosquitoAuto bomb panel
+     switch presses? - check in the Mosquito with "mission" removed); probe a protected mission through "server" instead.
+     Toni (19 Dec 12:30): Mosquito bomb panel works with "mission" removed - so DCSCrew needs only "server" (and
+     "userhooks").
+     Toni's protected mission (19 Dec 12:32, Mosquito, "mission" still removed): bridge up, the mission's own beacon sound
+     (navmorse.ogg) found, F10 mark listed in DCT Marker, DF mark + R1155 to DF Mark worked. So a protected mission does
+     not block the bridge. To do with item 10: keep the "not started" path for a real failure (bridge agent no answer /
+     "server" not allowed) but drop "protected mission" as the stated reason; manual 3.2 / 3.3 / 3.4 / 7.2 / App. C: the
+     bridge works in protected missions too; only a multiplayer client has no bridge.
+
+11. DONE (19 Dec, not tested in DCS): Viviane probe v0.02 (Toni's v1.39 test, 19 Dec: Viviane on and slewed in the SA342L at 11:55 and the SA342M at 11:59).
+   - Result: one line only, "scan 0..20: no TV strings yet ...; ids with text: none" at spawn, then nothing: no
+     list_indication id 0-20 returned text, and the TV strings were never found. Can't tell yet whether the hook
+     can read any indicator at all (the one summary was at the first frame) or the TV page isn't exported.
+   - v0.02: log once which reader exists (Export.list_indication / global list_indication); repeat the id summary every
+     30 s for the first 3 min (ids with text and their first names), so other pages (radios, NADIR) show whether reading
+     works; fallback reader net.dostring_in("export", "return list_indication(n)") (Toni's autoexec.cfg allows "export");
+     log the first 300 characters of each id that changes after the Viviane switch moves. Still log only.
+   - Correction (Toni, 19 Dec): the SA342M has the Viviane; the SA342L has the Athos periscope sight. Probe by model:
+     SA342M -> Viviane (indicator text as above); SA342L -> Athos. The Athos is an optical sight, probably with no text
+     page, so v0.02 also watches the cockpit arguments: every second, log the arguments (0-3000, main panel) that changed
+     by more than 0.01 since the last sample, for 2 min after the first change, so slewing the Athos shows which
+     argument holds its bearing. Toni's test: in the L, slew the Athos left / right in steps; in the M, the Viviane.
+   - Lead (Toni, 19 Dec, a pasted description, not checked): the ADI reference selector on the Gazelle panel has a CAM
+     position that drives the ADI steering bars from the Viviane / Athos line of sight. If so, the vertical bar's cockpit
+     argument with the selector on CAM may be the sight bearing for both models. v0.02 logs the selector position and
+     the ADI bar arguments with the changed-argument list; Toni's test: selector on CAM, then slew.
+
+12. TEXT DONE (19 Dec, in Toni's Word file; screenshots not placed yet): Manual for v1.40 (Toni, 19 Dec: "make the changes with the 1.40 build"). Master = Toni's Word file
+   (manual/DCSCrew_Manual_1.0.docx, his edits of 19 Dec + caution boxes, 1970s look, DF forms, OH-6A ADF caution).
+   - Text: autoexec.cfg = "server" only (+ "userhooks"), list form (item 10); bridge also in protected missions;
+     "Control" keys column; Gazelle T4 / NG calls have voice clips; check boxes now save; Special page = default at each
+     mission start (item 8).
+   - New screenshots from Toni (19 Dec, in manual/screenshots): Special Menu (Fig 7 - retake after v1.40: it still shows
+     "Autopilot"), UH-1H main / radio wheel and Transmit on, Mi-8 main / radio wheel, OH-6 main / radio wheel (the
+     manual had none for the UH-1H and OH-6A), fuel status example, LZ brief, nav update, mouse over selection (item 7,
+     not for the manual), three small screenshots 114726 (Special page call settings), 115145 (stopwatch),
+     122700 (autoexec.cfg).
+
+13. DONE (19 Dec, not tested in DCS): LZ brief twice (Toni, 19 Dec, Huey): the brief showed when the LZ mark was placed (12:38:45, "lz marker set") and
+   again when it was selected in DCT Marker (12:38:58). Toni's choice: no brief when an LZ / PZ mark is placed, only when
+   it is selected (DCT Marker, or a waypoint named LZ / PZ). All crews with an LZ brief (Huey, Mi-8, OH-6A, Gazelle).
+   Manual 5.5 mark table ("Allows LZ Brief") stays; check its wording.
+
+14. DONE (19 Dec, not tested in DCS): Log lines say "control", not "autopilot" (Toni's OH-6A log, 19 Dec): "autopilot (altitude + wings level + yaw
+   damper) loaded, hotkey ..." and "hotkeys: ... autopilot Ctrl+Shift+a" - to match the manual and the Special page.
+
+15. Gazelle Hover page: "Follow Viviane" (SA342M) / "Follow Athos" (SA342L) (Toni, 19 Dec). One item on the Hover page,
+   named by the model the player is in. Not in the Mistral or the Minigun (Toni: they don't need it). Step 1: the copilot turns
+   the ADI reference selector to CAM, so the ADI bars follow the sight line. Step 2, if the probe (item 11) shows the bar
+   argument gives the sight bearing: in a hover he turns the Gazelle onto the sight line and keeps it there. Needs from
+   the probe: the selector's device / command / argument (set CAM, check it took) and the bar argument. Gazelle only.
+
+Check in DCS (v1.40):
+1. autoexec.cfg: keep your own file (lists with "userhooks" and "server"). Start a mission in each crew aircraft:
+   DCSCrew.log "mission bridge: up". Optional: run "Set up autoexec.cfg for DCSCrew.bat" on a copy setup - it should say
+   "already lets DCSCrew in - nothing changed".
+2. Special page: untick Gazelle Copilot, OK, reopen - stays unticked (options.lua crewSA342 = false); tick both call-off
+   boxes: no sideslip / turn-for-track calls in the next mission.
+3. Clock: Hidden on the page; show the stopwatch in flight; next mission: hidden at spawn (log "the page's value at
+   mission start").
+4. Wheel: mouse over a slice - gold wedge, white text, label stays; off the wheel - back to the key selection. Log line
+   "menu wheel: mouse hover highlights the wedge" (or "keeps the amber text" if DCS has no enter / leave callbacks).
+5. Helicopter: place an LZ mark - no brief; select it in DCT Marker - one brief.
+6. OH-6A: hover at about x842 ft - at most one "drum rollover" line, and "drums look odometer" after a few seconds.
+7. Gazelle: T4 / NG high voice calls if you can reach the limits. DF30.30 mark: "30.300 MHz FM" beacon.
+8. Gazelle probe: SA342M - Viviane on, slew left / right in steps; SA342L - Athos the same; then the ADI selector to CAM
+   and slew again. Send the "Gazelle: viviane probe:" lines.
+
+Toni's v1.40 test results (19 Dec):
+- OK: wheel mouse hover highlight (only over the text box - fixed in v1.41 item 7); OH-6A RefAlt (hover at 1842 ft:
+  no rollover lines, drums locked odometer in 6 s; one line per climb through x900-x999 - the drum steps at x000;
+  Toni: leave it); multiplayer: a route saved as "DCSCrew" with the F10 route tool showed up in DCT Waypoint
+  (v1.38 d confirmed in DCS); Gazelle probe ran (results in v1.41 item 9).
+
+## v1.41 (built 19 Dec; not yet tested in DCS)
+
+Built: items 6, 7, 9 (probe v0.03), 10. Moved to v1.42 candidates: 1, 2, 3, 4, 5, 8.
+Full suite: 148 test files, all pass (crew_off_test updated for the new page key).
+
+
+1. Move the remaining crew tests onto the Sandbox path (was v1.40 item 1; unchanged).
+2. Manual screenshots (was v1.40 item 12): retake Fig 7 (Special page shows "Control" from v1.40), then place Toni's
+   19 Dec screenshots (UH-1H / Mi-8 / OH-6 main and radio wheels, fuel status, LZ brief, nav update, Special page call
+   settings, stopwatch, autoexec.cfg) - ask Toni which figures each replaces or adds.
+3. Gazelle "Follow Viviane" (SA342M) / "Follow Athos" (SA342L) on the Hover page (was v1.40 item 15): needs the v1.40
+   probe results.
+4. Head tracking to choose wheel wedges (Toni, 19 Dec).
+   - Read: Export.LoGetCameraPosition() (the cockpit camera; follows TrackIR / VR, also mouse-look and snap views, so
+     it can't tell them apart). The waypoint box already reads the camera.
+   - Use: a "head select" key (hold or toggle) takes the present head direction as centre; turning the head about
+     5-10 deg toward a wedge's clock position highlights it (the same gold highlight as the keys), with a dead zone and a
+     short hold against flicker. The Select key runs it - no select by looking alone.
+   - Step 1: a log line with the camera angles, so Toni can check in DCS that it follows his head (also in VR).
+     Step 2: the selection. Check VR (the wheel is a flat window) and MP servers that block the camera (keys only then).
+5. New default keys (Toni, 19 Dec), code and manual:
+   - Window / wheel open: Shift+q (was Ctrl+Shift+n).
+   - Strip map open / close: Ctrl+q (was Ctrl+Shift+j).
+   - Wheel keys: Shift+w select, Shift+a prev, Shift+d next, Shift+s back (were w / a / d / s).
+   - Strip map legs: Ctrl+a prev, Ctrl+d next (were Ctrl+Shift+[ / ]).
+   - Stopwatch show / hide: Alt+q (new default; was none).
+   - Stopwatch start / stop / reset: Alt+a (strip map clock key; was none).
+   - To decide in the build: keys a user already saved stay as saved (only unset keys get the new defaults); check the
+     new combos against DCS's default bindings for each crew aircraft and the key-check rules (navKeySelect etc. took
+     single letters - now Shift+letter); Special page defaults (SpecialDefs / optionsDb), crew window hints, tests.
+     Toni's v1.40 log: the wheel's D also turned the Gazelle's missile station selector (DCS D binding) - check
+     Shift+W/A/S/D, Ctrl+A/D, Shift/Ctrl/Alt+Q, Alt+A in every crew aircraft's default bindings (Gazelle first).
+   - Manual: every key table and text that names a default key (4.x keys, 4.2.2 wheel keys, 5.1 strip map, 5.8
+     stopwatch, quick-reference card); "Control" stays Ctrl+Shift+a.
+6. DONE in code (19 Dec, not built, not tested in DCS): strip map helper v0.36 stops within 5 s when DCS closes
+   (Toni: the cmd window still stays open; "close python immediately when DCS closes, not 15 minutes later").
+   DCS checked every 5 s (was 60); once seen running, gone = stop. Started by hand before DCS: 15-minute rule as
+   before. helper_log (v0.35): "parent process ... already gone - nothing to close" every start, so the v1.37 cmd.exe
+   fix never acted; the window is probably held while the helper runs. Check: does the window close within ~5 s
+   of quitting DCS? If it stays open while DCS runs, that needs another fix (how HelperStart.lua starts Python).
+   HelperStart.lua H.HELPER_VERSION 0.36 (a running 0.35 is replaced). Tests: stripmap_helper_test 13b, clock test.
+7. DONE in code (19 Dec, not built, not tested in DCS): the whole wheel slice takes the mouse (Toni's v1.40 test: the
+   hover highlight works, but only over the slice's text box). 156 invisible 28 px "WheelHit" buttons tile the ring
+   in Common/CrewWindow.dlg (tools/make_wheel_hits.py, re-runnable); the hook gives each the slice its centre is in:
+   hover highlights it, a click runs it. The text boxes stay on top and work as before; a leave only clears the hover
+   if it comes from the widget the mouse was on. Log: "menu wheel: 156 hit cells ...". Test: huey/wheel_test 2c.
+   Check in DCS: hover / click near the rim and near the hub of each slice; the wheel picture still shows (cells are
+   transparent); no lag when the wheel opens.
+8. Follow-up to 6: if the cmd window is tied to Python, start the helper a way that leaves no window open while
+   flying (Toni, 19 Dec: no reason to see it at all).
+9. Gazelle probe results (Toni's v1.40 test, 19 Dec 14:33-14:41, SA342L then SA342M; CAM tried with Athos, then
+   Viviane), checked against the Gazelle's own cockpit files (E:\DCS World\Mods\aircraft\SA342\Cockpit, read-only):
+   - No indicator text at all (direct readers missing, "export" answers but every id is empty): arguments only.
+   - arg 218 = ArtVisVhfDop, the ADI source selector: device FLIGHT_CONTROLS (9), command 3007 (Button_7),
+     4 positions 0 ART / 0.33 VIS (= CAM, the sight) / 0.66 VHF / 0.99 DOP. Toni confirmed the CAM times.
+     The copilot can set it: GetDevice(9):performClickableAction(3007, 0.33).
+   - The ADI bars: arg 118 = HA_barre_Verticale, 119 = HA_barre_Horizontale (gauge -1..1, parameter VerBar_HA /
+     HorBar_HA). They move on their own, so probe v0.02 left them out - not seen in the log yet. Toni: with CAM the
+     vertical bar moved left / right as he slewed the sight -> 118 is the sight-bearing signal.
+   - NOT the sight: 548-553 = pilot / copilot mic lamp yaw / pitch (follow the head); 594 / 595 = PCB_stick (the
+     sight control stick); 181 = Hot missile station selector (the D key).
+   - Scale (Toni, 19 Dec, Viviane with its "degrees off" readout, e.g. G003 = gauche / left 3 deg, D = droite / right):
+     the vertical bar reaches full deflection at 3 deg and stops there. So 118 = +-1 is about +-3 deg (to confirm in
+     the log), and beyond 3 deg only the side is known. Follow design: while the bar is on its stop, turn toward that
+     side at a fixed hover yaw rate (pedals, as the hover hold turns); inside 3 deg, steer the bar to centre in
+     proportion; hold there. Needs the sign (which bar side = G) from the v0.03 log. Athos (L): Toni (19 Dec) - full
+     deflection also looks like about 3 deg, so one design for both.
+   - Probe v0.03: logs 118 / 119 / 218 / 594 / 595 with every change, named, ignores the mic lamps; new model starts
+     a new run. Needed next (v1.41 test): with CAM, slew the sight to a known angle left and right (e.g. a landmark
+     30 deg off the nose) to get the bar's scale (118 per degree), and whether it saturates.
+10. DONE in code (19 Dec, not built, not tested in DCS): Special page check box "Wheel Menu locks key presses"
+   (default unticked) = navKeysLockDCS, on the clock row (x 500), tooltip; applies at once (read when the wheel
+   opens). Toni's v1.40 test: the wheel's D also turned the Gazelle's missile station selector. Manual 4.5.2 row and
+   a 4.2.2 pointer added in Toni's Word file. Tests: options_dlg_test (9 check boxes), special_page_test H.
+- On hold: warning when a DF frequency is near an in-game NDB (Toni testing more).
+
+Check in DCS (v1.41):
+1. Wheel: point at the rim and near the centre of each slice - it highlights; click there - it runs. Picture looks
+   the same (no grey squares). DCSCrew.log "menu wheel: 156 hit cells".
+2. Special page: tick "Wheel Menu locks key presses"; in the Gazelle open the wheel and press D - the wheel moves,
+   the missile station selector doesn't. Close the wheel: D works in the cockpit again.
+3. Quit DCS: helper_log "DCS closed - helper stops" within ~5 s; does the cmd window close too?
+4. Gazelle M, selector on CAM: Viviane held at G003 for a few seconds, then D003, then centred; Athos in the L the
+   same. Send the "Gazelle: viviane probe:" lines (118[VerBar] values).
+
+## v1.42 (built 19 Dec; not yet tested in DCS)
+
+Built: items 4 (step 1, head log), 8, 9; manual 6.4.1 OH-6A ADF caution. Moved to v1.43 candidates: 1, 2, 3, 4 (step 2), 5, 6, 7.
+Full suite: 148 test files, all pass.
+
+
+1. Test migration (was v1.40 item 1).
+2. Manual screenshots (was v1.41 item 2).
+3. Gazelle Follow Viviane / Athos (was v1.41 item 3). Data now complete (Toni's v1.41 test, 19 Dec 16:33, SA342M,
+   ADI on CAM, Viviane held at G003 then D003):
+   - arg 118 (VerBar): G003 -> -0.680, D003 -> +0.680, centred 0.000. So left = negative, full deflection = +-0.68
+     at 3 deg (about 0.227 per deg); beyond 3 deg it stays at +-0.68 (side only).
+   - arg 430 also moved with the slew (-0.32 .. +0.29) - probably the Viviane slew input, not needed.
+   - The TV page is readable through net.dostring_in("export") at list_indication(1) (element names: W_hgisement,
+     W_caz ...), but every value is empty - the text itself is not exported. Arguments only.
+   - Design: selector to CAM (GetDevice(9):performClickableAction(3007, 0.33)); while |118| >= 0.65, yaw toward its
+     side at a fixed hover turn rate; inside, yaw in proportion to bring 118 to 0; hold. Hover page item "Follow
+     Viviane" (M) / "Follow Athos" (L), not Mistral / Minigun. Athos assumed the same (Toni: ~3 deg full scale).
+4. Head tracking for the wheel (was v1.41 item 4). Step 1 DONE in code (19 Dec, not built, not tested in DCS):
+   while the wheel shows, once a second, DCSCrew.log "head: view 30.0 deg right, 10.0 deg down of the nose
+   (camera vs aircraft)" (Export.LoGetCameraPosition().x vs LoGetSelfData Heading / Pitch; max 300 lines a
+   mission; config headLog = false turns it off). Toni's check: open the wheel, look left / right / up / down
+   (TrackIR or VR), send the lines. Step 2 (selection) after that.
+5. New default keys (was v1.41 item 5) - ON HOLD for Toni: the set clashes with DCS default bindings (checked
+   19 Dec in Toni's install, keyboard default.lua per aircraft; the common_keyboard_binding.lua not read yet):
+   - UH-1H: Shift+q Main Generator Switch / Clock Winding, Shift+w Voltmeter AC, Shift+a Main generator RESET,
+     Shift+s Voltmeter DC, Shift+d Voltmeter DC BAT, Ctrl+a AutoPilot LEVEL FLIGHT, Alt+a AutoPilot ORBIT, Ctrl+q /
+     Alt+q Clock Winding.
+   - Mi-8: Shift+w Wheel Parking Brake, Shift+q/a/s/d RI-65 buttons, Ctrl+a Autopilot Heading, Ctrl+d Dust
+     Protection, Alt+a Autopilot Altitude / Adjust.
+   - OH-6A: Shift+w/a/s/d/q Searchlight, Ctrl+a Master Arm On, Alt+a Master Arm Off.
+   - Mosquito: Shift+q / Ctrl+q / Alt+q clock.  Gazelle: Shift+s Strobe Lights Up.
+   DCSCrew keys also reach DCS (the D case), so these would work cockpit switches. Ask Toni for another set (or
+   accept with "Wheel Menu locks key presses" for the wheel keys only - the others are bound all the time).
+6. OH-6A ADF (Toni, 19 Dec: the mod's Cockpit\Scripts\Radios\anarc_83.lua + Nav\nav_data.lua, read-only):
+   - The needle only knows the map's own beacons (the terrain beacons file). Beacons made in the mission - DCSCrew's
+     DF marks (trigger.action.radioTransmission) and mission-editor beacons - are not in that list, so it never
+     points at them. Not fixable from DCSCrew (the mod's code).
+   - It takes the nearest map NDB within 20 kHz of the tuned frequency: DF400 homed on the 412 NDB (Toni's first test).
+   - No beacon: the needle parks at 90 deg (looks like a beacon on the right).
+   - Wrap bug: a relative bearing over 180 deg has 180 subtracted (should be 360) - the needle is 180 deg out then.
+   - Beacons need terrain line of sight (terrain.isVisible) - low in hills the NDB drops out.
+   - (VOR / DME / TACAN functions test an undefined variable and never return - not ADF.)
+   - Toni (19 Dec): just document it - manual 6.4.1 CAUTION now says the OH-6A ADF homes only on map (terrain)
+     beacons, not mission / DF-mark beacons, and can take a map NDB within 20 kHz instead. No code change.
+   - DCSCrew option: in the OH-6A, the copilot calls bearing and range to the DF mark himself ("Beacon bears 045,
+     12 miles") instead of tuning the ADF; or Toni reports the list to the mod authors.
+7. cmd window follow-up (was v1.41 item 8).
+8. DONE in code (19 Dec, not built, not tested in DCS): wheel mouse, from Toni's v1.41 video (16:40):
+   - Parts of slices didn't react (mostly near the hub). Likely cause: DCS makes a panel's children in table order,
+     so some cells were made under the wheel picture (both zindex 0). Now picture 0 < cells 1 < slice text /
+     Close / LESS 2. Cells 24 px (was 28), 248 of them, reaching into the hub edge and over the rim, stopping above
+     the radio row (y 452). Test: every ring point away from the slice lines is in a cell of its own slice.
+   - Moving off the wheel jumped back to the last key selection. Now the mouse selects: entering a slice moves the
+     menu selection there and it stays; the menu keys carry on from it; a key clears the mouse slot.
+9. DONE in code (19 Dec, not built, not tested in DCS): "Wheel Menu locks key presses" now locks only the four
+   menu keys for DCS while the wheel is open (DCS.lockKeyboardInput with just those keys); every other key still
+   reaches DCS. DCS locks a key, not a combination: with Shift+w as a menu key, w is locked too while the wheel is
+   open (Toni agreed). Typing in a box still locks everything but chat. Tooltip and manual 4.5.2 updated.
+   Test: navkeys_test (LOCKED_KEYS = a, d, s, w).
+Toni's v1.41 test (19 Dec): "Wheel Menu locks key presses" works correctly. Viviane bar data in item 3.
+
+Check in DCS (v1.42):
+1. Wheel: point near the middle circle and at the rim of each slice - it highlights; move off the wheel - the
+   slice stays selected; press D - the next slice.
+2. Lock ticked, wheel open in the Gazelle: D moves the wheel, not the missile selector; another key (e.g. a light
+   switch key) still works in the cockpit.
+3. Head: open the wheel, look left / right / up / down; send the "head: view ..." lines.
+
+## v1.43 (built 19 Dec; not yet tested in DCS)
+
+Built (Toni, 19 Dec: "go ahead with the 4 items"): 3 Follow Viviane / Athos; 4 head select; 1 test migration batch 1; 2 manual
+screenshots (UH-1H / Mi-8 / OH-6A wheels, fuel state, LZ brief, nav update; Fig 7 still to retake; the autoexec, stopwatch and
+call-settings crops not used). 5 new default keys CANCELLED (Toni, 19 Dec). Also: wheel lock locks nothing unless only the
+menu keys; spotting scan guards a missing own point (found by the migration).
+Full suite: 148 test files, all pass.
+- Test migration batch 1: env.py defaults to the Sandbox path; still on the old path: common calls_settings,
+  client_sandbox, dispatch, mission_stop, oldhook, paths, protected_mission, reload, sounds, units, waypoint_box
+  (env.MISSION_PATH = True) and the aircraft crew_load / crew_test harnesses (and the tests built on them).
+
+
+Toni's v1.42 test (19 Dec 23:40 UTC, Gazelle):
+- "Wheel Menu locks key presses": log "locked for DCS while open: (no key matched)" - DCS's key list
+  (Input.getDeviceKeys) doesn't hold the key names (probably codes), so nothing was locked. DONE in code (not
+  built): Toni (19 Dec): lock NOTHING until only Prev / Next / Back / Select can be locked. If no menu key matches,
+  no key is locked (logged: "no key locked"), and a sample of the list and which Input name / code functions exist
+  are logged once - then pick the menu keys out properly. Manual 4.5.2 / tooltip: say so if it isn't solved by the
+  next build.
+- Head log works: smooth while held (e.g. 22.9 -> 22.5 deg right over 5 s), about 20-40 deg down while looking at
+  the wheel (window bottom left); jumps of 30-90 deg between seconds and ~178 deg (looking back / another view?).
+  Step 2: take the centre when the head-select key is pressed, so where the wheel sits doesn't matter; ignore jumps
+  over ~40 deg in a second (snap views).
+
+1. Test migration.  2. Manual screenshots.  3. Gazelle Follow Viviane / Athos (data complete, see v1.42 item 3).
+4. Head tracking step 2 (selection) after Toni's head log.  5. New default keys (on hold, clash list in v1.42 item 5).
+6. OH-6A ADF: documented (v1.42 item 6); copilot bearing calls only if Toni wants them.  7. cmd window follow-up.
+
+Check in DCS (v1.43):
+1. Gazelle M, hover, Hover > Follow Viviane: "following the Viviane, ADI on CAM"; slew the Viviane 20 deg left - he turns
+   and centres the bar; Follow again - stops, ADI back. Same in the L with the Athos. Mistral: no Follow item.
+2. Special page: set Head select key (e.g. Ctrl+Shift+h). Press it, turn your head a little up / right / down-left -
+   the slice highlights; Select runs it. The key again cancels.
+3. Wheel lock ticked: open the wheel; DCSCrew.log "wheel menu: DCS key list (...)" once - send that line.
+
+## v1.45 (built 20 Dec)
+
+- Mosquito: Stop Bomb Run now really closes the bomb doors. The doors lever is a rocker that moves one notch per push, so the crew pushes it twice (with releases) both to open and to close; one push only reached neutral.
+- Strip map: the Follow button now reads "Following" while following; click it again to stop (it reads "Follow" again).
+- Wheel menu: the "Divert" submenu is now called "Nearest". Its items are unchanged (Divert Beacon, R1155 to Divert, etc.).
+- DONE (20 Dec, not tested in DCS): Gazelle hover hand-backs in Toni's v1.44 test (DCSCrew.log 12:25-12:30), both in
+  ordinary conditions. (1) 12:28 "the roll is oscillating": bank error swings of only 0.5 / -0.7 / 2.5 deg (gains halved)
+  then 3.0 / -4.1 / 4.9 deg. Oscillation guard now OSC_MIN 4 deg, OSC_GROW 1.35, hand back at 25 deg (was 2.5 / 1.2 / 18).
+  (2) 12:30 "the cyclic (pitch) is at my control limit": Follow turned him 290 -> 255 in a wind needing 11-12 deg of bank;
+  the pitch offset crept to the 0.20 authority and the error grew 0.6 -> 1.1 deg (position within 2 m).
+  crewHoverCyclicAuthority 0.35 (0.2); saturation exit needs crewHoverSatGrowDeg 2 / crewHoverSatGrowM 3 of growth
+  (was 0.5 / 0.5); crewHoverMaxTiltDeg 15 (12); attitude exit bank 30 / pitch 25 (20 / 18). hover_hold_test updated.
+- DONE (20 Dec, not heard in DCS): Mosquito Navigator voice "George" (ElevenLabs eleven_v4, voice JBFqnCBsd6RMkjVDRZzb,
+  Toni's free account, his corrected tools/voice/george/lines_mosquito_george.txt, 132 lines). In Aircraft/Mosquito/Sounds
+  (+ vol copies): the 33 Mosquito clips and his own copy of the 99 shared Navigator pieces (digits, tens, bandits, ref_*,
+  w_*, radio/adf_tuned_to, taking_fire, we_hit, Turn Left/Right for Track), so the Mosquito no longer borrows the
+  Algenib pieces from Common\Sounds; the other aircraft keep them. atc_* (controller) unchanged. Built with
+  tools/voice/match_timing.py (lead-in / tail of each clip it replaces; intercom_chain.sh now takes LEAD_MS / TAIL_S).
+  prepare_to_drop / drop_now_short retimed: last word at 5.01 / 1.76 s (DROP_CUE leads). New tool: elevenlabs_tts.py.
+  Licence: ElevenLabs free plan = non-commercial with attribution - credit ElevenLabs in the README / manual.
+- DONE (20 Dec, not tested in DCS): Mosquito Stop Bomb Run (Bomb Run pressed again) closes the bomb doors and
+  deselects the target (Toni). Navigator: flag 7701 = 2 (client: DCSCREW_CLIENT_BOMB_PANEL("close")); BombCalcState.target
+  remembered at start; on stop, if it is still the active marker: activeMarker nil, NAV_ACTIVE off, its AUTO TARGET mark
+  removed (autoMark now keeps one at a time). MosquitoAuto: flag 2 / "close" -> device 17 / 3001 / +1 (bomb doors lever
+  up; ASSUMED from the input file: three-way selector Button_1, the panel file opens with -1); a close asked for during
+  the panel sequence runs after it. Tests: bombrun_target_test, client_objects_test, crew_load_test. Manual 6.1.4
+  step 6 + George's drop-cue wording (already in the docx).
+- DONE (20 Dec, not seen in DCS): DCSCrew icon - Toni's pick: white headset (amber boom mic) and amber "CREW" on a
+  drawn map (land, woods, contours, river, grid, magenta route with waypoints), navy outlines. (Tried and not used: a
+  helicopter with two pilots, tools/icon/heli.py.) Theme\icon.png / icon_active / icon_select (86 px), icon-38x38,
+  icon_buy* copies; entry.lua Skins = { { name = "DCSCrew", dir = "Theme" } } as DCS-SRS / DCS-ROLEX.
+  Drawn by tools/icon/mapicon.py.
+- DONE (20 Dec, in the v1.45 rebuild): Follow's page turn past a waypoint also sends the new leg's end waypoint as the
+  crew's DCT Waypoint (ctx.selectRouteWaypoint + M.legTarget, as Next Leg); page turn only after the aircraft was seen on
+  the shown leg (view.passSeen), so a target behind you doesn't jump ahead. Crew stripmap tests x4.
+- Manual (Toni, 20 Dec), with the build:
+  - CAUTION in the Gazelle hover section (Toni's wording): "Maximum demonstrated crosswind limit for the Copilot is
+    15 knots. Exceeding 15 knots crosswind may cause Copilot loss of control and un-commanded control transfer."
+  - Exit list: "Bank is more than 20 deg or pitch is more than 18 deg" -> 30 / 25 deg.
+
+## v1.44 candidates
+
+- DONE (20 Dec, not tested in DCS): Gazelle hover crosswind (Toni's v1.43 log: Follow Viviane turned it from 350 to 290;
+  a 15 kt wind from 3 o'clock, the bank target sat at the 6 deg tilt limit, it drifted 15 m and handed back).
+  crewHoverMaxTiltDeg 12 (6); the wind integral may now use the whole tilt (was a fixed 1.5 m/s2, about 8.7 deg);
+  crewHoverExitPitchDeg 18 (15) so a hard correction doesn't trip the attitude exit. Tests: crosswind building over 20 s
+  (max 7 m, back on the point) and all at once (max 10.6 m, under the 15 m hand-back).
+  Manual 6.5.x exit list: "pitch is more than 15 deg" -> 18 deg (edit the docx with the build).
+- DONE (20 Dec, not tested in DCS): strip map Follow in crew aircraft didn't turn the page after a waypoint (it showed
+  the leg to the DCT Waypoint choice, which nothing advances). Pure position-following broke Prev / Next Leg (they set
+  the crew's DCT Waypoint, and the target change snapped the page back), so: Follow starts on the leg to the crew's
+  target; once the next leg is the nearest (past the waypoint) it turns, one leg at a time down the route; a new target
+  starts again from its leg. No route target: nearest leg as before. StripMap.lua M.followLeg; crew stripmap tests x4. Manual 5.x Follow row: add "turns to the next leg as you fly past a waypoint".
+- DONE (20 Dec, not tested in DCS; clips sent to Toni to check): Hover > Move Left / Move Right (Toni). The hover point
+  moves crewHoverSideStepFt (10 ft) left / right of the heading target; heading and height kept; Follow stays on.
+  Step call after the last click like the others: cp_moving_left / cp_moving_right ("Moving left/right." spliced from
+  cp_moving_up + cp_turning_left/right), text "moving right 20 ft". Menu after Turn Right (mod, mission copy, port tool).
+  Manual: Hover menu tree and 6.5.x item list - add Move Left / Move Right.
+- DONE (20 Dec): Gazelle ballThreshold 0.4 (was 0.24 since v1.37; Toni set 0.4 by hand). Default, the `or` fallback,
+  the script's BALL_THRESH (mod, mission copy, port tool); P.fixConfig moves a saved 0.12 / 0.24 to 0.4 once
+  (ballThresholdRev = 2), other values kept. Tests: sa342_slipball_test, calls_settings_test.
+- DONE (20 Dec, not tested in DCS): head select stays on through submenus. Menu keys no longer end it; each selection
+  (key or click, menuPress) restarts the 20 s; the slice just selected isn't highlighted again until the head moves to
+  another one. Ends: head key again, wheel closed, 20 s with no selection. navkeys_test updated.
+  Manual 4.2.2: "The key again, any other menu key or 20 seconds without Select ends it" -> "Head select stays on
+  through submenus; the key again, closing the wheel or 20 seconds without a selection ends it."
+
+Resolved (Toni, 20 Dec): the leftover cmd window - Windows' default terminal set to Windows Console Host; no DCSCrew change.
+
+1. Test migration batch 2 (the list above).  2. Manual Fig 7 (Special page) retake.  3. Wheel lock on the menu keys
+only, from the v1.43 key-list log.  4. OH-6A ADF: documented; copilot bearing calls only if Toni wants them.
+
 ## Shelved, low priority (Toni, 17 Dec)
 
 - Joystick buttons for DCSCrew keys: the strip map helper would read the buttons (Windows game-controller interface)
   and pass the presses to DCSCrew; Special page key boxes would take "JOY2 BTN7" with a button capture; a heartbeat
   check would restart the helper in flight. Until then: map buttons to the key combos with the stick's software,
   Joystick Gremlin or VoiceAttack.
+
+## v1.46 (built 22 Dec)
+- DONE (20 Dec, Toni): strip map turn arrow. On a route leg page, a dashed red arrow from the end waypoint toward the
+  next leg shows which way the turn goes. About 2 cm long whatever the map scale (TURN_ARROW_PX = 76 on the 420 px
+  window page, 2 cm at 96 dpi; the same share of the 1200 px kneeboard page), stem as wide as the track line, filled
+  head. Shortened (not below a third) when it would leave the map near the top. None on the last leg or a diversion
+  map. On a right turn the end waypoint's label moves to the left. Shows on existing maps after Rebuild / a new route.
+  Code: kneeboard_core.py (turn_angle, draw_turn_arrow, leg_turn_angle; create_leg_kneeboard turn=),
+  stripmap.py (window_map turn=). Test: test/common/stripmap_turn_arrow_test.py.
+  Manual: add a line to the strip map section when v1.46 is built.
+- DONE (21 Dec, Toni): the DCSCrew icon is 10% smaller (drawn at 90%, centred, transparent round it) so its tile
+  matches the other modules' tiles in the DCS list. All Theme icons (86 px, 38 px, active/select/buy copies).
+  Code: tools/icon/mapicon.py SHRINK.
+- DONE (21 Dec, Toni): Gazelle hover Move Left / Move Right refused while the new hover point would be more than
+  crewHoverMoveMaxM (8 m, Toni 22 Dec: allows two presses) from the aircraft: text "Copilot: Wait for me to get stabilized first" (no voice clip -
+  cp_stabilize_please says the opposite), logged "move right refused ...". Several quick presses had put the point out
+  of limits and he handed back. Two steps from a settled hover (~6.1 m) are accepted; a third waits. Manual: hover paragraph.
+  Code: HoverHold.lua. Test: gazelle/hover_hold_test.py (v1.46 checks).
+
+## v1.47 (built 23 Dec)
+- DONE (22 Dec, Toni): Gazelle copilot has a new voice, ElevenLabs "Ryan" (Yorkshire), 148 clips in Aircraft\SA342\Sounds
+  (+ vol copies) from Toni's lines tools/voice/ryan/lines_gazelle_ryan.txt. Includes the Gazelle's own numbers, word pieces,
+  bandit, reference altitude and radio read-back clips; the other helicopters keep their voices. atc_* unchanged.
+  tools/voice/intercom_chain.sh: TARGET_LUFS option (loudness with a limiter) - Ryan's takes at -17.5 LUFS like the old clips.
+  Manual: credit ElevenLabs / Ryan for the Gazelle copilot (1.3) when built.
+- DONE (22 Dec, Toni): Mi-8 crew voices, ElevenLabs eleven_multilingual_v2 (v4 lost the Russian accent): copilot
+  "Alexey" (129 clips, his own copies of the shared clips too), flight engineer "Lev" (6 fe_* clips), in
+  Aircraft\Mi-8MT\Sounds (+ vol copies); replace the Azure Dmitry / Lev clips. atc_* unchanged.
+  tools/voice/intercom_chain.sh: MAX_BOOST_DB and COMPRESS options; a one-word take too short to measure (-70 LUFS)
+  now gets the peak level only (it was boosted the full amount; Ryan's set was checked: not affected).
+  Manual: credit ElevenLabs / Alexey / Lev for the Mi-8 crew (1.3) when built.
+- DONE (22 Dec, Toni): Special page: Balkans (due 2027) added to the tile-file list (SpecialDefs D.TERRAINS, folder
+  "balkans", file hint "balkan"; ASSUMED map / folder name "Balkans" until it is released). South Atlantic was already
+  there (hidden when not installed). The two columns stay 7 + 7; the 15th row is in the left column, the Crew on /
+  crew calls / head key rows moved down 28 (panel 740) and move back up when 14 or fewer maps are installed
+  (optionsDb callbackOnShowDialog). tools/make_options_dlg.py regenerated. Manual: Figure 7 (Special page screenshot)
+  added, map list sentence with Balkans.
+
+## v1.49 (built 23 Dec; not yet tested in DCS)
+- DONE (23 Dec, Toni; not tested in DCS): Mosquito T1154: tuning keeps you in the navigator's seat for a long time.
+  It can't be done from the pilot's seat: DCS takes the T1154's (and R1155's) controls only from the navigator's
+  seat, so the mod moves you there for the tuning (r1155SeatSwitch). Now George says so when a tuning starts:
+  "Tuning the T eleven fifty-four, stand by." (t1154_tuning.ogg; text only until the clip is made).
+  Code: Radio/T1154.lua M.tune. Test: mosquito/t1154_test.py (v1.49 check).
+  Clip: tools/voice/george/lines_mosquito_george_v149.txt (made 23 Dec, installed).
+- DONE (23 Dec, Toni; not tested in DCS): Mosquito bomb impact reports: one report per stick instead of a line
+  per bomb. Bombs released within 3 s of the one before are a stick; 1 s after the last is down (or lost) the
+  Bombardier gives one line: "4 bombs - mean impact 38 m from target (28 m long)" - the mean of the bombs'
+  distances from the target, and the mean long / short and left / right; "(3 of 4 seen)" if one was lost.
+  George: "Looks like we hit about <n> metres from the target." (rounded to 10 m), "Looks like a direct hit!"
+  under 5 m, "Looks like we missed by over a kilometre." from 995 m. The per-bomb log lines stay (drag
+  calibration). Code: Mosquito_NavigatorAI.lua CREW_TEXT.STICK. Test: mosquito/impact_stick_test.py. Manual: bomb
+  run step 5. Clips: br_hit_about, w_metres_from_target, br_direct_hit, br_missed_km (v149 lines file) - made by Toni
+  23 Dec, installed with t1154_tuning (-17.5 LUFS, vol copies).
+- DONE (23 Dec, Toni; not tested in DCS): Show/Hide Stopwatch key, all aircraft, default none. Special page row
+  "Show/Hide Stopwatch key" on the head select row (the head help text shortened). Does what the strip map's
+  Show/Hide Stopwatch button does (stripMap.toggleClock). A key already used by DCSCrew is refused (logged, listed
+  as refused). Config: stripMapClockShowKey. Code: DCSCrew_core.lua (bind, "smclockshow"), SpecialDefs.lua,
+  SpecialPage.lua, optionsData / optionsDb, make_options_dlg.py -> options.dlg. Test: common/stripmap_clock_test.py.
+  Manual: 4.5.2 Special page table, the defaults table, 5.8 stopwatch. (Figure 7 still shows the page without it.)
+- DONE (23 Dec, Toni): Mosquito texts: "Bombardier: ..." lines now read "Navigator: ..." (22 lines in
+  Mosquito_NavigatorAI.lua - bombs away, bomb run, release point, impact reports). Tests updated
+  (crew_env_test, mission_bridge_test, impact_stick_test).
+
+## v1.48 (built 23 Dec; not yet tested in DCS)
+- DONE (23 Dec, Toni): automatic strip map: the mission's first target is only remembered when it is a route
+  waypoint (WP...). A marker, NEAREST or pasted point picked as the first target now gets its diversion map
+  (Mi-8: an "lz" marker picked from the wheel drew no map until the strip map's Divert button).
+  Code: StripMap.lua autoCheck. Test: common/stripmap_auto_test.py (v1.48 checks).
+- DONE (23 Dec, Toni): crew window: while the frequency (or reference altitude) entry box has the focus - e.g.
+  Radio > Enter VHF AM with the box hidden in the wheel-only view - the wheel's hub button reads "Cancel Entry";
+  clicking it or pressing the Back key closes the entry (box emptied, keyboard unlocked), the window stays open.
+  Before, Back did nothing while the box waited for a frequency. Code: DCSCrew_core.lua (WH.cancelEntry,
+  WH.freqBoxFocused, updateMenu hub label). Test: mi8/keys_test.py (v1.48 checks). Manual 4.4.
+- DONE (23 Dec, Toni; not tested in DCS): Mosquito bomb run - lateral guidance calls by the Navigator, more precise than "Turn
+  left / right for track":
+  - The angle: bearing from the aircraft to the target minus the ground track (as the turn cue), whole degrees.
+    Within +/- 2 deg: "On target." 3 to 5 deg: "Come slightly left / right." 6 deg or more: "Come left / right
+    <n> degrees." (number from the d_ / n_ pieces George already has; "degrees" a new piece).
+  - Order (Toni, 23 Dec): the bomb run's correction slots go speed, altitude, track, speed, altitude,
+    track ... - one call per slot, so each call is followed by a pause before the next; each kind comes every
+    24 s. The slots were 10 s apart (not 3 s: UPDATE_INTERVAL_BOMB is the display); now BOMB_CORRECTION_INTERVAL
+    = 8 s, so each call comes every 24 s, near the 25 s asked for (was 20 s for altitude and speed).
+  - No calls in the last 10 s before the drop (Toni, 23 Dec): from 10 s to release (computeTimeToDrop) the
+    lateral, altitude and speed calls are all quiet, so nothing talks over "Prepare to drop ... drop now!"
+    (5 s long). Today the altitude / speed calls carry on every 3 s right up to the drop.
+  - The ordinary "Turn left / right for track" cue is quiet during the bomb run. Quiet while radar vectors are on
+    (as the turn cue). A text line with the angle as well.
+  - New George clips: br_on_target, br_slightly_left, br_slightly_right, br_come_left, br_come_right, w_degrees -
+    tools/voice/george/lines_mosquito_george_v148.txt - generated by Toni (23 Dec), processed at -17.5 LUFS (phrases
+    150 ms / 0.5 s, br_come_* 150 ms / 0.06 s, w_degrees 20 ms / 0.25 s) and installed in Aircraft/Mosquito/Sounds + vol copies.
+  - Code: Mosquito_NavigatorAI.lua CREW_TEXT.BR_LAT (classify / measure / pieces / text / say), updateBombRunCorrections
+    (BombCalcState.slot), TURN_CUE.step quiet while BombCalcState.active. Test: mosquito/bombrun_lateral_test.py.
+  - Manual: the bomb run steps (step 3) - the track calls, the order, the quiet 10 s.

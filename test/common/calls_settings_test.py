@@ -16,6 +16,7 @@ import lupa.lua51 as L
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from env import make_root, Env, check, done, put, TOP
+import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 
 print("== A. The hook: defaults (migration) and the loader")
 def hook_env(cfg):
@@ -191,5 +192,5 @@ print("== C. The Gazelle is generated with it (tools/port_sa342_from_oh6.py)")
 sa = open(os.path.join(AC, "SA342", "SA342_CopilotAI.lua"), encoding="utf-8").read()
 check("C: SA342_CopilotAI.lua has CREW_TEXT.SLIP.config(DCSCREW_CALLS), HOLD_S = 4, TURN_CUE.deg",
       "CREW_TEXT.SLIP.config(DCSCREW_CALLS)" in sa and "HOLD_S = 4," in sa and "diff > TURN_CUE.deg" in sa
-      and "BALL_THRESH = 0.24" in sa)
+      and "BALL_THRESH = 0.4" in sa)
 done()

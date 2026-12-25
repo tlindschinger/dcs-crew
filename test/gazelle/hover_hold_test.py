@@ -462,6 +462,16 @@ check("still engaged, no sign flip", engaged() and "looks reversed" not in ev("a
 ex("""S = run(H, 60, function(t) AC.gust.f = 0.4 end)""")
 check("steady wind: the integral holds the point (%.2f m)" % ev("S.pos"), ev("S.pos") < 1.0)
 ex("AC.gust.f = 0; S = run(H, 30)")
+# v1.44 (Toni's v1.43 test: after a turn the crosswind needed more than 6 deg of bank - drifted 15 m, handed back)
+ex("""S = run(H, 90, function(t) AC.gust.r = 1.6 * math.min(1, t / 20) end)""")   # the crosswind builds as he turns
+check("v1.44 strong crosswind building over 20 s (needs ~9 deg of bank): held (%.2f m now, max %.2f m), still engaged" % (ev("S.pos"), ev("S.maxPos")),
+      ev("S.pos") < 1.5 and ev("S.maxPos") < 10 and engaged())
+ex("AC.gust.r = 0; S = run(H, 40)")
+ex("""S = run(H, 90, function(t) AC.gust.r = 1.6 end)""")
+check("v1.44 the same crosswind all at once: pushed off (max %.2f m) but held below the 15 m hand-back, back on the point (%.2f m)" % (ev("S.maxPos"), ev("S.pos")),
+      ev("S.maxPos") < 15 and ev("S.pos") < 1.5 and engaged())
+check("v1.45 crewHoverMaxTiltDeg 15, crewHoverCyclicAuthority 0.35", ev("H.DEFAULTS.crewHoverMaxTiltDeg") == 15 and ev("H.DEFAULTS.crewHoverCyclicAuthority") == 0.35)
+ex("AC.gust.r = 0; S = run(H, 40)")
 
 # --- 5. stick moves ignored, Control hands back ---------------------------
 print("== pilot inputs ignored")
@@ -669,18 +679,18 @@ check("in the first 3 s the bank 9 deg off the engage attitude: hands back %r" %
 ex("H = fresh(); H.command('toggle'); S = run(H, 5); AC.p = 12; S = run(H, 5)")
 check("after 3 s a 12 deg/s roll kick is the hold's job: still holding", engaged())
 ex("""H = fresh(); H.command('toggle'); S = run(H, 5); TR0 = AC.trim[2014]; T5 = AC.t; MB, PE = 0, 0
-      S = run(H, 20, function() AC.trim[2014] = TR0 - math.min(0.24, 0.03 * (AC.t - T5))
+      S = run(H, 20, function() AC.trim[2014] = TR0 - math.min(0.42, 0.03 * (AC.t - T5))
         if H.engaged then MB = math.max(MB, math.abs(AC.ph - AC.ph0)); PE = math.sqrt((AC.x - 100) ^ 2 + (AC.z + 50) ^ 2) end end)""")
-check("the roll trim drifts past the 0.2 authority (0.03 a second to 0.24): hands back %r, %.1f m off, bank within %.1f deg"
+check("v1.45 the roll trim drifts past the 0.35 authority (0.03 a second to 0.42): hands back %r, %.1f m off, bank within %.1f deg"
       % (ev("lastText()")[:90], ev("PE"), ev("MB")),
       not engaged() and "cyclic (roll) is at my control limit" in ev("lastText()") and ev("PE") < 15 and ev("MB") < 10
       and "roll at the authority limit" in ev("allLog()"))
-ex("H = fresh(); H.command('toggle'); S = run(H, 5); AC.trim[2014] = AC.trim[2014] - 0.3; MB = 0; S = run(H, 5, function() if H.engaged then MB = math.max(MB, math.abs(AC.ph)) end end)")
-check("a sudden 0.3 roll trim jump (more than the authority): the 20 deg bank exit (%r, bank %.1f while holding)" % (ev("lastText()")[:70], ev("MB")),
-      not engaged() and "beyond my limits" in ev("lastText()") and ev("MB") < 25)
-check("exit defaults: bank 20, pitch 15, position 15 m; early 3 s / 8 deg / 15 deg/s; saturation 1 s",
+ex("H = fresh(); H.command('toggle'); S = run(H, 5); AC.trim[2014] = AC.trim[2014] - 0.5; MB = 0; S = run(H, 5, function() if H.engaged then MB = math.max(MB, math.abs(AC.ph)) end end)")
+check("v1.45 a sudden 0.5 roll trim jump (more than the 0.35 authority): hands back (%r, bank %.1f while holding)" % (ev("lastText()")[:70], ev("MB")),
+      not engaged() and ("beyond my limits" in ev("lastText()") or "diverging" in ev("lastText()") or "control limit" in ev("lastText()")) and ev("MB") < 35)
+check("exit defaults: bank 30, pitch 25 (v1.45), position 15 m; early 3 s / 8 deg / 15 deg/s; saturation 1 s",
       (ev("H.DEFAULTS.crewHoverExitBankDeg"), ev("H.DEFAULTS.crewHoverExitPitchDeg"), ev("H.DEFAULTS.crewHoverExitPosM"),
-       ev("H.DEFAULTS.crewHoverEarlyS"), ev("H.DEFAULTS.crewHoverEarlyDeg"), ev("H.DEFAULTS.crewHoverEarlyRateDeg"), ev("H.DEFAULTS.crewHoverSatS")) == (20, 15, 15, 3, 8, 15, 1))
+       ev("H.DEFAULTS.crewHoverEarlyS"), ev("H.DEFAULTS.crewHoverEarlyDeg"), ev("H.DEFAULTS.crewHoverEarlyRateDeg"), ev("H.DEFAULTS.crewHoverSatS")) == (30, 25, 15, 3, 8, 15, 1))
 
 # --- 7b. a more / less sensitive helicopter than the stand-in's tuning ---
 print("== sensitivity")
@@ -715,6 +725,14 @@ check("a wrong config sign is found and flipped; with the v1.32 15 deg pitch exi
       % ("holds %.2f m" % ev("S.pos") if engaged() else ev("lastText()")[:60]),
       "pitch looks reversed" in ev("allLog()") and ((engaged() and ev("S.pos") < 1.0) or "you have control" in ev("lastText()")))
 
+# --- v1.45 Toni's v1.44 log (20 Dec): small swings and a slow saturation no longer hand back ----------
+import os as _os
+OSC_SRC = open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "../../mod/Mods/Services/DCSCrew/Aircraft/SA342/Hover/HoverHold.lua")).read()
+check("v1.45 oscillation guard: OSC_MIN 4, OSC_GROW 1.35, hand back at 25 deg (Toni's 0.5 / -0.7 / 2.5 and 3.0 / -4.1 / 4.9 no longer count)",
+      "local OSC_MIN, OSC_GROW, OSC_DEAD, OSC_HANDBACK = 4, 1.35, 0.5, 25" in OSC_SRC)
+check("v1.45 saturation exit needs 2 deg / 3 m of growth (Toni's 0.6 -> 1.1 deg no longer hands back)",
+      ev("H.DEFAULTS.crewHoverSatGrowDeg") == 2 and ev("H.DEFAULTS.crewHoverSatGrowM") == 3)
+
 # --- 8b. oscillation guard -------------------------------------------------
 print("== oscillation guard")
 ex("H = fresh({ sens = 5 }); H.command('toggle'); S = run(H, 60)")
@@ -722,9 +740,9 @@ lg = ev("allLog()")
 check("roll far too sensitive (x5): the guard halves the roll gains (logged), bank max %.1f, then holds (%.2f m)" % (ev("S.maxBank"), ev("S.pos")),
       "roll oscillating (bank error peaks" in lg and "roll gains halved" in lg and engaged() and ev("S.maxBank") < 20 and ev("S.pos") < 1)
 ex("H = fresh(); for k, v in pairs(V130) do CONFIG[k] = v end; AC.gust.r = 0.3; H.command('toggle'); S = run(H, 30)")
-check("Toni's case (v1.30 gains) with the guard: halved, still growing - hands back early: %r (bank max %.1f while holding, < 30)"
+check("Toni's case (v1.30 gains) with the guard: hands back early (v1.45: the early-divergence exit gets there first): %r (bank max %.1f while holding, < 30)"
       % (ev("lastText()")[:60], ev("S.maxBankEng or 0")),
-      not engaged() and "the roll is oscillating" in ev("lastText()") and ev("S.maxBankEng or 0") < 30 and "roll gains halved" in ev("allLog()")
+      not engaged() and ("the roll is oscillating" in ev("lastText()") or "diverging" in ev("lastText()")) and ev("S.maxBankEng or 0") < 30
       and "you have control" in ev("lastText()").lower())
 
 # --- 8c. the raw log: 4 a second for 20 s, with the rates and the P / D / I terms --------
@@ -1018,6 +1036,7 @@ ex("run(H, 30); VOICE, TEXTS = {}, {}; H.command('down'); H.command('down'); run
 check("'Moving down' with the final target", stepVoices() == ["cp_moving_down.ogg"] and ev("allText()").count("moving down to") == 1)
 ex("run(H, 30); VOICE, TEXTS = {}, {}; for i = 1, 6 do H.command('right') end; run(H, 0.5); H.command('toggle'); run(H, 3)")
 check("handed back before the quiet period: no step call", not engaged() and stepVoices() == [] and "step calls dropped" in ev("allLog()"))
+
 ex("H.command('toggle'); run(H, 3); VOICE, TEXTS = {}, {}; run(H, 3)")
 check("re-engaged: the old clicks don't come back", stepVoices() == [])
 ex("for i = 1, 4 do H.command('down') end; run(H, 0.2)")
@@ -1041,9 +1060,44 @@ check("a 10 ft limit: the generic clip", "cp_low_limit.ogg" in lowVoices() and "
 ex("CONFIG.crewHoverMinTargetFt = nil; run(H, 2)")
 ex("H = cruiseAC(100); H.command('level'); run(H, 3); VOICE = {}; H.command('right'); run(H, 2)")
 check("Level Flt: step click refused, no call", engaged() and stepVoices() == [] and "for the hover hold" in ev("lastText()"))
+# --- v1.44 Move Left / Move Right (Toni, 20 Dec): the hover point 10 ft sideways --------------------
+print("== v1.44 Move Left / Move Right")
+check("default crewHoverSideStepFt 10", ev("H.DEFAULTS.crewHoverSideStepFt") == 10)
+ex("H = fresh(); H.command('toggle'); S = run(H, 20); P0 = { x = H.hold().px, z = H.hold().pz }; HD0 = H.hold().hdgTarget; VOICE, TEXTS = {}, {}")
+ex("H.command('moveright'); run(H, 0.1); H.command('moveright'); run(H, 0.1); H.command('moveright'); run(H, 0.3)")
+ex("DX, DZ = H.hold().px - P0.x, H.hold().pz - P0.z; HR = math.rad(HD0); SIDE = -DX * math.sin(HR) + DZ * math.cos(HR); FWD = DX * math.cos(HR) + DZ * math.sin(HR)")
+check("3 x Move Right in a row: two accepted, the point 20 ft (%.2f m) right of the nose, none forward (%.2f m); heading target kept" % (ev("SIDE"), ev("FWD")),
+      abs(ev("SIDE") - 20 * FT) < 0.01 and abs(ev("FWD")) < 0.01 and abs(ev("H.hold().hdgTarget") - ev("HD0")) < 0.01)
+# v1.46 (Toni, 21-22 Dec): several presses in a row put the point out of limits and he handed back; 8 m allows two
+check("v1.46 default crewHoverMoveMaxM 8", ev("H.DEFAULTS.crewHoverMoveMaxM") == 8)
+check("v1.46 the third press before he has caught up: refused, 'Wait for me to get stabilized first', logged",
+      ev("allText()").count("Wait for me to get stabilized first") == 1 and "move right refused: the hover point would be" in ev("allLog()"))
+check("no call before the quiet period", stepVoices() == [])
+ex("run(H, 1.0)")
+check("one 'Moving right' after the last accepted click, text 'moving right 20 ft'", stepVoices() == ["cp_moving_right.ogg"]
+      and ev("allText()").count("moving right 20 ft") == 1 and "step calls: sideways 2 right, 0 left" in ev("allLog()"))
+ex("S = run(H, 40); VOICE, TEXTS = {}, {}; H.command('moveright'); run(H, 2)")
+check("v1.46 settled on the new point: the next Move Right is accepted", stepVoices() == ["cp_moving_right.ogg"]
+      and "Wait for me" not in ev("allText()"))
+ex("for i = 1, 6 do H.command('moveright'); run(H, 0.1) end; run(H, 2)")
+ex("PFAR = math.sqrt((AC.x - H.hold().px)^2 + (AC.z - H.hold().pz)^2)")
+check("v1.46 six quick presses: the point never more than 8 m from the aircraft (%.2f m), still engaged" % ev("PFAR"),
+      ev("PFAR") <= 8.0 and engaged())
+ex("S = run(H, 40)")
+ex("DX, DZ = AC.x - P0.x, AC.z - P0.z; SIDE = -DX * math.sin(HR) + DZ * math.cos(HR); PERR = math.sqrt((AC.x - H.hold().px)^2 + (AC.z - H.hold().pz)^2)")
+check("the helicopter moves to it and holds (%.2f m right, %.2f m from the point), still engaged" % (ev("SIDE"), ev("PERR")),
+      ev("SIDE") > 30 * FT - 0.5 and ev("PERR") < 0.5 and engaged())
+ex("VOICE, TEXTS = {}, {}; H.command('moveleft'); run(H, 2)")
+check("Move Left: 'Moving left', 10 ft", stepVoices() == ["cp_moving_left.ogg"] and "moving left 10 ft" in ev("allText()"))
+ex("run(H, 40); VOICE, TEXTS = {}, {}; H.command('moveleft'); run(H, 0.3); H.command('moveright'); run(H, 2)")   # v1.46: settled first
+check("left then right (net zero): no call", stepVoices() == [] and "net zero, no call" in ev("allLog()"))
+ex("H.command('toggle'); run(H, 3); H = cruiseAC(100); H.command('level'); run(H, 3); VOICE = {}; H.command('moveleft'); run(H, 2)")
+check("Level Flt: Move refused", stepVoices() == [] and "for the hover hold" in ev("lastText()"))
+ex("H.command('level'); run(H, 3)")
+
 import os as _os
 SND = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "../../mod/Mods/Services/DCSCrew/Aircraft/SA342/Sounds")
-_clips = ["cp_turning_left.ogg", "cp_turning_right.ogg", "cp_moving_up.ogg", "cp_moving_down.ogg", "cp_hands_off.ogg",
+_clips = ["cp_turning_left.ogg", "cp_turning_right.ogg", "cp_moving_up.ogg", "cp_moving_down.ogg", "cp_moving_left.ogg", "cp_moving_right.ogg", "cp_hands_off.ogg",
           "cp_low_limit_5ft.ogg", "cp_low_limit.ogg", "cp_stabilize_please.ogg"]
 _have = [c for c in _clips if _os.path.exists(_os.path.join(SND, c))]
 check("step call, hands-off, low-limit and stabilize clips in Sounds/ with vol80/60/40/20 copies", len(_have) == len(_clips) and all(_os.path.exists(_os.path.join(SND, v, c)) for c in _clips for v in ("vol80", "vol60", "vol40", "vol20")))
@@ -1454,6 +1508,69 @@ check("v1.37 default crewHoverStabilizeEveryS 5", ev("H.DEFAULTS.crewHoverStabil
 _src = open(HOVER).read()
 check("v1.37 %s named once as a string in HoverHold.lua, and in the Sounds folder (+ vol80/60/40/20, real Ogg)" % STAB, _src.count('"%s"' % STAB) == 1
       and all(open(os.path.join(MOD, "Aircraft", "SA342", "Sounds", d, STAB), "rb").read(4) == b"OggS" for d in ("", "vol80", "vol60", "vol40", "vol20")))
+
+print("== v1.43 Follow Viviane / Athos")
+ex(r"""
+SIGHT = 120
+AC_ADI = 0
+local arg0, dev0 = argument, getDevice
+function argument(n)
+  if n == 218 then return AC_ADI end
+  if n == 118 then
+    if math.abs(AC_ADI - 0.33) > 0.05 then return 0.25 end       -- not CAM: the bar shows something else
+    local d = ((SIGHT - AC.psi + 540) % 360) - 180
+    return math.max(-0.68, math.min(0.68, d / 3 * 0.68))
+  end
+  return arg0(n)
+end
+function getDevice(n)
+  local d = dev0(n)
+  if not d then return nil end
+  local pca = d.performClickableAction
+  d.performClickableAction = function(self, cmd, v) pca(self, cmd, v); if n == 9 and cmd == 3007 and not ADI_STUCK then AC_ADI = v end end
+  return d
+end
+""")
+ex("H = fresh(); H.command('follow')")
+check("v1.43 Follow before the hover: 'use Hover Control first'", "use Hover Control first" in ev("lastText()") and not ev("H.hold().follow"))
+ex("H = fresh(); H.command('toggle'); S = run(H, 3); SIGHT = 120; AC_ADI = 0; H.command('follow')")
+check("v1.43 Follow: ADI selector to CAM (9:3007=0.33), 'following the Viviane, ADI on CAM', status",
+      "9:3007=0.33" in ev("allClicks()") and "following the Viviane, ADI on CAM" in ev("lastText()") and "following the Viviane" in ev("H.status"))
+ex("MAXR = 0; S = run(H, 25, function() if math.abs(AC.r) > MAXR then MAXR = math.abs(AC.r) end end)")
+err = (ev("SIGHT") - ev("AC.psi") + 540) % 360 - 180
+check("v1.43 Follow: turns from 090 onto the sight 120 (now %.2f, %.2f deg off), at most the hover turn rate (%.1f deg/s)" % (ev("AC.psi"), err, ev("MAXR")),
+      abs(err) < 0.7 and ev("MAXR") < ev("H.DEFAULTS.crewHoverTurnDegS") + 2)
+check("v1.43 Follow: the hover position held in the turn (max %.2f m)" % ev("S.maxPos"), ev("S.maxPos") < 1.0)
+ex("SIGHT = 95; S = run(H, 20)")
+err = (ev("SIGHT") - ev("AC.psi") + 540) % 360 - 180
+check("v1.43 Follow: the sight slewed left to 095 - follows (now %.2f)" % ev("AC.psi"), abs(err) < 0.7)
+check("v1.43 Follow: bar logged", "follow: bar " in ev("allLog()"))
+ex("H.command('follow')")
+check("v1.43 Follow again: stops, selector back to ART (9:3007=0), said", ev("H.hold().follow") is None and ev("allClicks()").endswith("9:3007=0")
+      and "stopped following the Viviane" in ev("lastText()"))
+ex("H.command('follow'); S = run(H, 2); H.command('left')")
+check("v1.43 Turn Left stops Follow (selector back) and turns 10 left", ev("H.hold().follow") is None and ev("allClicks()").endswith("9:3007=0")
+      and abs(((ev("H.hold().hdgTarget") - ev("AC.psi") + 10) + 540) % 360 - 180) < 3)
+ex("S = run(H, 10); H.command('follow'); S = run(H, 2); H.command('toggle')")
+check("v1.43 handing back stops Follow quietly, selector back", ev("H.hold().follow") is None and ev("allClicks()").endswith("9:3007=0")
+      and "stopped following" not in ev("lastText()"))
+ex("H = fresh(); H.command('toggle'); S = run(H, 3); ADI_STUCK = true; AC_ADI = 0; H.command('follow'); S = run(H, 2); ADI_STUCK = nil")
+check("v1.43 selector doesn't reach CAM: says so, stops", ev("H.hold().follow") is None and "didn't go to CAM" in ev("allText()"))
+ex("H = fresh(); H.command('toggle'); S = run(H, 3); AC_ADI = 0.66")
+ex("H.command('follow'); S = run(H, 3); H.command('follow')")
+check("v1.43 selector put back where the pilot had it (VHF 0.66)", ev("allClicks()").endswith("9:3007=0.66"))
+ex("""H = fresh(); H.command('toggle'); S = run(H, 3)
+local sd = Export.LoGetSelfData; Export.LoGetSelfData = function() local d = sd(); d.Name = 'SA342L'; return d end
+AC_ADI = 0; H.command('follow'); Export.LoGetSelfData = sd""")
+check("v1.43 SA342L: following the Athos", "following the Athos" in ev("allText()"))
+ex("""H.command('follow'); local sd = Export.LoGetSelfData; Export.LoGetSelfData = function() local d = sd(); d.Name = 'SA342Mistral'; return d end
+H.command('follow'); Export.LoGetSelfData = sd""")
+check("v1.43 Mistral: no sight to follow", "no sight to follow" in ev("lastText()") and ev("H.hold().follow") is None)
+ex("H = cruiseAC(80); H.command('level'); S = run(H, 3); H.command('follow')")
+check("v1.43 Level Flt: Follow refused (hover only)", "for the hover hold" in ev("lastText()"))
+_cp = open(os.path.join(MOD, "Aircraft", "SA342", "SA342_CopilotAI.lua")).read()
+check("v1.43 crew script: Hover page item 'Follow Viviane' (SA342M) / 'Follow Athos' (SA342L), not Mistral / Minigun",
+      '(tn == "SA342M" and "Viviane") or (tn == "SA342L" and "Athos")' in _cp and 'hoverCmd("follow")' in _cp)
 
 try: _os.remove(_hh134)
 except OSError: pass

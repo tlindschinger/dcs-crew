@@ -4,7 +4,7 @@
 #      event queue (bounded, dropped count), poll text is data only, more event ids on request
 #      (S_EVENT_HIT / SHOT: initiator / target as name, coalition, point; the weapon's type and
 #      target, and DCSCREW_BRIDGE.weapon(k) for its live state), stop.
-#   2. The hook side alone: protected mission (probe fails) -> not started; no agent file; parse.
+#   2. The hook side alone: v1.40 protected mission -> bridge through 'server'; no agent file; parse.
 #   3. The full hook, Sandbox mode (Special page) in single player, every crew aircraft: the bridge
 #      comes up; F10 marks placed in the mission state reach the crew (TGT marker set, DCT Marker
 #      item); a DF350 mark starts a transmitter in the mission state, removing it stops it; the
@@ -12,11 +12,11 @@
 #      out F10 marks / DF beacons / flares and (16 Dec) hit / gunfire calls / bomb reports; a hit on
 #      us -> "We're hit", enemy shooting start close by and a shot at us -> "Taking fire"; Mosquito:
 #      a bomb released by us is followed through the bridge to the impact report.
-#   4. No bridge: protected mission (Sandbox answers as release 1), MP client; host: bridge.
+#   4. v1.40: protected mission -> bridge; 'server' refused -> release 1 answers; MP client: none; host: bridge.
 #   4b. v1.36 (Toni's v1.35 log): the Gazelle (sandbox-first) in Auto in single player gets the
 #      bridge too - F10 marks, DF350 mark, Divert Beacon, ADF to DF Mark, Signal Flares, "We're hit",
 #      "Taking fire"; the load / startup log lines say sandbox-first and whether the bridge is up.
-#      Gazelle on an MP client / in a protected mission: no bridge, logged why; items say "not available".
+#      Gazelle on an MP client: no bridge, logged why; items say "not available". v1.40: protected: bridge.
 #   5. Mission end stops it; an older agent's name-only event still works.
 # Stand-ins only, not DCS.
 import os, sys
@@ -121,15 +121,15 @@ function mk(answer, path)
 end
 function logs(s) local n = 0 for _, l in ipairs(LOGS) do if l:find(s, 1, true) then n = n + 1 end end return n end
 ''')
-h.execute("B = mk(function(st, c) if st == 'mission' then return 'Invalid state name', false end return 'x', true end)")
-ok, why = h.eval("B.start('t')")
-check("protected mission ('mission' state: Invalid state name): not started, logged", not ok and why == "protected"
-      and not h.eval("B.up()") and h.eval("logs('not started - the mission state doesn')") == 1)
-check("  nothing sent to the 'server' state", list(h.eval("SENT").values()) == ["mission"])
+h.execute("B = mk(function(st, c) if st == 'mission' then return 'Invalid state name', false end return 'DCSCrew bridge 1', true end)")
+ok = h.eval("B.start('t')")
+check("v1.40: protected mission ('mission' state blocked): the bridge comes up through 'server' (Toni, 19 Dec)",
+      ok and h.eval("B.up()") and "mission" not in list(h.eval("SENT").values()))
+h.execute("B.stop('t')")
 h.execute("B = mk(function() return 'ok', true end, '/nonexistent/agent.lua')")
 ok, why = h.eval("B.start('t')")
 check("agent file missing: not started", not ok and why == "agent missing")
-h.execute("B = mk(function(st, c) if st == 'mission' then return 'ok', true end return '', true end)")
+h.execute("B = mk(function(st, c) return '', true end)")
 ok, why = h.eval("B.start('t')")
 check("the agent doesn't answer: not started", not ok and why == "no answer")
 check("parse: data only (no globals in the poll text)", h.eval("B.parse('{ os.exit() }')") is None
@@ -137,7 +137,7 @@ check("parse: data only (no globals in the poll text)", h.eval("B.parse('{ os.ex
 check("call / poll while down: nothing", h.eval("select(2, B.call('markToAll', 1))") == "no mission bridge"
       and h.eval("#B.poll(10)") == 0)
 
-print("== 2b. v1.39: autoexec.cfg read to tell a missing line from a protected mission")
+print("== 2b. v1.40: autoexec.cfg lists (DCS 2.9.18+): userhooks in allow_unsafe_api, server in allow_dostring_in")
 import tempfile
 AE = os.path.join(tempfile.mkdtemp(), "autoexec.cfg")
 h.execute(f"""
@@ -145,40 +145,41 @@ function mkA(answer)
   SENT = {{}}
   return MK({{ log = function(s) LOGS[#LOGS + 1] = s end, agentPath = {AGENT!r}, autoexecPath = {AE!r},
               dostring = function(st, c) SENT[#SENT + 1] = st; return answer(st, c) end }})
-end""")
-def miss(text): return list(h.eval("B.autoexecMissing")(text).values())
-check("autoexecMissing: both lines -> none missing",
-      miss('net.allow_dostring_in("server")\nnet.allow_dostring_in("mission")\n') == [])
-check("autoexecMissing: a commented-out line doesn't count", miss('-- net.allow_dostring_in("mission")\nnet.allow_dostring_in("server")') == ["mission"])
-check("autoexecMissing: single quotes, spaces, other lines kept apart",
-      miss("net.allow_dostring_in ( 'mission' )\nnet.allow_dostring_in('export')") == ["server"])
-check("autoexecMissing: no file -> both", miss(None) == ["server", "mission"])
-check("linesText: both", h.eval("B.linesText({ 'server', 'mission' })") == 'net.allow_dostring_in("server") and ("mission")')
-BLOCK = "function(st, c) if st == 'mission' then return 'Invalid state name', false end return 'x', true end"
-open(AE, "w").write('net.allow_dostring_in("server")\n')
-h.execute("LOGS = {}"); h.execute(f"B = mkA({BLOCK})")
+end
+function MV(t) local r = {{}} for i, m in ipairs(t) do r[i] = m.value end return table.concat(r, ",") end""")
+def miss(text):
+    h.globals().TXT = text
+    return h.eval("MV(B.autoexecMissing(TXT))")
+TONI = 'if not net then net = {} end\nnet.allow_unsafe_api = { "userhooks", }\nnet.allow_dostring_in = { "server", }\n'
+check("autoexecMissing: Toni's file (both lists, no mission) -> nothing missing", miss(TONI) == "")
+check("autoexecMissing: server commented out inside the list -> server",
+      miss('net.allow_unsafe_api = { "userhooks" }\nnet.allow_dostring_in = {\n  -- "server",\n  "export",\n}') == "server")
+check("autoexecMissing: the old call form doesn't count -> both",
+      miss('net.allow_dostring_in("server")\nnet.allow_dostring_in("mission")') == "userhooks,server")
+check("autoexecMissing: table.insert form counts (what the .bat adds)",
+      miss("table.insert(net.allow_unsafe_api, 'userhooks')\ntable.insert(net.allow_dostring_in, \"server\")") == "")
+check("autoexecMissing: no file -> both", miss(None) == "userhooks,server")
+check("linesText: both", h.eval("B.linesText(B.autoexecMissing(nil))") ==
+      '"userhooks" in net.allow_unsafe_api and "server" in net.allow_dostring_in')
+NOANS = "function(st, c) return 'not allowed', false end"
+open(AE, "w").write('net.allow_unsafe_api = { "userhooks", }\n')
+h.execute("LOGS = {}"); h.execute(f"B = mkA({NOANS})")
 ok, why = h.eval("B.start('t')")
-check("mission line missing: reason autoexec, B.missing = mission, logged with the line and the .bat",
-      not ok and why == "autoexec" and list(h.eval("B.missing").values()) == ["mission"]
-      and h.eval("logs('not started - autoexec.cfg has no net.allow_dostring_in(\"mission\") line')") == 1
-      and h.eval("logs('Set up autoexec.cfg for DCSCrew.bat')") == 1
-      and h.eval("logs('protected mission?')") == 0)
+check("server missing, the agent doesn't answer: reason autoexec, B.missing = server, logged with the .bat, only 'server' tried",
+      not ok and why == "autoexec" and h.eval("MV(B.missing)") == "server"
+      and h.eval("logs('not started - autoexec.cfg has no \"server\" in net.allow_dostring_in')") == 1
+      and h.eval("logs('Set up autoexec.cfg for DCSCrew.bat')") == 1 and list(h.eval("SENT").values()) == ["server"])
 os.remove(AE)
-h.execute("LOGS = {}"); h.execute(f"B = mkA({BLOCK})")
+h.execute("LOGS = {}"); h.execute(f"B = mkA({NOANS})")
 ok, why = h.eval("B.start('t')")
-check("no autoexec.cfg: reason autoexec, both lines named, 'not found' logged",
-      not ok and why == "autoexec" and list(h.eval("B.missing").values()) == ["server", "mission"]
-      and h.eval("logs('autoexec.cfg not found, needs net.allow_dostring_in(\"server\") and (\"mission\")')") == 1)
-open(AE, "w").write('net.allow_dostring_in("server")\nnet.allow_dostring_in("mission")\n')
-h.execute("LOGS = {}"); h.execute(f"B = mkA({BLOCK})")
+check("no autoexec.cfg: reason autoexec, both named, 'not found' logged",
+      not ok and why == "autoexec" and h.eval("MV(B.missing)") == "userhooks,server"
+      and h.eval("logs('autoexec.cfg not found, needs \"userhooks\" in net.allow_unsafe_api and \"server\" in net.allow_dostring_in')") == 1)
+open(AE, "w").write(TONI)
+h.execute("LOGS = {}"); h.execute(f"B = mkA({NOANS})")
 ok, why = h.eval("B.start('t')")
-check("both lines there, mission state blocked: protected mission as before", not ok and why == "protected"
-      and h.eval("logs('protected mission?')") == 1)
-open(AE, "w").write('net.allow_dostring_in("mission")\n')
-h.execute("LOGS = {}"); h.execute("B = mkA(function(st, c) if st == 'mission' then return 'ok', true end return 'not allowed', false end)")
-ok, why = h.eval("B.start('t')")
-check("server line missing (mission answers, the agent doesn't): reason autoexec, server named",
-      not ok and why == "autoexec" and list(h.eval("B.missing").values()) == ["server"])
+check("file fine but no answer: 'no answer', nothing about protected missions", not ok and why == "no answer"
+      and h.eval("logs('protected')") == 0)
 
 CE = open(os.path.join(HERE, "crew_env_test.py"), encoding="utf-8").read()   # its helpers: make_env, msgs, answer ...
 exec(CE[CE.index("OD_LUA = r'''"):CE.index("for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:")])
@@ -237,18 +238,18 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
     check(f"{key}:   said '{said}'", e.logs(said))
     e.mission.execute("fire({ id = 27, idx = 4243 })"); e.frames(1)
     check(f"{key}: mark removed -> stopRadioTransmission", any(c.a[1] == rt[0].a[7] for c in mcalls(e, "stopRadioTransmission")) if rt else False)
-    ok, got = answer(e, "Divert>Airfields>Kutaisi")
+    ok, got = answer(e, "Nearest>Airfields>Kutaisi")
     near = [c for c in mcalls(e, "markToAll") + mcalls(e, "markToGroup") if "Nearest" in str(c.a[2])]
-    check(f"{key}: Divert > Airfields > Kutaisi: the Nearest mark drawn in the mission state", ok and near
+    check(f"{key}: Nearest > Airfields > Kutaisi: the Nearest mark drawn in the mission state", ok and near
           and "no Nearest mark" not in got)
     e.frames(1)
     n0 = len(mcalls(e, "signalFlare"))
-    ok, got = answer(e, "Divert>Signal Flares"); e.frames(6)
+    ok, got = answer(e, "Nearest>Signal Flares"); e.frames(6)
     check(f"{key}: Signal Flares -> signalFlare in the mission state (green)", ok and len(mcalls(e, "signalFlare")) > n0
           and mcalls(e, "signalFlare")[-1].a[2] == 0 and "not available" not in got)
     n0 = len(mcalls(e, "radioTransmission"))
     k0 = len(msgs(e))
-    ok, got = answer(e, "Divert>Divert Beacon"); e.frames(2)
+    ok, got = answer(e, "Nearest>Divert Beacon"); e.frames(2)
     check(f"{key}: Divert Beacon -> radioTransmission in the mission state", ok and len(mcalls(e, "radioTransmission")) > n0
           and e.logs(f"{crew}: DF beacon on at Kutaisi"))
     check(f"{key}: no 'not available' answers", not [x for x in msgs(e) if "not available in Sandbox mode" in x])
@@ -290,29 +291,43 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
         check("Mosquito: our bomb's shot event -> the weapon is tracked (no 'no target' line)",
               tgt and not e.logs("impact not scored"))
         e.mission.execute(f"BOMB.p = {{ x = {fx} + 400, y = 0.5, z = {fz} + 30 }}"); e.frames(2)
-        imp = e.logs("Bombardier: Bomb 1 (500 lb GP) impact")
-        check("Mosquito: the bomb at ground level -> 'Bombardier: Bomb 1 (500 lb GP) impact ... from ...'", len(imp) == 1)
+        # v1.49: one report per stick, 1 s after the last bomb is down; "Navigator:" (was "Bombardier:")
+        for _ in range(40):
+            if e.logs("Navigator: Bomb (500 lb GP) - impact"): break
+            e.frames(1)
+        imp = e.logs("Navigator: Bomb (500 lb GP) - impact")
+        check("Mosquito: the bomb at ground level -> 'Navigator: Bomb (500 lb GP) - impact ... from ...' (v1.49: per stick)", len(imp) == 1)
         if not imp: print("    ", [x for x in msgs(e) if "Bomb" in x][-3:])
         check("Mosquito: weapon state asked through the bridge (DCSCREW_BRIDGE.weapon)", e.mission.eval("DCSCREW_BRIDGE.wn") >= 2)
         i = src_.index("function CREW_TEXT.TGT.autoMark(pos)")
         check("Mosquito: AUTO TARGET is a trigger.action.markToAll (goes through the bridge; static)",
-              'trigger.action.markToAll(id, "AUTO TARGET", pos, true, "")' in src_[i:i + 300])
+              'trigger.action.markToAll(id, "AUTO TARGET", pos, true, "")' in src_[i:i + 500])
 
-print("== 4. No bridge: protected mission, MP client; host: bridge")
+print("== 4. Protected mission: bridge (v1.40); MP client: none; host: bridge")
 e = make_env(["UH-1H"], "UH-1H", "102", "sandbox", protected=True)
+e.mission.execute(REC)
 e.frames(8)
-check("protected + Sandbox: no bridge (logged why), no agent", e.logs("mission bridge: not started - the mission state doesn't answer")
-      and not e.ev("CL().bridgeOn()") and e.mission.eval("DCSCREW_BRIDGE") is None)
-note = " ".join(m_ for m_ in msgs(e) if "Sandbox mode - " in m_)
-check("protected: the note lists F10 marks, DF beacons, Signal Flares, \"We're hit\", \"Taking fire\"; no DCS messages",
-      all(x in note for x in ["F10 map marks", "Divert Beacon", "Signal Flares", "We're hit", "Taking fire"]) and "DCS message area" not in note)
+check("v1.40: protected + Sandbox: bridge up through 'server' (Toni, 19 Dec: F10 marks and DF work there)",
+      e.ev("CL().bridgeOn()") and e.logs("mission bridge: up") and e.mission.eval("DCSCREW_BRIDGE") is not None
+      and not e.logs("the mission state doesn't answer"))
 cw = open(os.path.join(CLIENT_DIR, "ClientWorld.lua"), encoding="utf-8").read()
 i = cw.index("local function missileCheck()")
 check("client world: no missile stand-in shot event while the bridge is up (the real shot comes through it; static)",
       "if Bm and Bm.up() then return end" in cw[i:i + 400])
 e.run(PRESS_LUA)
-ok, got = answer(e, "Divert>Signal Flares")
-check("protected: Signal Flares 'not available in Sandbox mode' (release 1)", ok and "Signal flares not available in Sandbox mode." in got)
+ok, got = answer(e, "Nearest>Airfields>Kutaisi"); e.frames(1)
+ok, got = answer(e, "Nearest>Signal Flares"); e.frames(6)
+check("protected: Signal Flares through the bridge", mcalls(e, "signalFlare"))
+NOSRV = "local d = net.dostring_in; net.dostring_in = function(s, c) if s == 'server' then return 'not allowed', false end return d(s, c) end"
+e = make_env(["UH-1H"], "UH-1H", "102", "sandbox")
+e.run(NOSRV); e.run("HANDLER.onMissionLoadEnd()"); e.frames(8)
+note = " ".join(m_ for m_ in msgs(e) if "Sandbox mode - " in m_)
+check("no bridge: the note lists F10 marks, DF beacons, Signal Flares, \"We're hit\", \"Taking fire\"; no DCS messages",
+      not e.ev("CL().bridgeOn()") and all(x in note for x in ["F10 map marks", "Divert Beacon", "Signal Flares", "We're hit", "Taking fire"])
+      and "DCS message area" not in note)
+e.run(PRESS_LUA)
+ok, got = answer(e, "Nearest>Signal Flares")
+check("no bridge: Signal Flares 'not available in Sandbox mode' (release 1)", ok and "Signal flares not available in Sandbox mode." in got)
 e = make_env(["OH-6A"], "OH-6A", "102", None)
 e.run("DCS.isMultiplayer = function() return true end; DCS.isServer = function() return false end")
 e.run("HANDLER.onMissionLoadEnd()"); e.frames(10)
@@ -324,19 +339,20 @@ e.mission.execute(REC)
 e.frames(8)
 check("host + Sandbox: bridge up", e.ev("CL().bridgeOn()") and e.logs("mission bridge: up"))
 e.run(PRESS_LUA)
-ok, got = answer(e, "Divert>Airfields>Kutaisi"); e.frames(1)
-ok, got = answer(e, "Divert>Signal Flares"); e.frames(6)
+ok, got = answer(e, "Nearest>Airfields>Kutaisi"); e.frames(1)
+ok, got = answer(e, "Nearest>Signal Flares"); e.frames(6)
 check("host: Signal Flares through the bridge", mcalls(e, "signalFlare"))
 
-print("== 4c. v1.39: autoexec.cfg without the mission line: the note once per mission")
-e = make_env(["UH-1H"], "UH-1H", "102", None, protected=True)
-open(e.root + "/Config/autoexec.cfg", "w").write('net.allow_dostring_in("server")\n')
-e.frames(8)
-NOTE = 'DCSCrew: add net.allow_dostring_in("mission") to Saved Games\\DCS\\Config\\autoexec.cfg for map marks, flares, DF beacons and hit calls.'
+print("== 4c. v1.40: autoexec.cfg without \"server\": the note once per mission")
+e = make_env(["UH-1H"], "UH-1H", "102", None)
+open(e.root + "/Config/autoexec.cfg", "w").write('net.allow_unsafe_api = { "userhooks", }\nnet.allow_dostring_in = { "mission", }\n')
+e.run(NOSRV); e.run("HANDLER.onMissionLoadEnd()"); e.frames(8)
+NOTE = ('DCSCrew: autoexec.cfg needs "server" in net.allow_dostring_in for map marks, flares, DF beacons and hit calls.'
+        ' Run "Set up autoexec.cfg for DCSCrew.bat" (Saved Games\\DCS\\Mods\\Services\\DCSCrew), then restart DCS.')
 def shown(e): return len([x for x in e.log() if x.startswith("client message") and NOTE in x])
-check("no bridge; log names the missing line, not 'protected mission?'", not e.ev("CL().bridgeOn()")
-      and e.logs('autoexec.cfg has no net.allow_dostring_in("mission") line') and not e.logs("protected mission?"))
-check("on-screen note: add the line to autoexec.cfg for map marks, flares, DF beacons and hit calls", shown(e) == 1)
+check("no bridge; log names what is missing, nothing about protected missions", not e.ev("CL().bridgeOn()")
+      and e.logs('autoexec.cfg has no "server" in net.allow_dostring_in') and not e.logs("protected mission?"))
+check("on-screen note: what autoexec.cfg needs and the .bat", shown(e) == 1)
 e.run("if CL().slotChange then CL().slotChange() end"); e.frames(8)
 check("still once in this mission", shown(e) == 1)
 
@@ -376,12 +392,12 @@ for typ, mode in [("SA342L", None), ("SA342M", "auto"), ("SA342M", "sandbox")]:
           len(rt) == 1 and rt[0].a[5] == 350000 and e.logs("DF beacon set on 350 kHz (no vehicle)"))
     ok, got = answer(e, "Radio>ADF to DF Mark"); e.frames(2)
     check(f"Gazelle: Radio > ADF to DF Mark answers, not 'not available' ({got[:90]!r})", ok and "not available" not in got)
-    ok, got = answer(e, "Divert>Airfields>Kutaisi"); e.frames(1)
+    ok, got = answer(e, "Nearest>Airfields>Kutaisi"); e.frames(1)
     n0 = len(mcalls(e, "signalFlare"))
-    ok, got = answer(e, "Divert>Signal Flares"); e.frames(6)
+    ok, got = answer(e, "Nearest>Signal Flares"); e.frames(6)
     check("Gazelle: Signal Flares -> signalFlare in the mission state", ok and len(mcalls(e, "signalFlare")) > n0 and "not available" not in got)
     n0 = len(mcalls(e, "radioTransmission"))
-    ok, got = answer(e, "Divert>Divert Beacon"); e.frames(2)
+    ok, got = answer(e, "Nearest>Divert Beacon"); e.frames(2)
     check("Gazelle: Divert Beacon -> radioTransmission in the mission state", ok and len(mcalls(e, "radioTransmission")) > n0
           and e.logs("Copilot: DF beacon on at Kutaisi"))
     me = e.ev("W().env.world.getPlayer():getName()")
@@ -404,19 +420,17 @@ e.run("HANDLER.onMissionLoadEnd()"); e.frames(10)
 check("Gazelle on an MP client: no bridge, no agent, logged why", not e.ev("CL().bridgeOn()")
       and e.mission.eval("DCSCREW_BRIDGE") is None and e.logs("mission bridge: not started - multiplayer client"))
 e.run(PRESS_LUA)
-ok, got = answer(e, "Divert>Signal Flares")
+ok, got = answer(e, "Nearest>Signal Flares")
 check(f"Gazelle MP client: Signal Flares 'not available on a multiplayer client' ({got[:80]!r})", ok and "not available on a multiplayer client" in got)
 e = make_env(["SA342"], "SA342L", "102", None, protected=True)
+e.mission.execute(REC)
 e.frames(8)
-check("Gazelle in a protected mission: no bridge (the probe), logged why", not e.ev("CL().bridgeOn()")
-      and e.mission.eval("DCSCREW_BRIDGE") is None and e.logs("mission bridge: not started - the mission state doesn't answer"))
-check("Gazelle protected: startup line 'sandbox-first: mission bridge not started - protected ...'",
-      e.logs("sandbox-first: mission bridge not started - protected"))
+check("v1.40: Gazelle in a protected mission: bridge up", e.ev("CL().bridgeOn()") and e.mission.eval("DCSCREW_BRIDGE") is not None)
+check("Gazelle protected: startup line 'sandbox-first: mission bridge up'", e.logs("sandbox-first: mission bridge up"))
 e.run(PRESS_LUA)
-ok, got = answer(e, "Divert>Signal Flares")
-check(f"Gazelle protected: Signal Flares 'not available in Sandbox mode' ({got[:80]!r})", ok and "Signal flares not available in Sandbox mode" in got)
-ok, got = answer(e, "Divert>Divert Beacon")
-check(f"Gazelle protected: Divert Beacon answers 'not available' ({got[:90]!r})", ok and "not available" in got)
+ok, got = answer(e, "Nearest>Airfields>Kutaisi"); e.frames(1)
+ok, got = answer(e, "Nearest>Signal Flares"); e.frames(6)
+check("Gazelle protected: Signal Flares through the bridge", mcalls(e, "signalFlare"))
 check("Gazelle protected: no errors", not errors(e))
 
 print("== 5. Mission end; an older agent's name-only hit event")

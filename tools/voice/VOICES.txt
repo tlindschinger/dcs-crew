@@ -1,0 +1,36 @@
+DCSCrew - ElevenLabs voices
+===========================
+
+Run in PowerShell, from C:\DCSCrewVoice. The script asks for your API key, or reads ELEVENLABS_API_KEY.
+Takes already in the --out folder are skipped. Add --only name1,name2 to make just those lines,
+and --dry-run to see what would be made (and the characters) without spending credits.
+
+Voice          Who                         Model                    Voice ID
+-------------  --------------------------  -----------------------  --------------------
+George         Mosquito Navigator          eleven_v4 (default)      JBFqnCBsd6RMkjVDRZzb
+Ryan           Gazelle copilot             eleven_v4 (default)      EvfUC5EzfWjmoPWebkXG
+Alexey         Mi-8 copilot                eleven_multilingual_v2   sb6hIJZu1Cu9UKHIMUdc
+Lev            Mi-8 flight engineer        eleven_multilingual_v2   c4SXHtM2HtgFXyqxb5Yp
+
+(UH-1H and OH-6A keep the Gemini voices; ATC is unchanged.)
+Alexey and Lev need --model eleven_multilingual_v2: with eleven_v4 they lose the Russian accent.
+
+
+George (Mosquito Navigator)
+  python voice\elevenlabs_tts.py voice\george\<lines file>.txt --voice JBFqnCBsd6RMkjVDRZzb --out takes_george
+
+Ryan (Gazelle copilot)
+  python voice\elevenlabs_tts.py voice\ryan\lines_gazelle_ryan.txt --voice EvfUC5EzfWjmoPWebkXG --out takes_ryan
+
+Alexey (Mi-8 copilot)
+  python voice\elevenlabs_tts.py voice\mi8\lines_mi8_copilot.txt --voice sb6hIJZu1Cu9UKHIMUdc --model eleven_multilingual_v2 --out takes_mi8_cp
+
+Lev (Mi-8 flight engineer)
+  python voice\elevenlabs_tts.py voice\mi8\lines_mi8_engineer.txt --voice c4SXHtM2HtgFXyqxb5Yp --model eleven_multilingual_v2 --out takes_mi8_fe
+
+
+Re-taking one or two lines (example):
+  python voice\elevenlabs_tts.py voice\mi8\lines_mi8_copilot.txt --voice sb6hIJZu1Cu9UKHIMUdc --model eleven_multilingual_v2 --only cp_pedal_left,cp_pedal_right --out takes_mi8_cp2
+  (Use a new --out folder, or delete the old take first: an existing take is skipped.)
+
+Then zip the takes folder and send it to Claude to process and install.

@@ -1,0 +1,134 @@
+# DCSCrew Mosquito Navigator, ElevenLabs voice George. file name | text
+# Lines marked '# CHECK' are guesses: listen to the current clip and correct the wording.
+greeting | Navigator here Skipper. Intercom is working. I am ready when you are.    # CHECK
+i_have_control | I have control.    # CHECK
+you_have_control | You have control.    # CHECK
+alt_on | On altitude.    # CHECK
+alt_50_high | Fifty feet high.
+alt_50_low | Fifty feet low.
+alt_100_high | A hundred feet high.
+alt_100_low | A hundred feet low.
+alt_200_high | Two hundred feet high.
+alt_200_low | Two hundred feet low.
+alt_over200_high_1 | Over two hundred feet high.
+alt_over200_low_1 | Over two hundred feet low.
+spd_on | On speed.
+spd_10_fast | Ten knots fast.
+spd_10_slow | Ten knots slow.
+spd_20_fast | Twenty knots fast.
+spd_20_slow | Twenty knots slow.
+spd_over20_fast_1 | Over twenty knots fast.
+spd_over20_slow_1 | Over twenty knots slow.
+prepare_to_drop | Prepare to drop... steady... steady... drop now!    # CHECK
+drop_now_short | Now. Now. Now.    # CHECK
+bombs_away | Bombs away!
+bomb_panel_set | Bomb panel setup complete.    # CHECK
+fuel_calc | Still working out the fuel burn, Boss.    # CHECK
+fuel_low | Fuel's getting low Boss. Time we headed for home.    # CHECK
+fuel_short | Boss, we haven't the fuel to reach the target.    # CHECK
+w_at_target | At the target.
+radio_warming_up | Radio is warming up, stand by.
+r1155_tuned_to | R eleven fifty-five tuned to
+Left Pedal Boss | Left pedal please, Boss.    # CHECK
+Right Pedal Boss | Right pedal please, Boss.    # CHECK
+5_height above | Five feet.    # CHECK
+10_height above | Ten feet.    # CHECK
+d_0 | Zero.
+d_1 | One.
+d_2 | Two.
+d_3 | Three.
+d_4 | Four.
+d_5 | Five.
+d_6 | Six.
+d_7 | Seven.
+d_8 | Eight.
+d_9 | Nine.
+n_10 | Ten.
+n_11 | Eleven.
+n_12 | Twelve.
+n_13 | Thirteen.
+n_14 | Fourteen.
+n_15 | Fifteen.
+n_16 | Sixteen.
+n_17 | Seventeen.
+n_18 | Eighteen.
+n_19 | Nineteen.
+n_20 | Twenty
+n_30 | Thirty
+n_40 | Forty
+n_50 | Fifty
+n_60 | Sixty
+n_70 | Seventy
+n_80 | Eighty
+n_90 | Ninety
+n_hundred | hundred
+decimal | decimal
+kilohertz | kilohertz.
+bandit_1 | Bandit, one o'clock.
+bandit_1_high | Bandit, one o'clock high.
+bandit_1_low | Bandit, one o'clock low.
+bandit_2 | Bandit, two o'clock.
+bandit_2_high | Bandit, two o'clock high.
+bandit_2_low | Bandit, two o'clock low.
+bandit_3 | Bandit, three o'clock.
+bandit_3_high | Bandit, three o'clock high.
+bandit_3_low | Bandit, three o'clock low.
+bandit_4 | Bandit, four o'clock.
+bandit_4_high | Bandit, four o'clock high.
+bandit_4_low | Bandit, four o'clock low.
+bandit_5 | Bandit, five o'clock.
+bandit_5_high | Bandit, five o'clock high.
+bandit_5_low | Bandit, five o'clock low.
+bandit_6 | Bandit, six o'clock.
+bandit_6_high | Bandit, six o'clock high.
+bandit_6_low | Bandit, six o'clock low.
+bandit_7 | Bandit, seven o'clock.
+bandit_7_high | Bandit, seven o'clock high.
+bandit_7_low | Bandit, seven o'clock low.
+bandit_8 | Bandit, eight o'clock.
+bandit_8_high | Bandit, eight o'clock high.
+bandit_8_low | Bandit, eight o'clock low.
+bandit_9 | Bandit, nine o'clock.
+bandit_9_high | Bandit, nine o'clock high.
+bandit_9_low | Bandit, nine o'clock low.
+bandit_10 | Bandit, ten o'clock.
+bandit_10_high | Bandit, ten o'clock high.
+bandit_10_low | Bandit, ten o'clock low.
+bandit_11 | Bandit, eleven o'clock.
+bandit_11_high | Bandit, eleven o'clock high.
+bandit_11_low | Bandit, eleven o'clock low.
+bandit_12 | Bandit, twelve o'clock.
+bandit_12_high | Bandit, twelve o'clock high.
+bandit_12_low | Bandit, twelve o'clock low.
+taking_fire | Taking fire!    # CHECK
+we_hit | We're hit!    # CHECK
+Turn Left for Track | Turn left for track.    # CHECK
+Turn Right for Track | Turn right for track.    # CHECK
+radio_tuned_to | Radio tuned to
+adf_tuned_to | A D F tuned to
+ref_200_above | Two hundred feet above.
+ref_200_below | Two hundred feet below.
+ref_500_above | Five hundred feet above.
+ref_500_below | Five hundred feet below.
+ref_1000_above | One thousand feet above.
+ref_1000_below | One thousand feet below.
+ref_100m_above | One hundred metres above.
+ref_100m_below | One hundred metres below.
+ref_300m_above | Three hundred metres above.
+ref_300m_below | Three hundred metres below.
+w_and | and
+w_endurance | Endurance
+w_fuel | Fuel
+w_hour | hour
+w_hours | hours
+w_kilometre | kilometre
+w_kilometres | kilometres
+w_mile | mile
+w_miles | miles
+w_minute | minute
+w_minutes | minutes
+w_minute_to_run | minute to run.
+w_minutes_to_run | minutes to run.
+w_percent | percent
+w_range | Range
+w_steer | Steer

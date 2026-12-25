@@ -82,7 +82,7 @@ io.open = function(p, m) return realopen((p:gsub("\\", "/")), m) end
 local realdofile = dofile
 dofile = function(p) return realdofile((p:gsub("\\", "/"))) end
 log = {INFO=1, ERROR=2, WARNING=3, write=function(_, _, m) LOG[#LOG+1] = m end}
-DCSCREW_DEFAULT_CREW_ENV = "mission"   -- v1.38 f: Auto = Sandbox in DCS; these tests stay on the mission state
+DCSCREW_DEFAULT_CREW_ENV = "mission"   -- not moved to the Sandbox path yet (v1.43 batch 1: test/common partly)
 net = {log=function(m) LOG[#LOG+1] = m end, dostring_in=function(s, c) return py_dostring_in(s, c) end}
 T = 0; TYPE = nil
 STOPS = 0
@@ -107,6 +107,8 @@ local function widget(spec)
   for _, f in ipairs{"setSkin","setHasCursor","addPositionCallback","setPosition"} do w[f] = function() end end
   function w:setVisible(v) self.visible = v end
   function w:addMouseUpCallback(f) self.cb = f end
+  function w:addMouseEnterCallback(f) self.entercb = f end; function w:addMouseLeaveCallback(f) self.leavecb = f end   -- v1.40
+  function w:enter() if self.entercb then self.entercb(self) end end; function w:leave() if self.leavecb then self.leavecb(self) end end
   function w:click() if self.cb then self.cb(self) end end
   function w:addFocusCallback(f) self.focuscb = f end
   function w:addKeyDownCallback(f) self.keycb = f end

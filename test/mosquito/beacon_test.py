@@ -115,7 +115,7 @@ check("message says no vehicle", any("(no vehicle)" in m for m in msgs(mission))
 mark(mission, 900, "", ev=27)
 check("removed -> stopRadioTransmission", mission.eval("TX['MosquitoCrew_DF_900']") is None)
 
-print("== 6. Divert > DF beacon at divert airfield (flare point, no vehicle) + R1155 tuned")
+print("== 6. Nearest > DF beacon at divert airfield (flare point, no vehicle) + R1155 tuned")
 mission.execute("""
 local function ab(id, name, x, z) return {getID=function() return id end, getName=function() return name end,
   getDesc=function() return {category=0} end, getRunways=function() return {{length=2400}} end,
@@ -123,7 +123,7 @@ local function ab(id, name, x, z) return {getID=function() return id end, getNam
 coalition.getAirbases = function() return {ab(22, 'Kutaisi', 20000, 0), ab(23, 'Senaki-Kolkhi', 40000, 0)} end
 MSG = {}; FLARES = {}; trigger.action.signalFlare = function(p) FLARES[#FLARES+1] = p end""")
 nav = mission.eval("find(nil, 'Navigator')").id
-div = mission.eval(f"find({nav}, 'Divert')").id
+div = mission.eval(f"find({nav}, 'Nearest')").id
 items = [c.name for c in mission.eval(f"children({div})").values()]
 print("    Divert:", items)
 check("Divert menu has the toggle", "Divert Beacon" in items)
@@ -151,7 +151,7 @@ m = msgs(mission); print("    messages:", m[:3])
 check("message", any("DF beacon on at Kutaisi, 5.500 Mc/s" in x for x in m))
 check("R1155 not retuned by the toggle", abs(hook.eval("SIM.freq()") - 5500000) > 2000 and not any("tuning the R1155" in x for x in m))
 dtune = mission.eval(f"find({div}, 'Tune Radios')").id
-check("Divert > Tune R1155 > Tune DF Beacon / Tune ATC Freq", [c.name for c in mission.eval(f"children({dtune})").values()] == ["R1155 to Beacon", "R1155 to ATC", "T1154 to ATC", "Both to ATC"])
+check("Nearest > Tune R1155 > Tune DF Beacon / Tune ATC Freq", [c.name for c in mission.eval(f"children({dtune})").values()] == ["R1155 to Beacon", "R1155 to ATC", "T1154 to ATC", "Both to ATC"])
 mission.execute(f"MSG = {{}}; find({dtune}, 'R1155 to Beacon').cmd()"); hook.execute("frames(12)")
 check("Tune DF Beacon -> 5.5 Mc/s", abs(hook.eval("SIM.freq()") - 5500000) < 2000 and any("tuned to 5.5" in x and "Kutaisi" in x for x in msgs(mission)))
 mission.execute(f"MSG = {{}}; find({dtune}, 'R1155 to ATC').cmd()"); hook.execute("frames(12)")

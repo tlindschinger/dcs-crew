@@ -71,7 +71,7 @@ io.open = function(p, m) return realopen((p:gsub("\\", "/")), m) end
 local realdofile = dofile
 dofile = function(p) return realdofile((p:gsub("\\", "/"))) end
 log = {INFO=1, ERROR=2, WARNING=3, write=function(_, _, m) LOG[#LOG+1] = m end}
-DCSCREW_DEFAULT_CREW_ENV = "mission"   -- v1.38 f: Auto = Sandbox in DCS; these tests stay on the mission state
+DCSCREW_DEFAULT_CREW_ENV = "mission"   -- not moved to the Sandbox path yet (v1.43 batch 1: test/common partly)
 net = {log=function(m) LOG[#LOG+1] = m end, dostring_in=function(s, c) return py_dostring_in(s, c) end}
 T = 0; TYPE = nil
 STOPS = 0
@@ -457,9 +457,19 @@ nav = mission.eval("find(nil, 'Navigator')").id
 mission.eval(f"find({nav}, 'Bomb Run')").cmd()
 hook.execute("allFrames(3)")
 clicks = list(mission.eval("CLICKS").values()); print("    clicks:", clicks)
-check("9 cockpit clicks in order (cover ... station 4, 17/3001)", clicks[:2] == ["5/3059/1", "5/3061/1"] and clicks[-1] == "17/3001/-1" and len(clicks) == 9)
+check("13 cockpit clicks in order (cover ... station 4, doors lever 0,-1,0,-1,0)", clicks[:2] == ["5/3059/1", "5/3061/1"]
+      and clicks[-5:] == ["17/3001/0", "17/3001/-1", "17/3001/0", "17/3001/-1", "17/3001/0"] and len(clicks) == 13)
 check("flag 7701 consumed", mission.eval("FLAGS['7701']") == 0)
 check("'Bomb panel setup complete' message", any("Bomb panel setup complete" in m for m in mission.eval("MSG").values()))
+# v1.45 (Toni, 20 Dec): Bomb Run again = stop: flag 7701 = 2, MosquitoAuto pushes the bomb doors lever up
+mission.execute("CLICKS = {}")
+mission.eval(f"find({nav}, 'Bomb Run')").cmd()
+check("v1.45 stop: flag 7701 = 2", mission.eval("FLAGS['7701']") == 2)
+hook.execute("allFrames(2)")
+clicks = list(mission.eval("CLICKS").values()); print("    clicks:", clicks)
+check("v1.45 stop: bomb doors lever release, up, release, up, release (17/3001), flag consumed",
+      clicks == ["17/3001/0", "17/3001/1", "17/3001/0", "17/3001/1", "17/3001/0"] and mission.eval("FLAGS['7701']") == 0)
+check("v1.45 stop: logged", any("Bomb doors lever up - doors closing" in l for l in hook.eval("LOG").values()))
 hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
 check("window: Bomb panel: built in", "Bomb panel: built in" in hook.eval("WINDOW.NavText.text"))
 

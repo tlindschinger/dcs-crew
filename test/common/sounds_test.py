@@ -1,6 +1,7 @@
 # DCSCrew v1.01 offline test: sound lookup, Aircraft\<type>\Sounds first, then Common\Sounds.
 # Stand-ins only (test/common/env.py), not DCS.
 from env import make_root, Env, check, done, put
+import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 
 def path_of(e, name):
     hits = [p for _, n, p in e.played() if n == name]

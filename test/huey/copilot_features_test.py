@@ -35,9 +35,12 @@ print("== 1. LZ / PZ brief")
 # LZ ground 250 m; wind 10 m/s towards +z (east) -> from 270 grid, 19 kt
 mission.execute("land.getHeight = function(p) if p.x == 30000 then return 250 end return 100 end")
 clear(); mark(40, "", ev=25); mark(40, "LZ Alpha")
+check("v1.40: first LZ mark placed: no brief yet (Toni: it came twice)", briefs() == [])
+_dct = [n for n in names(sub(nav, "DCT Marker")) if "LZ" in n.upper()]
+clear(); click(sub(nav, "DCT Marker"), _dct[0] if _dct else "LZ Alpha")
 b = briefs()
 print("   ", b[0].replace("\n", " | ") if b else "(no brief)")
-check("first LZ mark: brief on its own (it becomes the active marker)", len(b) == 1 and b[0].startswith("Copilot: LZ Alpha brief"))
+check("v1.40: selected in DCT Marker: one brief", len(b) == 1 and b[0].startswith("Copilot: LZ Alpha brief"))
 check("brief: elevation 820 ft (250 m)", b and "Elevation 820 ft" in b[0])
 check("brief: wind from ~270 / 19 kt", b and re.search(r"Wind 2[67]\d\S* / 19 kt", b[0]))
 check("brief: approach heading into wind", b and re.search(r"Approach heading 2[67]\d\S* \(into wind\)", b[0]))
@@ -105,7 +108,7 @@ ABS = { ab(22, 'Kutaisi', 0, 20000, 0, rw(2500)), ab(24, 'Short Strip', 0, 9000,
         ab(25, 'FARP London', 1, 5000, 0, {}), ab(26, 'Pad 2', 1, 6000, 0, {}), ab(27, 'Pad 3', 1, 7000, 0, {}),
         ab(28, 'Pad 4', 1, 8000, 0, {}), ab(29, 'Pad 5', 1, 8500, 0, {}), ab(30, 'Ship', 2, 1000, 0, {}) }
 coalition.getAirbases = function() return ABS end""")
-div = sub(nav, "Divert")
+div = sub(nav, "Nearest")
 rl = sub(div, "RWY Length")
 check("RWY Length items", names(rl) == ["All Sites", "2000 ft RWY", "4000 ft RWY"])
 sa = sub(div, "Airfields")
@@ -240,8 +243,15 @@ print("== 5. DF<kHz> marks")
 cases = {"DF350": 350000, "df 350": 350000, "DF350KHZ": 350000, "DF350K": 350000, "DF350KC": 350000, "DF1,5M": 1500000,
          "DF1.5MHZ": 1500000, "DF305.5": 305500, "DF99": None, "DF0": None, "DF3000M": None, "DF350X": None, "DF": None, "350": None}
 for t, want in cases.items():
-    got = mission.eval(f"CT.DF.parse({t!r})")
+    got = mission.eval(f"(CT.DF.parse({t!r}))")
     check(f"DF.parse({t!r}) = {want}", got == want)
+# v1.40 (Toni, 19 Dec): MHz / FM beacons. No unit 30.00-75.00 = MHz FM; FM suffix optional; 30-75 MHz is FM
+for t, want in {"DF30.30": (30300000, 1), "df30.30fm": (30300000, 1), "DF 30.30 FM": (30300000, 1), "DF75": (75000000, 1),
+                "DF251.0MHz": (251000000, 0), "df251.0mhz": (251000000, 0), "DF251": (251000, 0), "DF40MHZ": (40000000, 1),
+                "DF76": (None, None)}.items():
+    got = tuple(mission.eval(f"{{CT.DF.parse({t!r})}}").values()) or (None, None)
+    check(f"v1.40: DF.parse({t!r}) = {want}", got == want)
+check("v1.40: format 30.300 MHz FM", mission.eval("CT.DF.format(30300000, 1)") == "30.300 MHz FM")
 check("format: 350 kHz / 1.500 MHz", mission.eval("CT.DF.format(350000)") == "350 kHz" and mission.eval("CT.DF.format(1500000)") == "1.500 MHz")
 clear(); mark(50, "", ev=25); mark(50, "DF350", x=10000, z=0); hook.execute("frames(3)")
 m = msgs(mission)
@@ -282,7 +292,7 @@ tr = sub(div, "Tune Radios")
 for set_, item in [("VHF", "VHF AM to ATC"), ("UHF", "UHF to ATC"), ("FM", "VHF FM to ATC")]:
     hook.execute("RADIO_CALLS = {}; LOG = {}")
     click(tr, item); hook.execute("frames(12)")
-    check(f"Divert > Tune Radios > {item} -> 'af|{set_}|22|Kutaisi'", radio_calls(hook) == [f"af|{set_}|22|Kutaisi"])
+    check(f"Nearest > Tune Radios > {item} -> 'af|{set_}|22|Kutaisi'", radio_calls(hook) == [f"af|{set_}|22|Kutaisi"])
 hook.execute("frames(3)")
 check("all three on Kutaisi -> 8718 = 227", mission.eval("trigger.misc.getUserFlag('8718')") == 227)
 

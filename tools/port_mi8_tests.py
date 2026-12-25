@@ -117,7 +117,7 @@ FIXES = [
     ("copilot_features_test.py", """mission.eval("trigger.misc.getUserFlag('9718')") == 227)""", """mission.eval("trigger.misc.getUserFlag('9718')") == 226)"""),
     ("vectors_test.py", """check("UHF too -> 9718 = 223", mission.eval("trigger.misc.getUserFlag('9718')") == 223)""",
      """check("R-863 retuned to the UHF frequency (one set) -> 9718 = 222", mission.eval("trigger.misc.getUserFlag('9718')") == 222)"""),
-    ("vectors_test.py", "Divert > Tune Radios sets R-863, UHF or R-828 to it", "Divert > Tune Radios sets the R-863 or R-828 to it"),
+    ("vectors_test.py", "Nearest > Tune Radios sets R-863, UHF or R-828 to it", "Nearest > Tune Radios sets the R-863 or R-828 to it"),
     # radio stand-in with the Mi-8 sets (Mi8Radios.lua SETS): R-863 (VHF, "UHF" = the same set on a UHF
     # frequency), R-828 (FM), Jadro (HF), ARK-9 (ADF), ARK-UD (ARKUD); tunedTo bit 1 = R-863 on the VHF, 2 = R-863 on the UHF frequency, 4 = R-828
     ("radio_stub.py", """local M = { SETS = { "VHF", "UHF", "FM", "VOR", "ADF" }, status = "stub radios", FREQ = {}, TX = nil }""",

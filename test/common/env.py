@@ -44,9 +44,9 @@ def make_root(aircraft=None, sounds=None, common_sounds=None, layout="services")
     for a, names in (sounds or {}).items():
         for n in names: put(mod + "/Aircraft/" + a + "/Sounds/" + n, "x " + a)
     for n in (common_sounds or []): put(mod + "/Common/Sounds/" + n, "x common")
-    # v1.39: the mission bridge reads autoexec.cfg (both lines there = a blocked mission state is a
-    # protected mission); test/common/mission_bridge_test.py removes lines to test the note
-    put(root + "/Config/autoexec.cfg", 'net.allow_dostring_in("server")\nnet.allow_dostring_in("mission")\n')
+    # v1.40: the mission bridge reads autoexec.cfg when its agent doesn't answer - Toni's file (DCS 2.9.18+ lists)
+    put(root + "/Config/autoexec.cfg", 'if not net then net = {} end\nnet.allow_unsafe_api = { "userhooks", }\n'
+        'net.allow_dostring_in = { "server", }\n')
     return root
 
 
@@ -55,9 +55,12 @@ def put(path, text):
     open(path, "w", encoding="utf-8").write(text)
 
 
+MISSION_PATH = False     # v1.43: True = this test still runs the crew in the stand-in mission state
+
 STANDINS = r'''
--- v1.38 f: Auto = Sandbox in DCS; the older crew tests stay on the mission state unless the config says (crew_env_test sets it)
-DCSCREW_DEFAULT_CREW_ENV = "mission"
+-- v1.43: the Sandbox path by default, as in DCS. A test not moved yet sets env.MISSION_PATH = True (the
+-- test-only mission-state crew load; DCSCREW_DEFAULT_CREW_ENV = "mission", never set in DCS)
+DCSCREW_DEFAULT_CREW_ENV = nil
 LOG, PLAYED, CALLBACKS, SPAWNS = {}, {}, {}, {}
 EXPORT_CALLS = {}
 -- v1.24: no real programs from the offline hook (the helper start at DCS start-up); tests
@@ -77,8 +80,8 @@ DCS = {getRealTime=function() return T end, getModelTime=function() return T end
        isMultiplayer=function() return false end, isServer=function() return false end,
        getCurrentMission=function() return {mission={theatre="Caucasus", date={Year=1944, Month=6}}} end,
        setUserCallbacks=function(h) CALLBACKS[#CALLBACKS+1] = h; if not HANDLER then HANDLER = h end end,
-       lockKeyboardInput=function() LOCKED = true end, unlockKeyboardInput=function() LOCKED = false end}
-Input = {getDeviceKeys=function() return {"a", "b"} end, getKeyboardDeviceName=function() return "Keyboard" end,
+       lockKeyboardInput=function(k) LOCKED = true; LOCKED_KEYS = k end, unlockKeyboardInput=function() LOCKED = false end}
+Input = {getDeviceKeys=function() return {"a", "b", "d", "s", "w", "q", "n", "Space"} end, getKeyboardDeviceName=function() return "Keyboard" end,
          getEnvTable=function() return {Actions={}} end, getUiLayerCommandKeyboardKeys=function() return {} end}
 -- every Export call is counted (cockpit reads); plausible values
 local function count(name) EXPORT_CALLS[name] = (EXPORT_CALLS[name] or 0) + 1 end
@@ -110,6 +113,10 @@ local function widget(spec)
   function w:setSkin(s) self.skin = s end
   function w:setVisible(v) self.visible = v end
   function w:addMouseUpCallback(f) self.cb = f end
+  function w:addMouseEnterCallback(f) self.entercb = f end                    -- v1.40: the wheel's mouse hover
+  function w:addMouseLeaveCallback(f) self.leavecb = f end
+  function w:enter() if self.entercb then self.entercb(self) end end
+  function w:leave() if self.leavecb then self.leavecb(self) end end
   function w:click() if self.cb then self.cb(self) end end
   function w:addFocusCallback(f) self.focuscb = f end
   function w:addKeyDownCallback(f) self.keycb = f end
@@ -185,6 +192,7 @@ class Env:
         g.py_tick = lambda t: m.execute(f"runUntil({t})")
         g.WD = root + "/"
         h.execute(STANDINS)
+        if MISSION_PATH: h.execute('DCSCREW_DEFAULT_CREW_ENV = "mission"')   # v1.43: a test not moved yet
         if run_hook: self.load_hook()
 
     def load_hook(self):
@@ -213,6 +221,10 @@ class Env:
     # v1.18: NavText only shows with Options; v1.35: in the LESS (wheel-only) view the bar is hidden too
     def shown(self): return bool(self.hook.eval("WINDOW.Box.visible") or self.hook.eval("WINDOW.MenuBox.visible"))
     def export_calls(self): return self.hook.eval("exportCalls()")
+    def crew_loads(self):
+        """v1.43: crew scripts loaded - into this PC's world (Sandbox, as in DCS) or sent to the mission state"""
+        return len(self.logs("into this client's world")) + len(self.scripts_sent())
+
     def scripts_sent(self): return [c for c in self.mission_calls if "a_do_script" in c]
     def config_file(self):
         p = self.root + "/Config/DCSCrewConfig.lua"

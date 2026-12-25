@@ -37,7 +37,7 @@ check("open on the top menu", not hidden() and title().startswith("Copilot") and
 check("all 8 copilot top items on one page, no More", len(top) == 8 and vis(8) and not vis(9)
       and not any("More" in b for b in top) and " (1/" not in title())
 check("copilot items: Control (the autopilot), Divert, Radio, Status, Settings; no Bomb Run", [b.replace(" >", "") for b in top]
-      == ["Nav Updates", "DCT Marker", "DCT Waypoint", "Control", "Divert", "Radio", "Status", "Settings"]
+      == ["Nav Updates", "DCT Marker", "DCT Waypoint", "Control", "Nearest", "Radio", "Status", "Settings"]
       and not any("Bomb" in b for b in top))
 pos = [bounds(f"Menu{i}") for i in range(1, 10)]   # slot positions are fixed even when slots 8, 9 are hidden; print("    slots:", pos)
 check("v1.01: slot 1 top-centre at r 168, box 114 x 34", pos[0] == (183, 53, 114, 34))
@@ -63,10 +63,10 @@ check("v1.18: window 480 x 610 (v1.24: waypoint rows) (menu panel at y 0, no sta
       and bounds("EditRefAlt")[1] == 480 and bounds("RefInfo")[1] == 480
       and tuple(hook.eval("{WINDOW.MenuBox:getBounds()}").values())[1:4:2] == (0, 558)
       and tuple(hook.eval("{WINDOW.Box:getBounds()}").values())[1] == 560)
-check("v0.26: wheel buttons transparent, highlighted text white, others amber",
+check("v0.26: wheel buttons transparent, highlighted text white, others amber (v1.40: also on mouse hover)",
       sk(1).bkg.center_center == "0x00000000" and sk(1).text.color == "0xffffffff"
       and sk(2).bkg.center_center == "0x00000000" and sk(2).text.color == "0xd8b030ff"
-      and sk(2, "hover").text.color == "0xffffffff")
+      and sk(2, "hover").text.color == "0xd8b030ff")   # v1.40: hover keeps amber (white vanished)
 check("first slot highlighted", marked() == [top[0]])
 
 print("== 3. D clockwise, A anticlockwise, W selects, S back")

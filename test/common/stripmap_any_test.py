@@ -367,7 +367,7 @@ check("Copilot loaded into this client's world, nothing sent to the server",
 print("== 11. UH-1H single player with the Copilot running: crew behaviour unchanged")
 e = env_with("UH-1H", unit=34)
 e.frames(3)
-check("Copilot loaded", len(e.scripts_sent()) == 1)
+check("Copilot loaded", e.crew_loads() == 1)
 e.press("Ctrl+Shift+j"); e.frames(1)
 check("no mission route read (crew mode)", not e.logs("route read from the mission"))
 check("Divert shown (row 2), Follow shown", sm(e, "MapBox.BtnDivert.visible") is True and sm(e, "MapBox.BtnFollow.visible") is True

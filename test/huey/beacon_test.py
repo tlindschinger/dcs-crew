@@ -90,8 +90,14 @@ for i, (text, want) in enumerate([("DF 350", 350000), ("df350kc", 350000), ("DF3
     mark(mission, 600 + i, text)
     c = mission.eval("CMDS[1]")
     check(f"'{text}' -> {want} Hz", c is not None and c.params.frequency == want)
-for text in ["DF", "DF30", "DF5.5", "DFX", "TGT", "DF350 extra", "DF350XYZ"]:   # DF5.5 = 5.5 kHz: below 100 kHz
-    mission.execute("CMDS = {}"); mark(mission, 700, text)
+# v1.40 (Toni, 19 Dec): no unit 30.00-75.00 = MHz FM, FM suffix optional, MHz = AM above 75 MHz
+for i, (text, want, mod) in enumerate([("DF30", 30000000, 1), ("df30.30fm", 30300000, 1), ("DF251.0MHz", 251000000, 0)]):
+    mission.execute("CMDS = {}")
+    mark(mission, 650 + i, text)
+    c = mission.eval("CMDS[1]")
+    check(f"v1.40: '{text}' -> {want} Hz, modulation {mod}", c is not None and c.params.frequency == want and c.params.modulation == mod)
+for i, text in enumerate(["DF", "DF5.5", "DFX", "TGT", "DF350 extra", "DF350XYZ", "DF76"]):   # DF5.5 = 5.5 kHz: below 100 kHz
+    mission.execute("CMDS = {}"); mark(mission, 700 + i, text)
     check(f"'{text}' ignored", mission.eval("CMDS[1]") is None)
 mission.execute("MSG = {}; CMDS = {}")
 mark(mission, 501, "DF400")
@@ -117,7 +123,7 @@ check("message says no vehicle", any("(no vehicle)" in m for m in msgs(mission))
 mark(mission, 900, "", ev=27)
 check("removed -> stopRadioTransmission", mission.eval("TX['HueyCrew_DF_900']") is None)
 
-print("== 6. Divert > DF beacon at divert airfield (flare point, no vehicle) + ADF tuned")
+print("== 6. Nearest > DF beacon at divert airfield (flare point, no vehicle) + ADF tuned")
 mission.execute("""
 local function ab(id, name, x, z) return {getID=function() return id end, getName=function() return name end,
   getDesc=function() return {category=0} end, getRunways=function() return {{length=2400}} end,
@@ -125,7 +131,7 @@ local function ab(id, name, x, z) return {getID=function() return id end, getNam
 coalition.getAirbases = function() return {ab(22, 'Kutaisi', 20000, 0), ab(23, 'Senaki-Kolkhi', 40000, 0)} end
 MSG = {}; FLARES = {}; trigger.action.signalFlare = function(p) FLARES[#FLARES+1] = p end""")
 nav = mission.eval("find(nil, 'Copilot')").id
-div = mission.eval(f"find({nav}, 'Divert')").id
+div = mission.eval(f"find({nav}, 'Nearest')").id
 items = [c.name for c in mission.eval(f"children({div})").values()]
 print("    Divert:", items)
 check("Divert menu has the toggle", "Divert Beacon" in items)
@@ -155,7 +161,7 @@ m = msgs(mission); print("    messages:", m[:3])
 check("message", any("DF beacon on at Kutaisi, 350 kHz" in x for x in m))
 check("ADF not retuned by the toggle", freq(hook, "ADF") is None and not any(c.startswith("tune|ADF") for c in radio_calls(hook)))
 dtune = mission.eval(f"find({div}, 'Tune Radios')").id
-check("Divert > Tune Radios: VHF AM / UHF / VHF FM to ATC Freq, ADF to DF Beacon",
+check("Nearest > Tune Radios: VHF AM / UHF / VHF FM to ATC Freq, ADF to DF Beacon",
       [c.name for c in mission.eval(f"children({dtune})").values()] == ["VHF AM to ATC", "UHF to ATC", "VHF FM to ATC", "ADF to Beacon"])
 mission.execute(f"MSG = {{}}; find({dtune}, 'ADF to Beacon').cmd()"); hook.execute("frames(12)")
 print("    radio calls:", radio_calls(hook))
@@ -187,7 +193,7 @@ check("sound = false passed", mission.eval("HUEYCREW_DF.sound") == False)
 check("logged", logs(hook, "no beacon sound in this mission"))
 mission.execute(f"MSG = {{}}; find(find(find(nil, 'Copilot').id, 'Radio').id, 'ADF to DF Mark').cmd()"); hook.execute("frames(12)")
 check("v1.24: Radio > ADF to DF Mark before any DF mark: says so, no tuning",
-      any("No DF mark yet. Put a DF<kHz> mark on the map (e.g. DF350)." in x for x in msgs(mission)) and not radio_calls(hook))
+      any("No DF mark yet. Put a DF mark on the map (e.g. DF350, DF251.0MHz, DF30.30)." in x for x in msgs(mission)) and not radio_calls(hook))
 mission.execute("MSG = {}"); mark(mission, 1, "DF350")
 check("warning on screen", any("No beacon sound in this mission" in m and "Add beacon sound.pyw" in m for m in msgs(mission)))
 print("== 8. Other morse/beacon file names accepted; config truck=false")

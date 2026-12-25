@@ -10,7 +10,7 @@
 #      line), the crew in the client world, nothing to the mission state, the bridge up, the crew menu,
 #      a voice played through the hook, the lost-features note shown once (message box + crew-window
 #      status line + log). crewRunsIn = "mission": one log line says it is ignored.
-#   D. Without the mission bridge (a protected mission) every lost menu item answers "... not available
+#   D. Without the mission bridge (v1.40: 'server' refused; protected missions have it) every lost menu item answers "... not available
 #      in Sandbox mode"; "... on a multiplayer client" on an MP client; the note is built from what the
 #      mission allows (object export off: threat calls / moving ships added; aircraft export off: said).
 #   C. Host; the Gazelle (sandbox-first); the next mission; another aircraft in the same mission.
@@ -72,7 +72,7 @@ AIRCRAFT = [
 WHERE = {"sp": "single player", "host": "host"}
 
 
-def make_env(keys, typ, uid, mode, where="sp", protected=False):
+def make_env(keys, typ, uid, mode, where="sp", protected=False, nobridge=False):
     # protected = True: the 'mission' state answers "Invalid state name" (a protected mission) -
     # no mission bridge (Middle Way release 2), the release-1 Sandbox answers
     root = E.make_root(keys, sounds={k: ["greeting.ogg", "a1.ogg", "a2.ogg"] for k in keys})
@@ -84,6 +84,8 @@ def make_env(keys, typ, uid, mode, where="sp", protected=False):
     e.run("net.dostring_in = function(s, c) DOSTRING[#DOSTRING+1] = s; return ORIG_DOSTRING(s, c) end")
     if protected:
         e.run("local d = net.dostring_in; net.dostring_in = function(s, c) if s == 'mission' then return 'Invalid state name', false end return d(s, c) end")
+    if nobridge:   # v1.40: protected missions have the bridge; no bridge = the 'server' state refused (autoexec.cfg)
+        e.run("local d = net.dostring_in; net.dostring_in = function(s, c) if s == 'server' then return 'not allowed', false end return d(s, c) end")
     if where == "sp":
         e.run("DCS.isMultiplayer = function() return false end; DCS.isServer = function() return true end")
     else:
@@ -201,7 +203,7 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
     # the crew script is the same file in both modes, so its menu is too (release 1 doesn't hide the
     # items that can't work in Sandbox: they answer that they aren't available)
     e.run(MENU_LUA); sb = (e.ev("MENU_ALL()") or "").split("|")
-    want = ["DCT Marker", "DCT Waypoint", "Divert", "Divert > Divert Beacon", "Divert > Signal Flares", "Radio",
+    want = ["DCT Marker", "DCT Waypoint", "Nearest", "Nearest > Divert Beacon", "Nearest > Signal Flares", "Radio",
             "Status > Ammo", "Settings > Reload DCSCrew"] + (["Bomb Run"] if bomb else [])
     check(f"{key} sandbox: the full crew menu ({len(sb)} items, incl. {', '.join(want[-3:])})", all(w in sb for w in want))
     check(f"{key} sandbox: no Status > Damage (gone in every mode, 16 Dec)", "Status > Damage" not in sb)
@@ -219,8 +221,8 @@ def answer(e, path):
 
 
 for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
-    print(f"== D. {key}, Sandbox in a protected mission (no mission bridge): every lost item answers")
-    e = make_env([key], typ, uid, "sandbox", protected=True)
+    print(f"== D. {key}, Sandbox without the mission bridge ('server' refused): every lost item answers")
+    e = make_env([key], typ, uid, "sandbox", nobridge=True)
     e.frames(8)
     e.run(PRESS_LUA)
     NA = "not available in Sandbox mode"
@@ -228,8 +230,8 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
     check(f"{key} protected: the note lists hit / gunfire calls" + (", bomb reports" if bomb else "") + ", F10 marks; no DCS messages (16 Dec)",
           all(x in nt for x in ["We're hit", "Taking fire", "F10 map marks", "Signal Flares"] + (["bomb impact reports"] if bomb else []))
           and "DCS message area" not in nt)
-    items = [("Divert>Signal Flares", f"{crew}: Signal flares {NA}."),
-             ("Divert>Divert Beacon", f"{crew}: DF beacon {NA} - Divert > Tune Radios > {RADIO[key]} to Beacon"),
+    items = [("Nearest>Signal Flares", f"{crew}: Signal flares {NA}."),
+             ("Nearest>Divert Beacon", f"{crew}: DF beacon {NA} - Nearest > Tune Radios > {RADIO[key]} to Beacon"),
              (f"Radio>{RADIO[key]} " + ("DF Mark" if bomb else "to DF Mark"), f"{crew}: No DF mark - F10 marks {NA}."),
              ("DCT Marker>No F10 marks", f"{crew}: F10 map marks {NA} - use the waypoint box or the F10 point key.")]
     if not bomb:
@@ -238,21 +240,21 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
         ok, got = answer(e, path)
         check(f"{key} sandbox: {path.replace('>', ' > ')} answers '{want[:60]}'", ok and want in got)
         if not (ok and want in got): print("     got:", ok, got[:200])
-    ok, got = answer(e, "Divert>Airfields>Kutaisi")
-    if not (ok and "no Nearest mark" in got): print("     got:", ok, got[:200], e.ev("MENU_NAMES('Divert>Airfields')"))
-    check(f"{key} sandbox: Divert > Airfields > (first): set, '(no Nearest mark - F10 marks {NA})'",
+    ok, got = answer(e, "Nearest>Airfields>Kutaisi")
+    if not (ok and "no Nearest mark" in got): print("     got:", ok, got[:200], e.ev("MENU_NAMES('Nearest>Airfields')"))
+    check(f"{key} sandbox: Nearest > Airfields > (first): set, '(no Nearest mark - F10 marks {NA})'",
           ok and "BRG/RNG ACTIVE (no Nearest mark - F10 marks " + NA + ")" in got)
     check(f"{key} sandbox: no '... multiplayer client' answer", not [m for m in msgs(e) if "multiplayer client" in m])
     check(f"{key} sandbox: no errors after the presses", not errors(e))
     if errors(e): print("    ", errors(e)[:4])
     if bomb:
         src = open(os.path.join(MOD, "Aircraft", "Mosquito", "Mosquito_NavigatorAI.lua"), encoding="utf-8").read()
-        i = src.index('outTextLocal("Bombardier: Bombs away!", 5)')
+        i = src.index('outTextLocal("Navigator: Bombs away!", 5)')
         check("Mosquito: 'Bombs away!' is followed by the impact-reports answer, needsEvents = false since 16 Dec (static)",
               'CREW_TEXT.DF.notHere("Bomb impact reports", false)' in src[i:i + 300])
         i = src.index('trigger.action.markToAll(id, "AUTO TARGET", pos, true, "")')
         check("Mosquito: the AUTO TARGET mark answers 'No AUTO TARGET mark - ' .. notHere (static)",
-              '"Bombardier: No AUTO TARGET mark - " .. nh' in src[i:i + 300])
+              '"Navigator: No AUTO TARGET mark - " .. nh' in src[i:i + 300])
 
 print("== D. The note from what the mission allows")
 e = make_env(["UH-1H"], "UH-1H", "102", "sandbox")
@@ -272,7 +274,7 @@ check("object export off: note adds the missile/threat calls and moving ships", 
 check("object export off: logged too", e.logs("missile and threat calls, and moving ships in the divert list (object export is off"))
 e.press("Ctrl+Shift+n"); e.frames(0.3)
 check("object export off: status line ends with 'threat calls'", "threat calls" in (e.text() or ""))
-e = make_env(["Mi-8MT"], "Mi-8MT", "102", "sandbox", protected=True)
+e = make_env(["Mi-8MT"], "Mi-8MT", "102", "sandbox", nobridge=True)
 e.run("Export.LoIsObjectExportAllowed = function() return true end; FL.allow = false")
 e.frames(8)
 note = " ".join(m for m in msgs(e) if "Sandbox mode - the " in m)
@@ -289,11 +291,11 @@ e = make_env(["OH-6A"], "OH-6A", "102", None)
 e.run("DCS.isMultiplayer = function() return true end; DCS.isServer = function() return false end")
 e.run("HANDLER.onMissionLoadEnd()"); e.frames(10)
 e.run(PRESS_LUA)
-ok, got = answer(e, "Divert>Signal Flares")
+ok, got = answer(e, "Nearest>Signal Flares")
 check("MP client: Signal Flares answers 'not available on a multiplayer client'", ok and "Copilot: Signal flares not available on a multiplayer client." in got)
 st_ = (e.ev("MENU_NAMES('Status')") or "").split("|")
 check("MP client: no Status > Damage item (gone in every mode, 16 Dec)", "Ammo" in st_ and "Damage" not in st_)
-ok, got = answer(e, "Divert>Divert Beacon")
+ok, got = answer(e, "Nearest>Divert Beacon")
 check("MP client: Divert Beacon keeps the v1.24 text", ok and "Copilot: No DF beacon on a multiplayer client" in got)
 check("MP client: no Sandbox texts", not [m for m in msgs(e) if "Sandbox mode" in m])
 

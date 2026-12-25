@@ -3,7 +3,7 @@
 -- v3.29 (DCSCrew 1.21): radar vectors need an ATC contact instead of a radio on the ATC frequency:
 --   call the divert airfield's ATC (comms menu, Inbound) first; its "fly heading ... QFE ..." reply, heard by
 --   the DCSCrew hook, enables vectors to that field until landing, Stop Vectors, "abort inbound" or an inbound
---   elsewhere (no time limit). Otherwise "Contact ATC to enable vectors". Divert > Tune Radios stays.
+--   elsewhere (no time limit). Otherwise "Contact ATC to enable vectors". Nearest > Tune Radios stays.
 -- v3.28 (DCSCrew 1.19): marks also count as TGT with the word inside ("Bridge target", "WP3 TGT", "Bridge (tgt)");
 --   among TGT marks exact beats prefix beats word inside, then the newest. The script's own marks
 --   (AUTO TARGET, Nearest; ids 900001-901000) are never TGT marks.
@@ -121,14 +121,14 @@
 --     DCS_DF_Beacon_MIST script; the truck takes the player's country) or,
 --     if the truck can't be spawned or MOSQUITOCREW_DF.truck = false, a
 --     vehicle-free transmitter at the mark point. Deleting the mark (or
---     changing its text) stops it. Divert > Toggle DF beacon at divert
+--     changing its text) stops it. Nearest > Toggle DF beacon at divert
 --     airfield transmits from the point the flares are fired from (no
 --     vehicle; default 5.5 Mc/s since v3.3); it moves with a new divert selection. Radio > Tune R1155 to
 --     DF beacon tunes to the latest beacon. Both need a morse sound file in
 --     the mission (default l10n/DEFAULT/Y_morse_code.ogg); the MosquitoCrew
 --     mod (v0.11) checks the .miz, passes the name found and the settings in
 --     MOSQUITOCREW_DF, and warns when the mission has none.
---V3.3 Divert > Tune R1155 submenu: Tune DF Beacon (the divert beacon's
+--V3.3 Nearest > Tune R1155 submenu: Tune DF Beacon (the divert beacon's
 --     frequency) and Tune ATC Freq (the airfield's HF). Turning the divert
 --     beacon on no longer tunes the R1155. Default divert beacon 5.5 Mc/s.
 --V3.4 Threat calls: "Taking fire" (an enemy missile aimed at us, a hit from
@@ -152,7 +152,7 @@
 --V3.7 T1154 transmitter tuning (needs MosquitoCrew mod v0.16). Radio menu:
 --     Enter T1154 frequency, Tune T1154 to R1155 (net the transmitter to
 --     the receiver), Tune T1154 to divert airfield, Say T1154 frequency.
---     Divert > "Tune R1155" is now "Tune Radios", with Tune T1154 to ATC
+--     Nearest > "Tune R1155" is now "Tune Radios", with Tune T1154 to ATC
 --     Freq and Tune both to ATC Freq added. Only the T1154's frequency
 --     (M.O. dial) is set; its output tuning is still up to you.
 --V3.8 Toggle Navigator Control (top level): the MosquitoCrew mod (v0.17)
@@ -189,7 +189,7 @@
 --      Vectors Final, Enter R1155, R1155 to Divert ...).
 --      Window / wheel get a short name for data-built labels ("Kutaisi 11",
 --      "WP2 Target", marks cut to 15); the menu tree keeps the full label.
---V3.21 Divert > "Vectors to Final" is a submenu: one item per runway of
+--V3.21 Nearest > "Vectors to Final" is a submenu: one item per runway of
 --      the selected airfield ("RWY 25", the one most into wind marked
 --      "(into wind)"), you pick the runway; "Stop Vectors" ends them.
 --      Picking another runway while on switches to it.
@@ -202,16 +202,16 @@
 --      runway in use; it goes back to the airfield when vectors stop.
 --V3.18 Vectors also with the VHF (SCR-522) on a channel set to the divert
 --      airfield's VHF frequency (mod v0.35, 7718 status bit 4).
---V3.17 Divert > Vectors: radar vectors to a three-mile final (runway most
+--V3.17 Nearest > Vectors: radar vectors to a three-mile final (runway most
 --      into wind, final approach point on runway heading at 1,000 ft QFE)
 --      while a radio is on the divert airfield's ATC frequency (flags
 --      7718 / 7719 with the mod). "Toggle" dropped from the menu names
 --      (Nav Updates, Control, Distance units, True / Magnetic, Sideslip
 --      Monitor, Turn Cues, Threat Calls, Voice Readouts, DF beacon at
---      divert airfield); Divert > "Planning: set runway length and
+--      divert airfield); Nearest > "Planning: set runway length and
 --      refresh" is now "RWY Length".
 --V3.16 flag 7717 = 1 while the bomb run is active.
---V3.14 Diversion strip map: Divert > Strip Map (also the Divert button in
+--V3.14 Diversion strip map: Nearest > Strip Map (also the Divert button in
 --      the strip-map window, flag 7716, and on its own when you pick a divert
 --      airfield) sends text key "divert" - your position now, labelled
 --      "FIX hh:mm" (mission time), to the active target. The mod draws a
@@ -247,7 +247,7 @@ local UPDATE_INTERVAL   = 12
 local MARKER_TAGS       = { "IP", "TGT", "LZ", "PZ", "HOME", "NEAREST" }
 local UPDATE_INTERVAL_NAV = 12
 local UPDATE_INTERVAL_BOMB = 3
-local BOMB_CORRECTION_INTERVAL = 10
+local BOMB_CORRECTION_INTERVAL = 8    -- v1.48: s per correction slot; speed, altitude, track in turn (each every 24 s; was 10, alt / speed in turn)
 local UPDATE_PAUSE_NAV = 2
 local UPDATE_PAUSE_BOMB = 0.5
 
@@ -258,7 +258,8 @@ local BombCalcState = {
     initAltitude_ft = nil,
     initGS_kts = nil,
     bombsAwayCalled = false,
-    soundFlip = false
+    soundFlip = false,
+    slot = 0          -- v1.48: last correction slot (1 speed, 2 altitude, 3 track)
     }
 
 local M_TO_FT           = 3.28084
@@ -476,9 +477,11 @@ end
 function CREW_TEXT.TGT.autoMark(pos)   -- the AUTO TARGET mark on a target waypoint
     local id = 900500 + math.random(1, 500)
     CREW_TEXT.TGT.ids[id] = true
+    if CREW_TEXT.TGT.last then pcall(trigger.action.removeMark, CREW_TEXT.TGT.last) end   -- v1.45: one at a time
+    CREW_TEXT.TGT.last = id
     trigger.action.markToAll(id, "AUTO TARGET", pos, true, "")
     local nh = CREW_TEXT.DF.notHere("F10 marks")   -- Middle Way r1: the mark isn't drawn in the client world
-    if nh then outTextLocal("Bombardier: No AUTO TARGET mark - " .. nh .. ".", 5) end
+    if nh then outTextLocal("Navigator: No AUTO TARGET mark - " .. nh .. ".", 5) end
 end
 function CREW_TEXT.TGT.rank(text, wordInside)
     if type(text) ~= "string" then return nil end
@@ -590,7 +593,7 @@ end
 function CREW_TEXT.RADIO.tuneDivert(cmd)
     local d = CREW_TEXT.RADIO.divert
     if not d or not activeMarker or activeMarker.tag ~= "NEAREST" then
-        outTextLocal("Navigator: No divert airfield selected. Use Divert > Airfields first.", 6)
+        outTextLocal("Navigator: No divert airfield selected. Use Nearest > Airfields first.", 6)
         return
     end
     CREW_TEXT.RADIO.request((cmd or "af") .. "|" .. tostring(d.id) .. "|" .. tostring(d.name):gsub("|", "/"))
@@ -656,6 +659,9 @@ function CREW_TEXT.DF.parse(text)
     local num, unit = s:match("^DF([%d%.]+)([%a/]*)$")
     local v = tonumber(num or "")
     if not v or v <= 0 then return nil end
+    -- v1.40 (Toni, 19 Dec): "FM" at the end = an FM beacon (homing); FM alone = Mc/s. Returns hz, modulation (0 AM, 1 FM)
+    local fm = unit:find("FM$") ~= nil
+    if fm then unit = unit:gsub("FM$", ""); if unit == "" then unit = "MC" end end
     unit = unit:gsub("/S$", ""):gsub("HZ$", "C")
     if unit == "MC" or unit == "M" then v = v * 1e6
     elseif unit == "KC" or unit == "K" then v = v * 1e3
@@ -663,10 +669,11 @@ function CREW_TEXT.DF.parse(text)
     elseif v <= 19.1 then v = v * 1e6
     elseif v >= 72 then v = v * 1e3
     else return nil end
-    return math.floor(v + 0.5)
+    return math.floor(v + 0.5), fm and 1 or 0
 end
 
-function CREW_TEXT.DF.format(hz)
+function CREW_TEXT.DF.format(hz, mod)
+    if mod == 1 then return CREW_TEXT.DF.format(hz) .. " FM" end
     if hz >= 1e6 then return string.format("%.3f Mc/s", hz / 1e6) end
     return string.format("%d kc/s", math.floor(hz / 1e3 + 0.5))
 end
@@ -686,16 +693,16 @@ function CREW_TEXT.DF.soundNote()
 end
 
 -- vehicle-free transmitter 10 m above the ground at pos
-function CREW_TEXT.DF.transmit(name, pos, hz)
+function CREW_TEXT.DF.transmit(name, pos, hz, mod)
     local st = CREW_TEXT.DF.settings()
     local okH, h = pcall(land.getHeight, { x = pos.x, y = pos.z })
     local p = { x = pos.x, y = (okH and h or pos.y or 0) + 10, z = pos.z }
     pcall(trigger.action.stopRadioTransmission, name)
-    return pcall(trigger.action.radioTransmission, st.sound, p, 0, true, hz, st.power, name)
+    return pcall(trigger.action.radioTransmission, st.sound, p, mod == 1 and 1 or 0, true, hz, st.power, name)
 end
 
 -- Bedford truck with a radio (Toni's script); returns the unit name or nil
-function CREW_TEXT.DF.spawnTruck(id, pos, hz, coa)
+function CREW_TEXT.DF.spawnTruck(id, pos, hz, coa, mod)
     local st = CREW_TEXT.DF.settings()
     if not (mist and mist.dynAdd) then return nil end
     local u = getPlayerUnit()
@@ -709,29 +716,30 @@ function CREW_TEXT.DF.spawnTruck(id, pos, hz, coa)
     if not unit then return nil end
     local okR = pcall(function()
         local ctl = unit:getGroup():getController()
-        ctl:setCommand({ id = "SetFrequency", params = { frequency = hz, modulation = 0, power = st.power } })
+        ctl:setCommand({ id = "SetFrequency", params = { frequency = hz, modulation = mod == 1 and 1 or 0, power = st.power } })
         ctl:setCommand({ id = "TransmitMessage", params = { file = st.sound, subtitle = "", duration = 10, loop = true } })
     end)
     if not okR then pcall(function() unit:destroy() end); return nil end
     return uname
 end
 
-function CREW_TEXT.DF.start(id, pos, hz, label, coa)
+function CREW_TEXT.DF.start(id, pos, hz, label, coa, mod)
     local D, st = CREW_TEXT.DF, CREW_TEXT.DF.settings()
-    local b = { id = id, hz = hz, label = label, pos = pos }
-    if st.truck then b.unit = D.spawnTruck(id, pos, hz, coa) end
+    mod = mod == 1 and 1 or 0
+    local b = { id = id, hz = hz, label = label, pos = pos, mod = mod }
+    if st.truck then b.unit = D.spawnTruck(id, pos, hz, coa, mod) end
     if not b.unit then
         b.tx = "MosquitoCrew_DF_" .. tostring(id)
-        local ok, err = D.transmit(b.tx, pos, hz)
+        local ok, err = D.transmit(b.tx, pos, hz, mod)
         if not ok then
             D.say("Navigator: DF beacon " .. tostring(label) .. " failed: " .. tostring(err))
             return
         end
     end
     D.beacons[id] = b
-    D.last = { hz = hz, label = "DF beacon " .. tostring(label) }
+    D.last = { hz = hz, mod = mod, label = "DF beacon " .. tostring(label) }
     D.lastMark = D.last          -- v1.24: Radio > R1155 to DF Mark tunes this one only
-    D.say(string.format("Navigator: DF beacon set on %s (%s)%s", D.format(hz),
+    D.say(string.format("Navigator: DF beacon set on %s (%s)%s", D.format(hz, mod),
         b.unit and "truck" or "no vehicle", D.soundNote()))
 end
 
@@ -746,16 +754,17 @@ function CREW_TEXT.DF.stop(b, why)
             pcall(function() u:destroy() end)
         end
     end
-    if why then CREW_TEXT.DF.say("Navigator: DF beacon on " .. CREW_TEXT.DF.format(b.hz) .. " " .. why) end
+    if why then CREW_TEXT.DF.say("Navigator: DF beacon on " .. CREW_TEXT.DF.format(b.hz, b.mod) .. " " .. why) end
 end
 
 function CREW_TEXT.DF.onEvent(e)
     local D = CREW_TEXT.DF
     if e.id == world.event.S_EVENT_MARK_ADDED or e.id == world.event.S_EVENT_MARK_CHANGE then
-        local hz, old = D.parse(e.text), D.beacons[e.idx]
-        if old and old.hz == hz then return end
+        local hz, mod = D.parse(e.text)
+        local old = D.beacons[e.idx]
+        if old and old.hz == hz and (old.mod or 0) == (mod or 0) then return end
         if old then D.stop(old, "stopped") end
-        if hz and e.pos then D.start(e.idx, e.pos, hz, e.text, e.coalition) end
+        if hz and e.pos then D.start(e.idx, e.pos, hz, e.text, e.coalition, mod) end
     elseif e.id == world.event.S_EVENT_MARK_REMOVED then
         D.stop(D.beacons[e.idx], "stopped (mark removed)")
     end
@@ -791,12 +800,12 @@ end
 function CREW_TEXT.DF.startDivert()
     local D, d = CREW_TEXT.DF, CREW_TEXT.RADIO.divert
     if D.settings().client then        -- v1.24: no transmitters on a multiplayer client
-        outTextLocal(D.settings().sandbox and "Navigator: DF beacon not available in Sandbox mode - Divert > Tune Radios > R1155 to Beacon tunes the nearest NDB instead."
-            or "Navigator: No DF beacon on a multiplayer client - Divert > Tune Radios > R1155 to Beacon tunes the nearest NDB instead.", 8)
+        outTextLocal(D.settings().sandbox and "Navigator: DF beacon not available in Sandbox mode - Nearest > Tune Radios > R1155 to Beacon tunes the nearest NDB instead."
+            or "Navigator: No DF beacon on a multiplayer client - Nearest > Tune Radios > R1155 to Beacon tunes the nearest NDB instead.", 8)
         return
     end
     if not d or not activeMarker or activeMarker.tag ~= "NEAREST" then
-        outTextLocal("Navigator: No divert airfield selected. Use Divert > Airfields first.", 6)
+        outTextLocal("Navigator: No divert airfield selected. Use Nearest > Airfields first.", 6)
         return
     end
     local hz = D.settings().divertHz
@@ -812,7 +821,7 @@ function CREW_TEXT.DF.toggleDivert()
     if CREW_TEXT.DF.divert then CREW_TEXT.DF.stopDivert() else CREW_TEXT.DF.startDivert() end
 end
 
--- Divert > Tune Radios > R1155 to Beacon: the divert DF beacon's frequency (SP / host). v1.24: not
+-- Nearest > Tune Radios > R1155 to Beacon: the divert DF beacon's frequency (SP / host). v1.24: not
 -- tuned when the beacon is off (v1.23 tuned the frequency anyway); on a multiplayer client (no
 -- transmitters there) the closest NDB within 5 NM of the divert target, from the map's
 -- Beacons.lua (the mod passes the list in the DF settings), none -> not tuned and said so.
@@ -850,19 +859,19 @@ end
 function CREW_TEXT.DF.tuneDivert()
     local D, d = CREW_TEXT.DF, CREW_TEXT.RADIO.divert
     if not d or not activeMarker or activeMarker.tag ~= "NEAREST" then
-        outTextLocal("Navigator: No divert airfield selected. Use Divert > Airfields first.", 6)
+        outTextLocal("Navigator: No divert airfield selected. Use Nearest > Airfields first.", 6)
         return
     end
     if D.settings().client then return D.tuneNdb(d.name, activeMarker.pos) end
     if not D.divert then
-        outTextLocal("Navigator: DF beacon at " .. tostring(d.name) .. " is off - use Divert > Divert Beacon first. R1155 not tuned.", 8)
+        outTextLocal("Navigator: DF beacon at " .. tostring(d.name) .. " is off - use Nearest > Divert Beacon first. R1155 not tuned.", 8)
         return
     end
     CREW_TEXT.RADIO.request("tune|" .. tostring(D.divert.hz) .. "|" .. ("DF beacon " .. tostring(d.name)):gsub("|", "/"))
 end
 
 -- Radio > R1155 to DF Mark (v1.24, was "R1155 to Beacon"): the last DF<freq> F10 mark only
--- (the divert beacon: Divert > Tune Radios > R1155 to Beacon)
+-- (the divert beacon: Nearest > Tune Radios > R1155 to Beacon)
 function CREW_TEXT.DF.tuneLast()
     local l = CREW_TEXT.DF.lastMark
     if not l then
@@ -872,6 +881,12 @@ function CREW_TEXT.DF.tuneLast()
         else
             outTextLocal("Navigator: No DF mark yet. Put a DF<freq> mark on the map (e.g. DF5.5).", 8)
         end
+        return
+    end
+    -- v1.40 (Toni, 19 Dec): a MHz or FM beacon is for a homing radio, not the R1155 - the pilot says which radio
+    if l.mod == 1 or l.hz > 20000000 then
+        outTextLocal("Navigator: DF beacon on " .. CREW_TEXT.DF.format(l.hz, l.mod) .. " is not for the R1155 - tune your homing radio" ..
+            " with the Radio menu.", 8)
         return
     end
     CREW_TEXT.RADIO.request("tune|" .. tostring(l.hz) .. "|" .. l.label:gsub("|", "/"))
@@ -1359,6 +1374,7 @@ function CREW_TEXT.THREAT.scan()
     if not T.on or not u or not mine or not (coalition.getGroups and land.isVisible and Group) then return end
     local now = timer.getTime()
     local p = u:getPoint()
+    if not p then return end   -- v1.43: no own point yet (client / sandbox world)
     local eye = { x = p.x, y = p.y + 2, z = p.z }
     local best
     for _, coa in ipairs({ 1, 2 }) do
@@ -1996,7 +2012,7 @@ local function buildDivertMenu()
 
     divertMenuRoot = navMenu.addSubMenuForGroup(
         PLAYER_GROUP_ID,
-        "Divert",
+        "Nearest",
         menuRoot
     )
     divertLenMenu = navMenu.addSubMenuForGroup(
@@ -2061,7 +2077,7 @@ local function buildDivertMenu()
             local nh = CREW_TEXT.DF.notHere("Signal flares")   -- Middle Way r1: no flares in the client world
             if nh then outTextLocal("Navigator: " .. nh .. ".", 5); return end
             if not activeMarker or activeMarker.tag ~= "NEAREST" then
-                outTextLocal("Navigator: No divert airfield selected. Use Divert > Airfields first.", 5)
+                outTextLocal("Navigator: No divert airfield selected. Use Nearest > Airfields first.", 5)
                 return
             end
             local pos = activeMarker.pos
@@ -2589,7 +2605,7 @@ function CREW_TEXT.DIVMAP.request(auto, quiet)
     if not p then if not quiet then outTextLocal("Navigator: No player aircraft for a strip map", 5) end; return false end
     local m = activeMarker
     if not m or not m.pos then
-        if not quiet then outTextLocal("Navigator: No active waypoint or mark - select one first (Divert > Airfields)", 5) end
+        if not quiet then outTextLocal("Navigator: No active waypoint or mark - select one first (Nearest > Airfields)", 5) end
         return false
     end
     local t = (timer.getAbsTime() or 0) % 86400
@@ -2865,18 +2881,34 @@ local function runMosquitoBombPanelSetup()
     if type(direct) == "function" then
         local ok, started, why = pcall(direct)
         if ok and started then
-            outTextLocal("Bombardier: Setting up bomb panel...", 3)
+            outTextLocal("Navigator: Setting up bomb panel...", 3)
         else
-            outTextLocal("Bombardier: Can't set up the bomb panel - " .. tostring(ok and why or started), 5)
+            outTextLocal("Navigator: Can't set up the bomb panel - " .. tostring(ok and why or started), 5)
         end
         return
     end
     trigger.action.setUserFlag(BOMB_PANEL_FLAG, 1)
-    outTextLocal("Bombardier: Setting up bomb panel...", 3)
+    outTextLocal("Navigator: Setting up bomb panel...", 3)
 end
 
 local function resetMosquitoBombPanelFlag()
     trigger.action.setUserFlag(BOMB_PANEL_FLAG, 0)
+end
+
+-- v1.45 (Toni, 20 Dec): Stop Bomb Run closes the bomb doors. Flag 7701 = 2 (it also replaces a panel request
+-- still waiting); on a client DCSCREW_CLIENT_BOMB_PANEL("close"). MosquitoAuto pushes the doors lever up.
+local function closeMosquitoBombDoors()
+    local direct = rawget(_G, "DCSCREW_CLIENT_BOMB_PANEL")
+    if type(direct) == "function" then
+        local ok, started, why = pcall(direct, "close")
+        if not (ok and started) then
+            env.info("Navigator: bomb doors not closed - " .. tostring(ok and why or started))
+            return false
+        end
+        return true
+    end
+    trigger.action.setUserFlag(BOMB_PANEL_FLAG, 2)
+    return true
 end
 
 ------------------------------------------------------------------
@@ -2959,7 +2991,7 @@ end
 
 local function startBombRun()
     if BombCalcState.active then
-        outTextLocal("Bombardier: Bomb run already ACTIVE", 3)
+        outTextLocal("Navigator: Bomb run already ACTIVE", 3)
         return
     end
 
@@ -2970,20 +3002,20 @@ local function startBombRun()
     local kind = CREW_TEXT.TGT.kind(activeMarker)
     if kind == "marker" then
         tgtMarker = activeMarker
-        outTextLocal("Bombardier: Bombing on the marker '" .. tostring(activeMarker.txt) .. "' you're steering to", 5)
+        outTextLocal("Navigator: Bombing on the marker '" .. tostring(activeMarker.txt) .. "' you're steering to", 5)
     elseif kind == "waypoint" then
         tgtMarker = activeMarker
         if activeMarker.tag ~= "TGT_WP" then   -- an earlier bomb run already marked it
             CREW_TEXT.TGT.autoMark(activeMarker.pos)
         end
-        outTextLocal("Bombardier: Bombing on the waypoint '" .. tostring(activeMarker.txt) .. "' you're steering to", 5)
+        outTextLocal("Navigator: Bombing on the waypoint '" .. tostring(activeMarker.txt) .. "' you're steering to", 5)
     end
     if tgtMarker then
         env.info("Navigator: bomb run on the current " .. kind .. " " .. tostring(tgtMarker.tag) .. " '" .. tostring(tgtMarker.txt) .. "'")
     else
         tgtMarker = getTGTMarker()
         if tgtMarker then
-            outTextLocal("Bombardier: Bombing on the TGT marker '" .. tostring(tgtMarker.txt) .. "'", 5)
+            outTextLocal("Navigator: Bombing on the TGT marker '" .. tostring(tgtMarker.txt) .. "'", 5)
         end
     end
 
@@ -2994,7 +3026,7 @@ local function startBombRun()
 
             CREW_TEXT.TGT.autoMark(wpTarget.pos)   -- v3.28: its id is remembered (never a TGT marker)
 
-            outTextLocal("Bombardier: Using mission waypoint '" .. tostring(wpTarget.txt) .. "' as bombing target", 5)
+            outTextLocal("Navigator: Using mission waypoint '" .. tostring(wpTarget.txt) .. "' as bombing target", 5)
         end
     end
 
@@ -3015,19 +3047,21 @@ local function startBombRun()
                 tostring(CREW_TEXT.ROUTE.source), table.concat(names, ", "))
         end
         env.info("Navigator: no bombing target - " .. detail)
-        outTextLocal("Bombardier: No TGT marker or 'Target' waypoint found.\n" .. detail, 12)
+        outTextLocal("Navigator: No TGT marker or 'Target' waypoint found.\n" .. detail, 12)
         return
     end
 
     activeMarker = tgtMarker
+    BombCalcState.target = tgtMarker   -- v1.45: Stop Bomb Run deselects it
     BombCalcState.bombsAwayCalled = false
+    BombCalcState.slot, BombCalcState.quietLogged = 0, nil
     BombCalcState.bombsAwayTimer = nil
     dropCueReset()
     BombCalcState.bombCount = 0
 
     local playerUnit = getPlayerUnit()
     if not playerUnit then
-        outTextLocal("Bombardier: No player unit detected", 3)
+        outTextLocal("Navigator: No player unit detected", 3)
         return
     end
 
@@ -3036,7 +3070,7 @@ local function startBombRun()
 
     local releaseRange, fallTime, sol = calculateBombReleasePoint(playerUnit, tgtMarker.pos)
     if not releaseRange or not fallTime then
-        outTextLocal("Bombardier: Could not compute release point (target above aircraft or no groundspeed)", 5)
+        outTextLocal("Navigator: Could not compute release point (target above aircraft or no groundspeed)", 5)
         return
     end
 
@@ -3063,7 +3097,7 @@ local function startBombRun()
     -- Ballistics summary (drag vs vacuum)
     local dragShort_m = sol.vacForward - sol.forward
     local lines = {
-        string.format("Bombardier: %s - fall %.1f s, throw %.0f m", sol.bomb.label, sol.fallTime, sol.forward),
+        string.format("Navigator: %s - fall %.1f s, throw %.0f m", sol.bomb.label, sol.fallTime, sol.forward),
         string.format("Drag correction: release %.0f m (%.1f s) later than vacuum", dragShort_m,
             (BombCalcState.initGS_kts and BombCalcState.initGS_kts > 1)
                 and dragShort_m / (BombCalcState.initGS_kts / MPS_TO_KTS) or 0),
@@ -3082,24 +3116,36 @@ local function startBombRun()
     local okPanel, err = pcall(runMosquitoBombPanelSetup)
     if not okPanel then
         env.error("Navigator: bomb panel setup failed: " .. tostring(err))
-        outTextLocal("Bombardier: Bomb panel setup FAILED - set panel manually", 8)
+        outTextLocal("Navigator: Bomb panel setup FAILED - set panel manually", 8)
     end
 end
 
 local function stopBombRun()
     if not BombCalcState.active then
-        outTextLocal("Bombardier: Bomb run not active", 3)
+        outTextLocal("Navigator: Bomb run not active", 3)
         return
     end
 
     BombCalcState.active = false
     BombCalcState.bombsAwayCalled = false
-    resetMosquitoBombPanelFlag()   -- cancel any pending panel request
+    BombCalcState.slot, BombCalcState.quietLogged = 0, nil
+    local doors = closeMosquitoBombDoors()   -- v1.45: replaces any pending panel request (flag 7701 = 2)
     dropCueReset()
 
     UPDATE_INTERVAL = UPDATE_INTERVAL_NAV
 
-    outTextLocal("Bombardier: BOMB RUN STOPPED", 3)
+    -- v1.45 (Toni, 20 Dec): the target is no longer the nav source - BRG/RNG stop until a new one is chosen
+    local deselected = false
+    if BombCalcState.target and activeMarker == BombCalcState.target then
+        activeMarker, NAV_ACTIVE, deselected = nil, false, true
+        if CREW_TEXT.TGT.last then                 -- and its AUTO TARGET mark goes too
+            pcall(trigger.action.removeMark, CREW_TEXT.TGT.last); CREW_TEXT.TGT.last = nil
+        end
+    end
+    BombCalcState.target = nil
+
+    outTextLocal("Navigator: BOMB RUN STOPPED" .. (doors and " - closing the bomb doors" or "") ..
+        (deselected and "\nNavigator: target deselected - BRG/RNG STOPPED" or ""), 5)
 end
 
 -- Used when the player leaves the aircraft: cancel without messages.
@@ -3107,9 +3153,11 @@ stopBombRunSilent = function()
     if not BombCalcState.active then return end
     BombCalcState.active = false
     BombCalcState.bombsAwayCalled = false
+    BombCalcState.slot, BombCalcState.quietLogged = 0, nil
     resetMosquitoBombPanelFlag()
     dropCueReset()
     UPDATE_INTERVAL = UPDATE_INTERVAL_NAV
+    BombCalcState.target = nil
 end
 -- v3.16: flag 7717 = 1 while the bomb run is active (the mod's altitude callouts stop then)
 timer.scheduleFunction(function(_, t)
@@ -3117,14 +3165,14 @@ timer.scheduleFunction(function(_, t)
     return t + 1
 end, nil, timer.getTime() + 1)
 ----------------------------------------------------------------
--- Radar vectors (v3.17): Divert > Vectors to Final (v3.21: you pick the runway). A controller (female voice,
+-- Radar vectors (v3.17): Nearest > Vectors to Final (v3.21: you pick the runway). A controller (female voice,
 -- atc_*.ogg in the mod's Sounds folder) vectors you to a three-mile final
 -- for the runway most into wind, arriving at the final approach point on
 -- runway heading at 1,000 ft above the airfield (QFE). Available while a
 -- divert airfield is selected and (v3.29, DCSCrew 1.21) there is an ATC
 -- contact with it: flags 6741-6744 from the DCSCrew hook (CREW_TEXT.ATC).
 -- Flags 7719 = divert airfield id (Navigator -> mod) and 7718 = id * 10 + radio
--- status from the mod stay for the tuning help (Divert > Tune Radios); they no
+-- status from the mod stay for the tuning help (Nearest > Tune Radios); they no
 -- longer gate the vectors. All in CREW_TEXT.VEC (the chunk is
 -- at Lua's 200-local limit). Geometry in map-grid metres; headings
 -- spoken magnetic.
@@ -3351,7 +3399,7 @@ function CREW_TEXT.ATC.refusal(d, c)
     end
     return "Navigator: Contact ATC to enable vectors - call " .. name .. " (comms menu, ATC, Inbound)" ..
         (crewModPresent() and "" or "; the MosquitoCrew mod hears the reply") ..
-        ". Divert > Tune Radios shows its frequencies"
+        ". Nearest > Tune Radios shows its frequencies"
 end
 
 -- v3.19: the divert reference point (activeMarker, the "Nearest" mark) to
@@ -3415,7 +3463,7 @@ function CREW_TEXT.VEC.wind(ab)
     return windFrom, windKt, elev, c
 end
 
--- v3.21: Divert > Vectors to Final: "RWY nn" per runway end of the divert
+-- v3.21: Nearest > Vectors to Final: "RWY nn" per runway end of the divert
 -- airfield (sorted; "(into wind)" on the one most into a wind of 3 kt or
 -- more; the length added when two ends share a number), then "Stop Vectors".
 -- Rebuilt when an airfield is selected and when vectors start or stop.
@@ -3477,7 +3525,7 @@ function CREW_TEXT.VEC.start(idx, abId)
     local V = CREW_TEXT.VEC
     local d = CREW_TEXT.RADIO.divert
     if not d or not d.ab or not activeMarker or activeMarker.tag ~= "NEAREST" then
-        outTextLocal("Navigator: No divert airfield selected. Use Divert > Airfields first.", 6)
+        outTextLocal("Navigator: No divert airfield selected. Use Nearest > Airfields first.", 6)
         return false
     end
     -- v3.29 (DCSCrew 1.21): an ATC contact with the divert airfield instead of the radio check
@@ -3503,7 +3551,7 @@ function CREW_TEXT.VEC.start(idx, abId)
     end
     local rw = idx and ends[idx]
     if not rw then
-        outTextLocal("Navigator: pick a runway under Divert > Vectors Final", 6)
+        outTextLocal("Navigator: pick a runway under Nearest > Vectors Final", 6)
         return false
     end
     if V.on then                                      -- another runway while on: switch
@@ -3900,6 +3948,45 @@ function buildNavigatorMenu()   -- v3.22: assigns the local declared at the top
 end
 
 -----------Sound for Bombing Corrections------------------
+-- v1.48 (Toni, 23 Dec): lateral calls on the bomb run. The angle is the bearing to the target
+-- minus the ground track (as "Turn left / right for track"), in whole degrees, + = target right.
+-- Within ON_DEG: "On target."; to SLIGHT_DEG: "Come slightly left / right."; more: "Come left /
+-- right <n> degrees." Spoken from pieces via the mod (George: br_*, w_degrees); text only
+-- without it.
+CREW_TEXT.BR_LAT = { ON_DEG = 2, SLIGHT_DEG = 5, QUIET_S = 10, MIN_DIST_M = 300 }
+function CREW_TEXT.BR_LAT.classify(d)
+    local BL = CREW_TEXT.BR_LAT
+    local n = math.floor(math.abs(d) + 0.5)
+    local side = d > 0 and "right" or "left"
+    if n <= BL.ON_DEG then return { kind = "on", n = n } end
+    if n <= BL.SLIGHT_DEG then return { kind = "slight", side = side, n = n } end
+    return { kind = "come", side = side, n = math.min(n, 180) }
+end
+function CREW_TEXT.BR_LAT.measure()
+    local p = getPlayerPos()
+    if not (p and activeMarker and activeMarker.pos) then return nil end
+    local brg, dist_m = getGridBearingAndRange(p, activeMarker.pos)
+    local track_deg, gs_kts = getPlayerGroundTrackAndSpeed()
+    if not (brg and dist_m and track_deg and gs_kts) or gs_kts <= 60 or dist_m <= CREW_TEXT.BR_LAT.MIN_DIST_M then return nil end
+    return CREW_TEXT.BR_LAT.classify((brg - track_deg + 540) % 360 - 180)
+end
+function CREW_TEXT.BR_LAT.pieces(c)
+    if c.kind == "on" then return { "br_on_target" } end
+    if c.kind == "slight" then return { "br_slightly_" .. c.side } end
+    local list = { "br_come_" .. c.side }
+    addAll(list, numberPieces(c.n))
+    list[#list + 1] = "w_degrees"
+    return list
+end
+function CREW_TEXT.BR_LAT.text(c)
+    if c.kind == "on" then return "on target" end
+    if c.kind == "slight" then return "come slightly " .. c.side end
+    return string.format("come %s %d degrees", c.side, c.n)
+end
+function CREW_TEXT.BR_LAT.say(c)
+    sayPieces(CREW_TEXT.BR_LAT.pieces(c))
+end
+
 local function playAltSound(altRounded)
     if math.abs(altRounded) < 50 then
         navSound("alt_on.ogg")
@@ -3980,12 +4067,27 @@ local function updateBombRunCorrections()
     local altRounded = math.floor((altDiff / 50) + 0.5) * 50
     local gsRounded  = math.floor((gsDiff / 10) + 0.5) * 10
 
-    BombCalcState.soundFlip = not BombCalcState.soundFlip
-
-    if BombCalcState.soundFlip then
-    playAltSound(altRounded)
+    -- v1.48 (Toni, 23 Dec): one call per slot - speed, altitude, track in turn, so each call has a
+    -- pause after it; none in the last QUIET_S before release (the drop cue "Prepare to drop ...
+    -- drop now!" has the air) or after "Bombs away".
+    local BL = CREW_TEXT.BR_LAT
+    local ttd = BL.ttd and BL.ttd()     -- computeTimeToDrop (defined further down)
+    local quiet = BombCalcState.bombsAwayCalled or (ttd and ttd < BL.QUIET_S)
+    local lat = BL.measure()
+    if quiet then
+        if not BombCalcState.quietLogged then
+            BombCalcState.quietLogged = true
+            env.info(string.format("Navigator: bomb run corrections quiet - %s", BombCalcState.bombsAwayCalled and "bombs away" or string.format("%.0f s to release", ttd)))
+        end
     else
-    playSpeedSound(gsRounded)
+        BombCalcState.slot = BombCalcState.slot % 3 + 1
+        if BombCalcState.slot == 1 then
+            playSpeedSound(gsRounded)
+        elseif BombCalcState.slot == 2 then
+            playAltSound(altRounded)
+        elseif lat and not CREW_TEXT.cuesQuiet("bomb run track") then
+            BL.say(lat)
+        end
     end
 
     ---altitude message---
@@ -4010,6 +4112,7 @@ local function updateBombRunCorrections()
     end
 
     local msg = string.format("Bomb Run Correction: You are %s and %s", altMsg, gsMsg)
+    if lat then msg = msg .. ", " .. CREW_TEXT.BR_LAT.text(lat) end
     outTextLocal(msg, 5, "corr")
 
 end
@@ -4036,14 +4139,15 @@ local function computeTimeToDrop()
     local _, dist_m = getGridBearingAndRange(u:getPoint(), activeMarker.pos)
     return (dist_m - fwd) / (gs_kts / MPS_TO_KTS) - BOMBS_AWAY_LEAD_S
 end
+CREW_TEXT.BR_LAT.ttd = computeTimeToDrop   -- v1.48: for the quiet time in updateBombRunCorrections
 
 local function fireBombsAway()
     if BombCalcState.bombsAwayCalled or not BombCalcState.active then return end
     BombCalcState.bombsAwayCalled = true
     -- the voice cue ("... now, now, NOW!") was started before release (v2.8)
-    outTextLocal("Bombardier: Bombs away!", 5)
+    outTextLocal("Navigator: Bombs away!", 5)
     local nh = CREW_TEXT.DF.notHere("Bomb impact reports", false)   -- r1: no shot event in the client world; r2 (16 Dec): the bridge forwards it
-    if nh then outTextLocal("Bombardier: " .. nh .. ".", 8) end
+    if nh then outTextLocal("Navigator: " .. nh .. ".", 8) end
     dropCue.sentMs = nil
     pcall(trigger.action.setUserFlag, DROP_CUE.FLAG, 0)
 end
@@ -4405,6 +4509,75 @@ local function bombLabelFor(typeName)
     return "bomb"
 end
 
+-- v1.49 (Toni, 23 Dec): one report per stick. Bombs released within GAP_S of the one before
+-- are one stick; when the last of them is down (or lost) the Navigator gives one line with
+-- the mean of the distances from the target (and the mean long / short, left / right), and
+-- the Navigator says "Looks like we hit about <n> metres from the target." (rounded to 10 m;
+-- "Looks like a direct hit!" under 5 m; "Looks like we missed by over a kilometre." from
+-- 995 m). Spoken from pieces via the mod (George: br_hit_about, w_metres_from_target,
+-- br_direct_hit, br_missed_km); text only without it.
+CREW_TEXT.STICK = { GAP_S = 3, SETTLE_S = 1, cur = nil }
+function CREW_TEXT.STICK.open(now)
+    local S = CREW_TEXT.STICK
+    local st = S.cur
+    if not st or st.closed or now - st.lastRelease > S.GAP_S then
+        st = { n = 0, pending = 0, hits = {}, lastRelease = now }
+        S.cur = st
+    end
+    st.n, st.pending, st.lastRelease = st.n + 1, st.pending + 1, now
+    return st
+end
+function CREW_TEXT.STICK.done(st)
+    -- one bomb of the stick is down or lost; report when none is still falling
+    st.pending = st.pending - 1
+    if st.pending > 0 or st.closed then return end
+    timer.scheduleFunction(function()
+        if st.pending > 0 or st.closed then return nil end
+        st.closed = true
+        CREW_TEXT.STICK.report(st)
+        return nil
+    end, nil, timer.getTime() + CREW_TEXT.STICK.SETTLE_S)
+end
+function CREW_TEXT.STICK.add(rec, dist, along, cross)
+    local st = rec.stick
+    if not st then return end
+    st.hits[#st.hits + 1] = { dist = dist, along = along, cross = cross, label = rec.label, targetName = rec.targetName }
+    rec.stickDone = true
+    CREW_TEXT.STICK.done(st)
+end
+function CREW_TEXT.STICK.lost(rec)
+    if rec.stick and not rec.stickDone then rec.stickDone = true; CREW_TEXT.STICK.done(rec.stick) end
+end
+function CREW_TEXT.STICK.pieces(mean)
+    if mean < 5 then return { "br_direct_hit" } end
+    local m = math.floor(mean / 10 + 0.5) * 10
+    if m >= 1000 then return { "br_missed_km" } end
+    local list = { "br_hit_about" }
+    addAll(list, numberPieces(m))
+    list[#list + 1] = "w_metres_from_target"
+    return list
+end
+function CREW_TEXT.STICK.report(st)
+    local n = #st.hits
+    if n == 0 then
+        outTextLocal("Navigator: bomb impacts not seen", IMPACT_MSG_TIME)
+        return
+    end
+    local sd, sa, sc = 0, 0, 0
+    for _, h in ipairs(st.hits) do sd, sa, sc = sd + h.dist, sa + h.along, sc + h.cross end
+    local mean, along, cross = sd / n, sa / n, sc / n
+    local parts = {}
+    if math.abs(along) >= 1 then parts[#parts + 1] = string.format("%.0f m %s", math.abs(along), along > 0 and "long" or "short") end
+    if math.abs(cross) >= 1 then parts[#parts + 1] = string.format("%.0f m %s", math.abs(cross), cross > 0 and "right" or "left") end
+    local distStr = (USE_NAUTICAL_MILES or mean < 1000) and string.format("%.0f m", mean) or string.format("%.2f km", mean / 1000)
+    local what = (n == 1) and ("Bomb (" .. st.hits[1].label .. ")") or string.format("%d bombs", n)
+    if st.n > n then what = what .. string.format(" (%d of %d seen)", n, st.n) end
+    outTextLocal(string.format("Navigator: %s - %s %s from %s%s", what, (n == 1) and "impact" or "mean impact", distStr, st.hits[1].targetName,
+        (#parts > 0) and (" (" .. table.concat(parts, ", ") .. ")") or ""), IMPACT_MSG_TIME)
+    env.info(string.format("Navigator: stick of %d (%d seen) mean dist=%.1fm along=%.1fm cross=%.1fm", st.n, n, mean, along, cross))
+    sayPieces(CREW_TEXT.STICK.pieces(mean))
+end
+
 local function reportBombImpact(rec, impact)
     local tgt = rec.target
     local dx = impact.x - tgt.x            -- north
@@ -4429,8 +4602,8 @@ local function reportBombImpact(rec, impact)
         distStr = string.format("%.2f km", dist / 1000)
     end
 
-    outTextLocal(string.format("Bombardier: Bomb %d (%s) impact %s from %s%s",
-        rec.n, rec.label, distStr, rec.targetName, detail), IMPACT_MSG_TIME)
+    -- v1.49 (Toni, 23 Dec): no line per bomb; the stick's mean is reported once (CREW_TEXT.STICK)
+    CREW_TEXT.STICK.add(rec, dist, along, cross)
 
     env.info(string.format(
         "Navigator: impact bomb=%d type=%s dist=%.1fm along=%.1fm cross=%.1fm flight=%.2fs releaseH=%.0fm releaseGS=%.1fm/s method=%s dragScale=%.2f",
@@ -4470,7 +4643,7 @@ local function trackBomb(rec, now)
         end
 
         rec.last = { p = p, v = v, agl = agl, t = now }
-        if now - rec.t0 > IMPACT_MAX_TRACK_S then return nil end
+        if now - rec.t0 > IMPACT_MAX_TRACK_S then CREW_TEXT.STICK.lost(rec); return nil end
 
         -- next poll: about half the estimated time to ground
         local descent = -(v.y or 0)
@@ -4482,7 +4655,7 @@ local function trackBomb(rec, now)
 
     -- Weapon gone before we saw it at ground level.
     local last = rec.last
-    if not last then return nil end
+    if not last then CREW_TEXT.STICK.lost(rec); return nil end
     local v = last.v
     local speed = math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
     local impact = { x = last.p.x, z = last.p.z, t = last.t, method = "lastpos" }
@@ -4519,7 +4692,7 @@ function ImpactHandler:onEvent(event)
 
     -- Target: bomb-run target, else whatever is selected.
     if not activeMarker or not activeMarker.pos then
-        outTextLocal("Bombardier: Bomb released - no target selected, impact not scored", 5)
+        outTextLocal("Navigator: Bomb released - no target selected, impact not scored", 5)
         return
     end
 
@@ -4543,6 +4716,7 @@ function ImpactHandler:onEvent(event)
         releaseH  = up.y - (land.getHeight({ x = up.x, y = up.z }) or 0),
         releaseGS = gs,
     }
+    rec.stick = CREW_TEXT.STICK.open(now)   -- v1.49: one report per stick
     timer.scheduleFunction(function(_, t) return trackBomb(rec, t) end, nil, now + 0.1)
 end
 
@@ -4554,6 +4728,7 @@ world.addEventHandler(ImpactHandler)
 -- only with nav updates on, Settings > Toggle Turn Cues on and in the air.
 function TURN_CUE.step()
     if not (NAV_ACTIVE and TURN_CUE.on and activeMarker and activeMarker.pos) then return end
+    if BombCalcState.active then return end   -- v1.48: the bomb run's own track calls instead
     local now = timer.getTime()
     if (now - TURN_CUE.last) < TURN_CUE.interval then return end
     local u = getPlayerUnit()

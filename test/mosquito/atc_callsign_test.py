@@ -35,7 +35,7 @@ def hook_cs(m):
     return h.execute(ATC_SRC)(ctx), h
 
 def select_field(m, name):
-    call(m, "Navigator", "Divert", "Airfields", [n for n in items(m, "Navigator", "Divert", "Airfields") if n.startswith(name)][0])
+    call(m, "Navigator", "Nearest", "Airfields", [n for n in items(m, "Navigator", "Nearest", "Airfields") if n.startswith(name)][0])
 
 _airbase_lua = airbase_lua                               # mission_env's airfield: Damgarten, airbase id 10
 def airbase_lua(*a, **k): return _airbase_lua(*a, **dict(k, ident=10, name="Damgarten"))

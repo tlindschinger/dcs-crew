@@ -139,12 +139,12 @@ check("Navigator > Radio menu", radio is not None)
 items = [c.name for c in mission.eval(f"children({radio.id})").values()]
 print("    Radio:", items)
 check("Radio items", items == ["Enter R1155", "R1155 to Divert", "R1155 to DF Mark", "Say R1155", "Enter T1154", "T1154 to R1155", "T1154 to Divert", "Say T1154"])
-div = mission.eval(f"find({nav}, 'Divert')").id
+div = mission.eval(f"find({nav}, 'Nearest')").id
 dtune = mission.eval(f"find({div}, 'Tune Radios')").id
-check("Divert > Tune R1155 > Tune DF Beacon / Tune ATC Freq", [c.name for c in mission.eval(f"children({dtune})").values()] == ["R1155 to Beacon", "R1155 to ATC", "T1154 to ATC", "Both to ATC"])
+check("Nearest > Tune R1155 > Tune DF Beacon / Tune ATC Freq", [c.name for c in mission.eval(f"children({dtune})").values()] == ["R1155 to Beacon", "R1155 to ATC", "T1154 to ATC", "Both to ATC"])
 mission.execute(f"find({radio.id}, 'R1155 to Divert').cmd()")
 check("no divert yet -> told to select one", any("No divert airfield selected" in m for m in msgs(mission)))
-# pick Kutaisi from Divert > Select Airfield (refresh first so our airbases are listed)
+# pick Kutaisi from Nearest > Select Airfield (refresh first so our airbases are listed)
 sel = mission.eval(f"find({div}, 'Airfields')").id
 mission.execute(f"find({sel}, 'Refresh List').cmd()")
 kids = [c.name for c in mission.eval(f"children({sel})").values()]; print("    airfields:", kids)

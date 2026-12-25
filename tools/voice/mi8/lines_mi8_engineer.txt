@@ -1,0 +1,13 @@
+# DCSCrew Mi-8MTV2 flight engineer, ElevenLabs voice Lev (Russian accent). file name | text
+# Lines marked '# CHECK' are guesses at the current wording: listen to the current clip and correct them.
+# Anything after "  #" is a note and is not spoken. A take already in the output folder is skipped.
+# Run (PowerShell, from the repository folder):
+#   python tools\voice\elevenlabs_tts.py tools\voice\mi8\lines_mi8_engineer.txt --voice c4SXHtM2HtgFXyqxb5Yp --model eleven_multilingual_v2 --out takes_mi8_fe
+# Goes to Aircraft\Mi-8MT\Sounds (replaces the Azure Lev clips). Use a different voice from the copilot.
+
+fe_drift_left | Drifting left.
+fe_drift_right | Drifting right.
+fe_drift_forward | Drifting forward.
+fe_drift_back | Drifting back.
+fe_wheels_down | Wheels down.
+fe_fuel_270 | Fuel, two hundred seventy litres.

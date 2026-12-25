@@ -61,10 +61,10 @@ check("v1.18: window 480 x 610 (v1.24: waypoint rows) (menu panel at y 0, no sta
       and bounds("EditRefAlt")[1] == 480 and bounds("RefInfo")[1] == 480
       and tuple(hook.eval("{WINDOW.MenuBox:getBounds()}").values())[1:4:2] == (0, 558)
       and tuple(hook.eval("{WINDOW.Box:getBounds()}").values())[1] == 560)
-check("v0.26: wheel buttons transparent, highlighted text white, others amber",
+check("v0.26: wheel buttons transparent, highlighted text white, others amber (v1.40: also on mouse hover)",
       sk(1).bkg.center_center == "0x00000000" and sk(1).text.color == "0xffffffff"
       and sk(2).bkg.center_center == "0x00000000" and sk(2).text.color == "0xd8b030ff"
-      and sk(2, "hover").text.color == "0xffffffff")
+      and sk(2, "hover").text.color == "0xd8b030ff")   # v1.40: hover keeps amber (white vanished)
 check("first slot highlighted", marked() == [top[0]])
 
 print("== 3. D clockwise, A anticlockwise, W selects, S back")

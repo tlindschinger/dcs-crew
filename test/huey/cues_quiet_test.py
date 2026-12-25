@@ -1,7 +1,7 @@
 # DCSCrew minor fix 9 (after v1.27; Toni, 13 Dec) offline test: no automatic steering cues while
 # radar vectors are on - neither the "Steer ..., range ..., ... minutes to run" readout (every
 # 180 s / on a new nav target) nor "Turn left / right for track". Two sources of vectors:
-#   a. the crew's own (Copilot > Divert > Vectors Final: CREW_TEXT.VEC.on)
+#   a. the crew's own (Copilot > Nearest > Vectors Final: CREW_TEXT.VEC.on)
 #   b. the strip map's (the hook's Common\ATC\ATCVectors.lua; the core sets the global
 #      DCSCREW_VEC = { on = true|false } in the crew's env - stood in here)
 # The pilot's own request (Status > Say BRG/RNG) still answers, the controller's headings still
@@ -58,7 +58,7 @@ def point_off(m, deg=40):
 m = mission_env()
 m.execute(CAPTURE)
 m.execute("""
-  local fn = find(find(find(find(nil,'Copilot').id,'Divert').id,'Vectors Final').id,'Stop Vectors').cmd
+  local fn = find(find(find(find(nil,'Copilot').id,'Nearest').id,'Vectors Final').id,'Stop Vectors').cmd
   local i = 1
   while true do
     local n, v = debug.getupvalue(fn, i); if not n then break end
@@ -78,7 +78,7 @@ check("steer readout on the new nav target and after 180 s (2)", len(steers(m, t
 check("turn right cues (target to the right), 20 s apart", len(turns(m, t0)) >= 5 and set(turns(m, t0)) == {3})
 check("no 'cue suppressed' log yet", not quiet_logs(m, "steer") and not quiet_logs(m, "turn"))
 
-print("== 2. The crew's own vectors (Divert > Vectors Final): automatic cues quiet")
+print("== 2. The crew's own vectors (Nearest > Vectors Final): automatic cues quiet")
 m.execute("SIMP.alt = nil")
 select_divert(m); t1 = now(m); vec_on(m)
 check("vectors on", m.eval("CT.VEC.on") == True)

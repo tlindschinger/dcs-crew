@@ -25,52 +25,54 @@ check("options.dlg runs in an empty environment", ok[0] if isinstance(ok, tuple)
 dialog = l.eval("ENV.dialog")
 check("dialog = Window", dialog is not None and dialog.type == "Window")
 panel = dialog.children.containerPlugin
-check("containerPlugin is a Panel 974 x 680 (v1.37)", panel.type == "Panel" and panel.params.bounds.w == 974 and panel.params.bounds.h == 680)
+check("containerPlugin is a Panel 974 x 740 (v1.47 Balkans row; v1.43: 710; v1.37: 680)", panel.type == "Panel" and panel.params.bounds.w == 974 and panel.params.bounds.h == 740)
 
 print("== 2. Widgets = the options")
 d = L.LuaRuntime()
 d.execute(f"D = dofile({os.path.join(MOD, 'Common', 'Options', 'SpecialDefs.lua')!r})")
 keys = list(d.eval("D.keys()").values())
 kids = {name: panel.children[name] for name in panel.children.keys()}
-bound = {n for n in kids if n.endswith("EditBox") or n.endswith("ComboList") or n.endswith("CheckBox")}
+bound = {n for n in kids if n.endswith("EditBox") or n.endswith("ComboList") or n.endswith("Checkbox")}
 COMBOS = ("unitsOther", "stripMapClockShow",             # v1.24: the clock shown / hidden drop-down (v1.39: Crew runs in removed)
           "slipSense", "turnDeg")                       # v1.37: sideslip call sensitivity, turn for track deg
-BOXES = ("slipOff", "turnOff", "beaconSnd")              # v1.37: "... calls off" check boxes; v1.38: Add beacon sound
+BOXES = ("slipOff", "turnOff", "beaconSnd", "wheelLock")   # v1.41: Wheel Menu locks key presses              # v1.37: "... calls off" check boxes; v1.38: Add beacon sound
 def wname(k):
     if k.startswith("tiles") or k in COMBOS: return k + "ComboList"
-    if k.startswith("crew") or k in BOXES: return k + "CheckBox"      # v1.24: crew on/off (v1.37: calls off)
+    if k.startswith("crew") or k in BOXES: return k + "Checkbox"      # v1.24: crew on/off (v1.37: calls off)
     return k + "EditBox"
 want = {wname(k) for k in keys}
 check(f"{len(want)} bound widgets, one per option, no others", bound == want)
-bs = kids.get("beaconSndCheckBox")
+bs = kids.get("beaconSndCheckbox")
 check("v1.38: Add beacon sound check box on the clock row, right of the Clock drop-down, inside the panel; v1.39: no Crew runs in",
       bs is not None and bs.params.bounds.y == kids["stripMapClockShowComboList"].params.bounds.y
       and bs.params.bounds.x >= kids["stripMapClockShowComboList"].params.bounds.x + kids["stripMapClockShowComboList"].params.bounds.w
       and bs.params.bounds.x + bs.params.bounds.w <= 974 and "runsInComboList" not in kids and "runsInLabel" not in kids)
+check("v1.40: check boxes are named <key>Checkbox (lower-case b, what DCS binds), none <key>CheckBox",
+      not [n for n in kids if n.endswith("CheckBox")] and len([n for n in kids if n.endswith("Checkbox")]) == 9)   # v1.41: 9 with wheelLock
 check("edit boxes are EditBox, tiles ComboList, crews CheckBox",
-      all(kids[n].type == ("ComboList" if n.endswith("ComboList") else "CheckBox" if n.endswith("CheckBox") else "EditBox") for n in bound))
+      all(kids[n].type == ("ComboList" if n.endswith("ComboList") else "CheckBox" if n.endswith("Checkbox") else "EditBox") for n in bound))
 check("v1.24: crew check boxes in one row (v1.30: five, + Gazelle), ticked, labelled, with the Crew on: label",
-      sorted(n for n in bound if n.startswith("crew") and n.endswith("CheckBox")) == ["crewMi8MTCheckBox", "crewMosquitoCheckBox", "crewOH6ACheckBox", "crewSA342CheckBox", "crewUH1HCheckBox"]
-      and len({kids[n].params.bounds.y for n in bound if n.startswith("crew") and n.endswith("CheckBox")}) == 1
-      and all(kids[n].params.state is True and kids[n].params.text.startswith("$CREW_") for n in bound if n.startswith("crew") and n.endswith("CheckBox"))
+      sorted(n for n in bound if n.startswith("crew") and n.endswith("Checkbox")) == ["crewMi8MTCheckbox", "crewMosquitoCheckbox", "crewOH6ACheckbox", "crewSA342Checkbox", "crewUH1HCheckbox"]
+      and len({kids[n].params.bounds.y for n in bound if n.startswith("crew") and n.endswith("Checkbox")}) == 1
+      and all(kids[n].params.state is True and kids[n].params.text.startswith("$CREW_") for n in bound if n.startswith("crew") and n.endswith("Checkbox"))
       and "crewOnLabel" in kids)
 check("every map row and the units drop-down have a label", all(k + "Label" in kids for k in keys if k.startswith("tiles") or k in COMBOS))
 check("v1.24: the strip map clock key box and the clock drop-down, labelled, one row (y 354)",
       all(n in kids and kids[n].params.bounds.y == 354 for n in
           ["stripMapClockKeyLabel", "stripMapClockKeyEditBox", "stripMapClockShowLabel", "stripMapClockShowComboList"]))
-check("v1.37: crew calls row (y 644): Sideslip call sensitivity + drop-down + off box, Turn for track + drop-down + off box",
-      all(n in kids and kids[n].params.bounds.y == 644 for n in
-          ["slipSenseLabel", "slipSenseComboList", "slipOffCheckBox", "turnDegLabel", "turnDegComboList", "turnOffCheckBox"])
-      and [kids[n].params.text for n in ["slipSenseLabel", "slipOffCheckBox", "turnDegLabel", "turnOffCheckBox"]]
+check("v1.37: crew calls row (y 672; v1.47, was 644): Sideslip call sensitivity + drop-down + off box, Turn for track + drop-down + off box",
+      all(n in kids and kids[n].params.bounds.y == 672 for n in
+          ["slipSenseLabel", "slipSenseComboList", "slipOffCheckbox", "turnDegLabel", "turnDegComboList", "turnOffCheckbox"])
+      and [kids[n].params.text for n in ["slipSenseLabel", "slipOffCheckbox", "turnDegLabel", "turnOffCheckbox"]]
           == ["$CALL_SLIPSENSE", "$CALL_SLIPOFF", "$CALL_TURNDEG", "$CALL_TURNOFF"]
-      and kids["slipSenseLabel"].params.bounds.x < kids["slipSenseComboList"].params.bounds.x < kids["slipOffCheckBox"].params.bounds.x
-          < kids["turnDegLabel"].params.bounds.x < kids["turnDegComboList"].params.bounds.x < kids["turnOffCheckBox"].params.bounds.x)
+      and kids["slipSenseLabel"].params.bounds.x < kids["slipSenseComboList"].params.bounds.x < kids["slipOffCheckbox"].params.bounds.x
+          < kids["turnDegLabel"].params.bounds.x < kids["turnDegComboList"].params.bounds.x < kids["turnOffCheckbox"].params.bounds.x)
 check("every key row has a label", all(f"row{r}Label" in kids for r in d.eval("(function() local t = {} for i, r in ipairs(D.ROWS) do t[i] = r.id end return t end)()").values()))
 
 print("== 3. Inside the panel, no overlaps")
 rects = {n: (w.params.bounds.x, w.params.bounds.y, w.params.bounds.w, w.params.bounds.h) for n, w in kids.items()}
-outside = [n for n, (x, y, w, h) in rects.items() if x < 0 or y < 0 or x + w > 974 or y + h > 680]
-check("all widgets inside 974 x 680", not outside)
+outside = [n for n, (x, y, w, h) in rects.items() if x < 0 or y < 0 or x + w > 974 or y + h > 740]
+check("all widgets inside 974 x 740", not outside)
 if outside: print("   outside:", outside)
 names = sorted(rects)
 over = [(a, b) for i, a in enumerate(names) for b in names[i + 1:]

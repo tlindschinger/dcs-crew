@@ -15,7 +15,7 @@ def cover(m):
     p = c.add_paragraph(); p.paragraph_format.left_indent = Cm(0.8); p.paragraph_format.space_before = Pt(14)
     r = p.add_run("AI crew members for DCS World"); r.font.size = Pt(13); r.font.color.rgb = RGBColor(0xD0, 0xDA, 0xE8)
     for _ in range(3): d.add_paragraph()
-    for txt, sz, b in (("Version 1.0 Public Release", 16, True), ("Applies to mod build v1.38", 12, False),
+    for txt, sz, b in (("Version 1.0 Public Release", 16, True), ("Applies to DCSCrew 1.0", 12, False),
                        ("December 2026", 11, False)):
         p = d.add_paragraph(); p.paragraph_format.left_indent = Cm(0.8)
         r = p.add_run(txt); r.font.size = Pt(sz); r.bold = b; r.font.color.rgb = ACCENT
@@ -32,20 +32,10 @@ def cover(m):
 def revision(m):
     m.pagebreak()
     p = m.d.add_paragraph(); r = p.add_run("Revision and applicability"); r.bold = True; r.font.size = Pt(15); r.font.color.rgb = ACCENT
-    m.table(["Manual version", "Mod build", "Date", "Description"],
-            [["1.0 Public Release", "v1.38", "December 2026", "First public manual. Replaces the draft manual v1.18."]],
-            [3.6, 2.2, 3.0, 7.8])
-    m.p("**Applicability.** This manual describes DCSCrew build v1.38. All builds released so far, up to and "
-        "including v1.38, are Alpha builds. Menus, voice calls and limits can change in later builds. Where an "
-        "earlier description (draft manuals, readme files or release notes) differs from this manual, this manual "
-        "and the v1.38 behaviour apply.")
-    m.p("**Main changes since the v1.18 draft manual:**")
-    m.bullets([
-        "The mod now installs as `Mods\\Services\\DCSCrew` plus one hook file. The old `Scripts\\DCSCrew` folder is no longer used.",
-        "The crew runs in the DCS sandbox by default (Crew runs in: Auto). In single player and on your own server a mission bridge carries F10 marks, signal flares, DF beacons and hit / shot events.",
-        "There is no F10 radio menu and no damage report any more. All crew commands are on the radial wheel in the crew window.",
-        "New: the DCS Options > Special > DCSCrew page, the waypoint box, the F10 crosshair point tool, the stopwatch, strip maps for any aircraft, the SA342 Gazelle copilot with hover hold, and the LESS / MORE window sizes.",
-    ])
+    m.table(["Manual version", "DCSCrew version", "Date", "Description"],
+            [["1.0 Public Release", "1.0", "December 2026", "First release."]],
+            [3.6, 2.6, 3.0, 7.4])
+    m.p("**Applicability.** This manual applies to DCSCrew version 1.0.")
     m.p("**Conventions used in this manual.**")
     m.table(["Item", "Meaning"], [
         ["**Bold text**", "A menu item, button or label exactly as it appears in DCS or in the crew window."],
@@ -54,22 +44,26 @@ def revision(m):
         ["\"Quoted text\"", "A crew voice call or a text message as shown in DCS."],
         ["Saved Games\\DCS", "Your DCS user folder. With the open beta it can be named `DCS.openbeta`."],
     ], [4.0, 12.6])
-    m.p("Advisory boxes are used as in aircraft flight manuals:")
-    m.box("NOTE", "Information that helps you use a feature or explains its behaviour.")
-    m.box("CAUTION", "A step or condition that can cause the mod to stop working, lose settings or give wrong results if it is not followed.")
-    m.box("WARNING", "A condition in which the crew acts on the aircraft controls, or in which you may lose control of the aircraft if you are not prepared.")
+    m.p("This manual uses three types of advisory box, as in aircraft flight manuals:")
+    m.box("WARNING", "A procedure or condition that can cause loss of control of the aircraft if you do not follow it. In DCSCrew this applies when the crew moves the flight controls.")
+    m.box("CAUTION", "A procedure or condition that can stop DCSCrew from working, delete your settings or give wrong results if you do not follow it.")
+    m.box("NOTE", "Information that helps you use a function or explains how it operates.")
 
 
 # ---------------------------------------------------------------- chapter 1
 def ch1(m):
     m.h(1, "1 Introduction")
     m.h(2, "1.1 What DCSCrew is", False)
-    m.p("DCSCrew is a free modification for DCS World that adds AI crew members to aircraft that have no working "
-        "crew AI of their own. The crew member speaks recorded voice calls, shows short text messages, tunes radios, "
-        "navigates, monitors limits and, in some aircraft, flies the aircraft for you on request. You give orders "
-        "through a radial wheel menu in a small crew window. DCSCrew also draws strip maps of your route for any aircraft.")
-    m.p("The mod is written by Toni, an air-ambulance helicopter pilot. The calls and procedures follow normal "
-        "two-crew practice: the crew member states what he does, reads back frequencies and hands control back with a clear call.")
+    m.p("DCSCrew is a free modification for DCS World. It adds AI crew members to aircraft that have no crew AI "
+        "of their own. The crew member:")
+    m.bullets(["Gives recorded voice calls and short text messages.",
+               "Tunes the radios and helps you navigate.",
+               "Monitors the engine and flight limits.",
+               "In some aircraft, flies the aircraft when you ask."])
+    m.p("You give orders through a radial wheel menu in a small crew window. DCSCrew also draws strip maps of your "
+        "route for all aircraft.")
+    m.p("Toni, an air-ambulance helicopter pilot, wrote DCSCrew. The calls and procedures follow normal two-crew "
+        "practice. The crew member states what he does, reads back frequencies and hands back control with a clear call.")
     m.h(2, "1.2 Supported aircraft", False)
     m.table(["Aircraft (DCS module)", "Crew member", "Main tasks"], [
         ["Mosquito FB Mk VI", "Navigator", "Navigation calls, R1155 and T1154 radios, bomb run with drop cues, altitude and wings-level control, fuel and tank reports"],
@@ -79,116 +73,97 @@ def ch1(m):
         ["SA342 Gazelle (M, L, Mistral, Minigun)", "Copilot", "Navigation, radios, NADIR entry, hover hold, level-flight hold (Control - Level Flt)"],
         ["Any other aircraft", "No crew", "Strip map with route, divert maps, stopwatch and (single player / own server) radar vectors"],
     ], [4.4, 3.4, 8.8])
-    m.p("Each crew can be switched off per aircraft type on the Special options page (see 4.5). An aircraft with its "
-        "crew switched off behaves like \"Any other aircraft\".")
+    m.p("You can switch off the crew for each aircraft type on the Special options page (see 4.5). An aircraft "
+        "with its crew switched off operates as \"Any other aircraft\".")
     m.h(2, "1.3 Licence and home use", False)
-    m.p("DCSCrew is free. It is made for personal, non-commercial use with DCS World at home. Do not sell it or "
-        "bundle it with paid products. DCSCrew is not affiliated with Eagle Dynamics or with the developers of "
-        "the aircraft modules; DCS World and the modules remain the property of their owners.")
-    m.p("The package includes third-party components that keep their own licences: the MIST mission scripting "
-        "library, and a portable Python 3.12 with the Pillow imaging library for the strip-map helper. Map tile "
-        "files (MBTiles) that you add yourself are covered by the terms of their source.")
-    m.h(2, "1.4 Development history (Alpha)", False)
-    m.p("DCSCrew grew out of two earlier mods, MosquitoCrew (last version v0.44) and HueyCrew (v0.02). They were "
-        "merged into DCSCrew v1.00. Every build from v1.00 to v1.38 is an Alpha build. The main steps were:")
-    m.table(["Build", "Main change"], [
-        ["v1.00", "MosquitoCrew and HueyCrew merged into one mod with a shared core."],
-        ["v1.08 - v1.11", "Mi-8MTV2 copilot; OH-6A copilot and its Control function."],
-        ["v1.20 - v1.21", "Strip maps for every aircraft; radar vectors that need ATC contact."],
-        ["v1.23", "New install layout under Mods\\Services; DCS Options Special page; bundled Python; crew on multiplayer clients."],
-        ["v1.24 - v1.28", "Waypoint box, F10 crosshair point tool, crew on/off per aircraft, stopwatch window; F10 radio menu removed; one window key."],
-        ["v1.30 - v1.34", "SA342 Gazelle copilot, hover hold and level-flight hold."],
-        ["Middle Way", "Crew in the DCS sandbox with a mission bridge; damage report and F10 menu removed."],
-        ["v1.35 - v1.38", "LESS / MORE window sizes, crew call settings on the Special page, Auto = Sandbox with mission bridge (v1.38)."],
-    ], [3.0, 13.6])
+    m.p("DCSCrew is free. It is for personal, non-commercial use with DCS World at home. Do not sell it. Do not "
+        "include it with paid products. DCSCrew is not affiliated with Eagle Dynamics or with the developers of "
+        "the aircraft modules. DCS World and the modules are the property of their owners.")
+    m.p("The package contains third-party components with their own licences:")
+    m.bullets(["The MIST mission scripting library.",
+               "A portable Python 3.12 with the Pillow imaging library, for the strip-map helper."])
+    m.p("The terms of their source apply to map tile files (MBTiles) that you add.")
+    m.h(2, "1.4 Development history", False)
+    m.p("This is an upgrade to my previous NavigatorAI script, released January 2026.")
 
 
 # ---------------------------------------------------------------- chapter 2
 def ch2(m):
     m.h(1, "2 Installation and removal")
     m.h(2, "2.1 Package contents", False)
-    m.p("The DCSCrew zip file contains two folders, `Mods` and `Scripts`, laid out exactly as they go into your "
+    m.p("The DCSCrew zip file contains two folders, `Mods` and `Scripts`. Their layout is the same as in your "
         "Saved Games\\DCS folder:")
     m.mono([
         "Saved Games\\DCS\\",
         "  Mods\\Services\\DCSCrew\\          the mod (crew scripts, sounds, strip map, Python)",
-        "    Common\\                        shared core, strip map helper, tools",
+        "    Common\\                        shared core, strip-map helper, tools",
         "    Python\\                        portable Python 3.12 with Pillow",
-        "  Scripts\\Hooks\\DCSCrew_hook.lua   the one file DCS loads at start",
+        "    Set up autoexec.cfg for DCSCrew.bat",
+        "    Install Python for DCSCrew.bat",
+        "  Scripts\\Hooks\\DCSCrew_hook.lua   the file DCS loads at start",
     ])
-    m.p("DCSCrew creates these files and folders itself when it runs:")
+    m.p("DCSCrew makes these files and folders when it runs:")
     m.table(["Location", "Content"], [
-        ["`Saved Games\\DCS\\Config\\DCSCrewConfig.lua`", "Your settings (keys, units, options). Kept on update."],
-        ["`Saved Games\\DCS\\Logs\\DCSCrew.log`", "The DCSCrew log, written every session."],
-        ["`Saved Games\\DCS\\DCSCrew\\Maps\\`", "Folder for your MBTiles map files."],
-        ["`Saved Games\\DCS\\DCSCrew\\StripMap\\`", "Work files of the strip-map helper, including `helper_log.txt`."],
+        ["`Saved Games\\DCS\\Config\\DCSCrewConfig.lua`", "Your settings (keys, units, options)."],
+        ["`Saved Games\\DCS\\Logs\\DCSCrew.log`", "The DCSCrew log. DCSCrew writes it in each session."],
+        ["`Saved Games\\DCS\\DCSCrew\\Maps\\`", "The folder for your MBTiles map files."],
+        ["`Saved Games\\DCS\\DCSCrew\\StripMap\\`", "Work files of the strip-map helper, with `helper_log.txt`."],
     ], [7.6, 9.0])
     m.h(2, "2.2 Installing DCSCrew", False)
     m.steps([
         "Close DCS World.",
-        "If you used MosquitoCrew, HueyCrew or a DCSCrew build before v1.23, remove the old files first (see 2.3).",
         "Unzip the DCSCrew package to a temporary folder.",
-        "Copy the `Mods` and `Scripts` folders from the package into `Saved Games\\DCS`. When Windows asks, merge the folders and replace existing files.",
-        "Check that `Saved Games\\DCS\\Scripts\\Hooks\\DCSCrew_hook.lua` and `Saved Games\\DCS\\Mods\\Services\\DCSCrew\\` exist.",
-        "Optional, for the Mission scripting mode and the mission bridge: open `Saved Games\\DCS\\Config\\autoexec.cfg` in a text editor (create it if it does not exist) and make sure it contains the three lines shown below.",
-        "Start DCS World and continue with 2.4.",
+        "Copy the `Mods` and `Scripts` folders from the package into `Saved Games\\DCS`. If Windows asks, merge the folders.",
+        "Make sure that `Saved Games\\DCS\\Scripts\\Hooks\\DCSCrew_hook.lua` and `Saved Games\\DCS\\Mods\\Services\\DCSCrew\\` exist.",
+        "Double-click `Set up autoexec.cfg for DCSCrew.bat` in `Saved Games\\DCS\\Mods\\Services\\DCSCrew\\`. It adds the two lines below to `Saved Games\\DCS\\Config\\autoexec.cfg`. Press a key to close its window.",
+        "Start DCS World and continue with 2.3.",
     ], "Procedure - install")
-    m.mono(['net.allow_dostring_in("server")', 'net.allow_dostring_in("mission")', 'net.allow_dostring_in("export")'])
-    m.box("NOTE", "DCSCrew does not change any file in the DCS World installation folder. It also does not need "
-                  "the mission scripting environment to be de-sanitized.")
-    m.h(2, "2.3 Removing older versions", False)
-    m.p("Older crew mods and older DCSCrew layouts must not run next to v1.38. DCSCrew writes a `WARNING: old ...` "
-        "line to `DCSCrew.log` when it finds them.")
-    m.steps([
-        "Close DCS World.",
-        "In `Saved Games\\DCS\\Scripts\\Hooks\\` delete old MosquitoCrew and HueyCrew hook files, if present.",
-        "Delete `Saved Games\\DCS\\Scripts\\MosquitoAuto_Loader.lua`, if present.",
-        "Delete the folder `Saved Games\\DCS\\Scripts\\DCSCrew\\` (used by builds before v1.23), and any old MosquitoCrew or HueyCrew folders.",
-        "Keep `Saved Games\\DCS\\Config\\DCSCrewConfig.lua`. Settings from the old MosquitoCrew and HueyCrew configuration files are taken over into it.",
-    ], "Procedure - remove old versions")
-    m.box("CAUTION", "If an old `Scripts\\DCSCrew` folder or an old hook stays in place, two crews can start in "
-                     "the same aircraft, or the old code is loaded instead of v1.38.")
-    m.h(2, "2.4 First start and the log file", False)
-    m.p("At DCS start the hook loads the mod and writes the first lines to `Saved Games\\DCS\\Logs\\DCSCrew.log`. "
-        "A normal start contains lines similar to these:")
-    m.mono(["DCSCrew hook v1.38 loaded",
+    m.mono(['net.allow_dostring_in("server")', 'net.allow_dostring_in("mission")'])
+    m.p("The two lines let DCSCrew start the mission bridge (3.2). The mission bridge gives F10 marks, signal flares, "
+        "DF beacons and hit calls. The `\"server\"` line also gives world data to the radar vectors and to the strip "
+        "map. Without the lines the crew operates, but without these functions.")
+    m.p("The `.bat` file finds your Saved Games folder, also on another drive. It operates on `DCS` and `DCS.openbeta`. "
+        "If `autoexec.cfg` does not exist, it makes the file. If the file exists, it first makes a copy, "
+        "`autoexec.cfg.bak`. It adds only the lines that are not there and keeps all other lines. You can run it again "
+        "without problems.")
+    m.box("CAUTION", "If you edit `autoexec.cfg` by hand, make a copy of the file first. Other mods can use the same "
+                     "file. Do not remove lines that other mods need.")
+    m.box("NOTE", "DCSCrew does not change files in the DCS World installation folder. You do not have to de-sanitize "
+                  "the mission scripting environment.")
+    m.h(2, "2.3 First start and the log file", False)
+    m.p("When DCS starts, the hook loads the mod and writes the first lines to `Saved Games\\DCS\\Logs\\DCSCrew.log`. "
+        "A normal start gives lines similar to these:")
+    m.mono(["DCSCrew hook v1.0 loaded",
             "config loaded (hotkey ...)",
             "strip map loaded (hotkey ...)",
             "waypoint box loaded (F10 point key ...)"])
     m.steps([
-        "Start DCS World and open **Options > Special**. A **DCSCrew** page is listed (see 4.5).",
-        "Start a mission in one of the supported aircraft and wait until you are in the cockpit.",
+        "Start DCS World and open **Options > Special**. Make sure that the list shows a **DCSCrew** page (see 4.5).",
+        "Start a mission in a supported aircraft. Wait until you are in the cockpit.",
         "The crew greets you. Press `Ctrl+Shift+n` to open the crew window (see 4.1).",
-        "If nothing happens, open `DCSCrew.log` and look for `DCSCrew load error:` or `WARNING:` lines (see chapter 7).",
+        "If the crew does not greet you, open `DCSCrew.log`. Look for `DCSCrew load error:` lines (see chapter 7).",
     ], "Procedure - first start")
-    m.p("Most lines in `DCSCrew.log` start with a tag that names the crew, for example `[Mosquito]`. DCS's own "
-        "`dcs.log` in the same folder also receives load errors.")
-    m.h(2, "2.5 Strip-map helper (bundled Python)", False)
-    m.p("Strip maps are drawn by a small helper program, `StripMap helper.pyw` (v0.35), in "
-        "`Mods\\Services\\DCSCrew\\Common\\`. It runs with the portable Python 3.12 and Pillow that ship in "
-        "`Mods\\Services\\DCSCrew\\Python\\`, so you do not need to install Python.")
+    m.p("Most lines in `DCSCrew.log` start with a tag for the crew, for example `[Mosquito]`. Load errors also go "
+        "to the DCS log, `dcs.log`, in the same folder.")
+    m.h(2, "2.4 Strip-map helper (bundled Python)", False)
+    m.p("A small helper program, `StripMap helper.pyw` in `Mods\\Services\\DCSCrew\\Common\\`, draws the strip maps. "
+        "It runs with the portable Python 3.12 and Pillow in `Mods\\Services\\DCSCrew\\Python\\`. You do not have "
+        "to install Python.")
     m.bullets([
-        "The helper starts automatically when DCS starts. If an older helper version is still running it is replaced (`strip map: older helper vX running - starting vY`).",
-        "It stops by itself when DCS has not been running for 15 minutes.",
+        "The helper starts automatically when DCS starts.",
+        "It stops when DCS has not run for 15 minutes.",
         "It writes `helper_log.txt` and `helper_alive.txt` to `Saved Games\\DCS\\DCSCrew\\StripMap\\`.",
-        "If the helper does not run, DCS shows \"Strip map helper isn't running - double-click StripMap helper.pyw (<folder>)\". Double-click the file in the folder named in the message.",
+        "If the helper does not run, DCS shows \"Strip map helper isn't running - double-click StripMap helper.pyw (<folder>)\". Double-click the file in the folder that the message gives.",
         "If the bundled Python is missing or blocked, run `Install Python for DCSCrew.bat` from the DCSCrew folder.",
     ])
-    m.h(2, "2.6 Updating", False)
-    m.steps([
-        "Close DCS World.",
-        "Copy the `Mods` and `Scripts` folders of the new package into `Saved Games\\DCS` and replace existing files.",
-        "Start DCS. Check that `DCSCrew.log` shows the new version in the `DCSCrew hook v... loaded` line.",
-    ], "Procedure - update")
-    m.p("Settings in `DCSCrewConfig.lua` and map files in `DCSCrew\\Maps` are kept. The in-flight command "
-        "**Settings > Reload DCSCrew** reloads the crew scripts without restarting DCS (see 4.2.4); the hook file "
-        "itself is only read at DCS start.")
-    m.h(2, "2.7 Removing DCSCrew", False)
+    m.p("The in-flight command **Settings > Reload DCSCrew** loads the crew scripts again without a DCS restart "
+        "(see 4.2.4). DCS reads the hook file only when it starts.")
+    m.h(2, "2.5 Removing DCSCrew", False)
     m.steps([
         "Close DCS World.",
         "Delete `Saved Games\\DCS\\Mods\\Services\\DCSCrew\\` and `Saved Games\\DCS\\Scripts\\Hooks\\DCSCrew_hook.lua`.",
         "Optional: delete `Saved Games\\DCS\\Config\\DCSCrewConfig.lua` and `Saved Games\\DCS\\DCSCrew\\` (settings, maps and strip-map work files).",
-        "Optional: remove the `net.allow_dostring_in` lines from `autoexec.cfg` if no other mod needs them.",
+        "Optional: if no other mod needs them, remove the two `net.allow_dostring_in` lines from `autoexec.cfg`.",
     ], "Procedure - remove")
 
 
@@ -196,59 +171,62 @@ def ch2(m):
 def ch3(m):
     m.h(1, "3 Operating concepts")
     m.h(2, "3.1 Where the crew runs", False)
-    m.p("DCS runs mod code in separate environments. DCSCrew can run its crew in two of them. You choose with "
-        "**Crew runs in** on the Special page (see 4.5). The choice is read at mission start.")
-    m.table(["Setting", "What it does"], [
-        ["**Auto** (default)", "Since v1.38 the same as Sandbox: the crew runs in the DCS sandbox (client side). In single player and when you host, DCSCrew also starts the mission bridge."],
-        ["**Mission scripting**", "The earlier way: the crew runs inside the mission scripting environment. Needs the autoexec.cfg lines from 2.2 and does not work in protected missions."],
-        ["**Sandbox**", "The crew runs in the DCS sandbox. The mission bridge starts in single player and when you host."],
-    ], [4.0, 12.6])
-    m.p("The log shows the choice for each mission, for example:")
-    m.mono(["<aircraft>: Crew runs in: Auto (= Sandbox, v1.38) - crew runs in client/sandbox mode (single player) ..."])
-    m.p("The SA342 Gazelle copilot always runs in the sandbox (`Gazelle: sandbox-first ...` in the log).")
+    m.p("DCS runs mod code in separate environments. DCSCrew runs the crew in the DCS sandbox, on your computer. "
+        "This is the same in single player, when you host a server and when you fly on another server. In single "
+        "player and when you host, DCSCrew also starts the mission bridge (3.2).")
+    m.p("The log gives the environment for each mission, for example:")
+    m.mono(["<aircraft>: crew runs in client/sandbox mode (single player), mission environment not used"])
+    m.p("For the SA342 Gazelle the log line starts with `Gazelle: sandbox-first`.")
     m.h(2, "3.2 The mission bridge", False)
-    m.p("Some information exists only inside the running mission. In single player and when you host a server, "
-        "DCSCrew places a small agent in the mission that passes this information to the crew:")
+    m.p("Some information is available only in the running mission. In single player and when you host a server, "
+        "DCSCrew puts a small agent in the mission. The agent sends this information to the crew:")
     m.bullets(["F10 map marks (DCT, IP, TGT, LZ, PZ, HOME, DF beacons and others).",
-               "Signal flares fired from the **Divert** menu.",
-               "DF beacons created from DF marks (see 5.7).",
+               "Signal flares from the **Divert** menu.",
+               "DF beacons from DF marks (see 5.7).",
                "Hit and shot events: \"We're hit\", \"Taking fire\" and the Mosquito bomb impact reports."])
-    m.p("When the bridge is up, the log reads `mission bridge: up (...) - F10 marks, signal flares, DF beacons and "
-        "hit / shot events ...`. If it cannot start, the log gives the reason, for example `mission bridge: not "
-        "started - the mission state doesn't answer (protected mission?)`.")
+    m.p("The mission bridge needs the two `autoexec.cfg` lines from 2.2. When the bridge is up, the log shows "
+        "`mission bridge: up (...)`. If the bridge cannot start, the log gives the reason:")
+    m.table(["Log line", "Reason and action"], [
+        ["`mission bridge: not started - autoexec.cfg has no net.allow_dostring_in(\"mission\") line ...`",
+         "A line is missing in `autoexec.cfg`. Run `Set up autoexec.cfg for DCSCrew.bat` (2.2) and restart DCS."],
+        ["`mission bridge: not started - the mission state doesn't answer (protected mission?)`",
+         "Both lines are in `autoexec.cfg`, but the mission blocks scripting. This is a protected mission (3.3)."],
+    ], [8.6, 8.0], size=8.5)
+    m.p("When a line is missing, DCSCrew also shows this message once in each mission: \"DCSCrew: add "
+        "net.allow_dostring_in(\"server\") and (\"mission\") to Saved Games\\DCS\\Config\\autoexec.cfg for map marks, flares, "
+        "DF beacons and hit calls.\"")
     m.h(2, "3.3 Multiplayer clients and protected missions", False)
-    m.p("On a multiplayer server that you do not host, the crew runs in the sandbox without a mission bridge. "
-        "The same applies to protected missions that block mission scripting (`protected mission - crew in client "
-        "mode (mission scripting blocked)` in the log).")
+    m.p("On a multiplayer server that you do not host, there is no mission bridge. This also applies to a protected "
+        "mission that blocks mission scripting. The crew operates without the functions of the bridge.")
     m.bullets([
         "If the server does not allow the export of your own aircraft data, the crew stands down: \"Crew stood down on this server\".",
-        "If the server allows object export, the crew can still use moving carriers, enemy aircraft calls and missile \"Taking fire\" calls.",
-        "Menu items that need the bridge answer \"<item> not available on a multiplayer client\" or \"<item> not available in Sandbox mode\".",
+        "If the server allows object export, the crew can use moving carriers, enemy aircraft calls and missile \"Taking fire\" calls.",
+        "Menu items that need the bridge reply \"<item> not available on a multiplayer client\" or \"<item> not available in Sandbox mode\".",
     ])
     m.h(2, "3.4 What is available where", False)
-    m.table(["Function", "SP / host (Auto, Sandbox)", "Mission scripting", "MP client or protected mission"], [
-        ["Crew calls, radios, navigation, Control / hover hold", "Yes", "Yes", "Yes (needs own-aircraft export)"],
-        ["Strip maps, waypoint box, stopwatch", "Yes", "Yes", "Yes"],
-        ["F10 marks in DCT Marker list", "Yes (bridge)", "Yes", "No"],
-        ["DF beacons from DF marks", "Yes (bridge)", "Yes", "No - use ADF to Beacon"],
-        ["Signal flares", "Yes (bridge)", "Yes", "No"],
-        ["\"We're hit\" / \"Taking fire\" (gunfire)", "Yes (bridge)", "Yes", "Missiles only, with object export"],
-        ["Mosquito bomb impact report", "Yes (bridge)", "Yes", "No"],
-        ["Airfield captures during the mission", "No", "Yes", "No"],
-        ["Threat calls", "Yes, if object export is on", "Yes", "Yes, if object export is on"],
-        ["Radar vectors (crew aircraft)", "Yes", "Yes", "Yes"],
-        ["Request vectors (strip map, no-crew aircraft)", "Yes", "Yes", "No (hidden)"],
-    ], [5.6, 3.8, 3.0, 4.2], size=8.5)
-    m.p("Once per mission the crew lists what is off in the current mode in the status line, for example "
+    m.table(["Function", "Single player or host", "Multiplayer client or protected mission"], [
+        ["Crew calls, radios, navigation, Control and hover hold", "Yes", "Yes (needs own-aircraft export)"],
+        ["Strip maps, waypoint box, stopwatch", "Yes", "Yes"],
+        ["F10 marks in the DCT Marker list", "Yes (bridge)", "No"],
+        ["DF beacons from DF marks", "Yes (bridge)", "No - use ADF to Beacon"],
+        ["Signal flares", "Yes (bridge)", "No"],
+        ["\"We're hit\" and \"Taking fire\" (gunfire)", "Yes (bridge)", "Missiles only, with object export"],
+        ["Mosquito bomb impact report", "Yes (bridge)", "No"],
+        ["Airfield captures during the mission", "No", "No"],
+        ["Threat calls", "Yes, if object export is on", "Yes, if object export is on"],
+        ["Radar vectors (crew aircraft)", "Yes", "Yes"],
+        ["Request vectors (strip map, aircraft without crew)", "Yes", "No (hidden)"],
+    ], [6.4, 4.4, 5.8], size=8.5)
+    m.p("Once in each mission the status line gives the functions that are not available, for example "
         "\"Sandbox mode - off here: captures\".")
-    m.box("NOTE", "When the DF beacon is not available, the copilot says so and points to the alternative: "
+    m.box("NOTE", "When the DF beacon is not available, the copilot says so and gives the alternative: "
                   "\"Copilot: DF beacon not available in Sandbox mode - Divert > Tune Radios > ADF to Beacon tunes the nearest NDB instead.\"")
     m.h(2, "3.5 How the crew talks", False)
     m.bullets([
-        "Voice calls are recorded sound files. A text version of each call appears at the top of the screen; some calls (for example the Gazelle T4 and NG limits) are text only.",
-        "Short replies to menu commands also appear in the title bar of the crew window for 8 seconds.",
+        "Voice calls are recorded sound files. A text version of each call shows at the top of the screen. Some calls are text only, for example the Gazelle T4 and NG limits.",
+        "Short replies to menu commands also show in the title bar of the crew window for 8 seconds.",
         "Frequencies are read back digit by digit, for example \"Radio tuned to one two four decimal five zero\".",
-        "Calls can be reduced or switched off with the **Settings** menu (see 4.2.4) and the crew-call options on the Special page.",
+        "You can reduce the calls or switch them off with the **Settings** menu (see 4.2.4) and the crew-call options on the Special page.",
     ])
 
 
@@ -340,8 +318,8 @@ def ch4(m):
     m.figure("Radio Tune Manual Entry.png", "Radio row: UHF selected, 251 typed, Tune pressed. The status shows the frequency set on the radio.", width=9, max_h=10)
     m.p("The **Radio > Enter ...** items in the wheel select the same entry box for the chosen radio.")
     m.h(2, "4.5 DCS Options - Special - DCSCrew", False)
-    m.p("DCSCrew adds a page to **Options > Special** in DCS. Changes are saved to `DCSCrewConfig.lua` and apply "
-        "from the next mission. The **Settings** wheel menu toggles the same calls during a flight.")
+    m.p("DCSCrew adds a page to **Options > Special** in DCS. DCSCrew saves the changes in `DCSCrewConfig.lua`. "
+        "They apply from the next mission. The **Settings** wheel menu switches the same calls during a flight.")
     m.placeholder("DCS Options > Special > DCSCrew (screenshot to follow)")
     m.h(3, "4.5.1 Key grid", False)
     m.p("The top of the page is a grid of keys. Columns: **Window**, **Map on/off**, **Prev leg**, **Next leg**, "
@@ -361,7 +339,6 @@ def ch4(m):
         ["**Units (no crew)**", "Imperial / Metric", "Units of the strip map in aircraft without a crew."],
         ["**Strip map clock key**", "key (none)", "Starts, stops and resets the stopwatch (5.8)."],
         ["**Clock**", "Shown / Hidden", "Stopwatch shown with the strip map or not."],
-        ["**Crew runs in**", "Auto / Mission scripting / Sandbox (Auto)", "See 3.1."],
         ["**Add beacon sound**", "ticked", "Adds the DF beacon sound to the loaded mission when needed (5.7)."],
         ["**<map>: tile file**", "Automatic / file", "Tile file per DCS map; Automatic = best cover (5.1.3)."],
         ["**Crew on:**", "Mosquito Navigator, UH-1H Copilot, Mi-8 Copilot, OH-6 Copilot, Gazelle Copilot (all on)", "Switch a crew off; the aircraft then gets the no-crew strip map only."],
@@ -372,5 +349,4 @@ def ch4(m):
     ], [4.2, 5.0, 7.4], size=8.5)
     m.p("The tile-file list covers Caucasus, Nevada, Normandy 2, Persian Gulf, The Channel, Syria, Marianas, "
         "Marianas WWII, South Atlantic, Sinai, Kola, Afghanistan, Iraq and Cold War Germany.")
-    m.box("NOTE", "On the first run the page starts with the keys already in `DCSCrewConfig.lua`. If the page "
-                  "cannot save, the log shows `Special page: could not write ...`.")
+    m.box("NOTE", "If the page cannot save the settings, the log shows `Special page: could not write ...`.")

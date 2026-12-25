@@ -1,4 +1,4 @@
-# Offline test for DCSCrew v1.24: Divert > Tune Radios > ADF / R1155 to Beacon on a multiplayer
+# Offline test for DCSCrew v1.24: Nearest > Tune Radios > ADF / R1155 to Beacon on a multiplayer
 # CLIENT (no DF transmitters there): the crew tunes the closest NDB within 5 NM of the divert
 # target, from the map's Mods\terrains\<map>\Beacons.lua (Common\Radio\MapRadio.lua R.ndbs, passed
 # to the crew script in its DF settings global); none within 5 NM -> no tuning, the crew says so.
@@ -106,8 +106,8 @@ def requests(e):
 
 
 def select_kutaisi(e, crew):
-    press(e, f"Divert>Airfields>Refresh List")
-    return press(e, f"Divert>Airfields>Kutaisi")
+    press(e, f"Nearest>Airfields>Refresh List")
+    return press(e, f"Nearest>Airfields>Kutaisi")
 
 
 for key, typ, crew_, glob, uid in PROFILES:
@@ -116,22 +116,22 @@ for key, typ, crew_, glob, uid in PROFILES:
     e = env_with(key, typ, uid, BEACONS_NEAR)
     check(f"{key}: crew loaded in the client world", e.logs(f"loading {crew} into this client's world"))
     check(f"{key}: NDBs read from Beacons.lua (VOR / TACAN left out)", e.logs("3 NDB(s) read from") and
-          e.logs("client: 3 NDB(s) for Divert > Tune Radios"))
+          e.logs("client: 3 NDB(s) for Nearest > Tune Radios"))
     df = e.ev(f"W().env.{ {'Mosquito': 'MOSQUITOCREW_DF', 'UH-1H': 'HUEYCREW_DF', 'Mi-8MT': 'MI8CREW_DF', 'OH-6A': 'OH6CREW_DF'}[key] }")
     check(f"{key}: DF settings say client, with the NDB list", df.client is True and len(df.ndbs) == 3)
-    tune = e.ev("MENU_NAMES('Divert>Tune Radios')")
+    tune = e.ev("MENU_NAMES('Nearest>Tune Radios')")
     radio = e.ev("MENU_NAMES('Radio')")
     print("    Tune Radios:", tune, "| Radio:", radio)
-    check(f"{key}: Divert > Tune Radios keeps '{rad} to Beacon'", f"{rad} to Beacon" in tune.split("|"))
+    check(f"{key}: Nearest > Tune Radios keeps '{rad} to Beacon'", f"{rad} to Beacon" in tune.split("|"))
     mark = "R1155 DF Mark" if key == "Mosquito" else "ADF to DF Mark"    # Mosquito: the 15-character wheel name
     check(f"{key}: Radio has '{mark}', no '{rad} to Beacon'",
           mark in radio.split("|") and f"{rad} to Beacon" not in radio.split("|"))
     # no divert yet
-    press(e, f"Divert>Tune Radios>{rad} to Beacon")
+    press(e, f"Nearest>Tune Radios>{rad} to Beacon")
     check(f"{key}: no divert -> told to pick one, nothing tuned", any("No divert" in r for r in rows(e)) and not requests(e))
     check(f"{key}: Kutaisi selected", select_kutaisi(e, crew))
     e.run("LOG = {}")
-    press(e, f"Divert>Tune Radios>{rad} to Beacon", wait=4)
+    press(e, f"Nearest>Tune Radios>{rad} to Beacon", wait=4)
     rq = requests(e)
     print("    requests:", rq, [r for r in rows(e) if "NDB" in r][-1:])
     want = ("tune|477000|NDB KT" if key == "Mosquito" else "tune|ADF|477000|NDB KT")
@@ -139,7 +139,7 @@ for key, typ, crew_, glob, uid in PROFILES:
     check(f"{key}: crew says which NDB and how far",
           any(f"{crew}: Nearest NDB to Kutaisi: KT," in r and "1.5 NM from the field" in r and f"tuning the {rad}" in r for r in rows(e)))
     # Divert Beacon (DF transmitter) on a client
-    press(e, "Divert>Divert Beacon")
+    press(e, "Nearest>Divert Beacon")
     check(f"{key}: Divert Beacon on a client says it isn't available",
           any("No DF beacon on a multiplayer client" in r and f"{rad} to Beacon tunes the nearest NDB" in r for r in rows(e)))
     check(f"{key}: no transmitter error logged", not e.logs("radio transmitters are not available"))
@@ -154,7 +154,7 @@ for key, typ, crew_, glob, uid in PROFILES:
     e = env_with(key, typ, uid, BEACONS_FAR)
     select_kutaisi(e, crew)
     e.run("LOG = {}")
-    press(e, f"Divert>Tune Radios>{rad} to Beacon", wait=4)
+    press(e, f"Nearest>Tune Radios>{rad} to Beacon", wait=4)
     check(f"{key}: none within 5 NM -> says so, {rad} not tuned",
           any(f"{crew}: No NDB within 5 NM of Kutaisi - {rad} not tuned." in r for r in rows(e)) and not requests(e))
 
@@ -164,7 +164,7 @@ for key, typ, crew_, glob, uid in PROFILES:
         check("no Beacons.lua -> logged", e.logs("no Mods\\terrains\\Caucasus\\Beacons.lua found"))
         select_kutaisi(e, crew)
         e.run("LOG = {}")
-        press(e, f"Divert>Tune Radios>{rad} to Beacon", wait=4)
+        press(e, f"Nearest>Tune Radios>{rad} to Beacon", wait=4)
         check("no list -> says so, not tuned", any("No NDB list for this map" in r and "ADF not tuned" in r for r in rows(e))
               and not requests(e))
 

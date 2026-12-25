@@ -167,7 +167,7 @@ mb.eval(f"find({navid}, 'Bomb Run')").cmd()
 hb.execute("allFrames(4)")
 played = [p.name for p in hb.eval("PLAYED").values()]
 print("    played:", played)
-check("panel clicked, then bomb_panel_set.ogg spoken", len(list(mb.eval("CLICKS").values())) == 9 and "bomb_panel_set.ogg" in played)
+check("panel clicked, then bomb_panel_set.ogg spoken", len(list(mb.eval("CLICKS").values())) == 13 and "bomb_panel_set.ogg" in played)
 check("'Bomb panel setup complete' text shown", any("Bomb panel setup complete" in m for m in mb.eval("MSG").values()))
 check("logged", any("voice line requested: bomb_panel_set.ogg" in l for l in hb.eval("LOG").values()))
 

@@ -4,6 +4,7 @@
 #     DCSCrew leaves that aircraft to it - no second window, no second crew script
 # Stand-ins only (test/common/env.py), not DCS.
 from env import make_root, Env, check, done, put
+import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 
 SND = {"Mosquito": ["greeting.ogg"], "UH-1H": ["greeting.ogg"]}
 MSG_M = "old MosquitoCrew hook found - delete it, DCSCrew replaces it"

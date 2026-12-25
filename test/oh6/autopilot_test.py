@@ -135,7 +135,7 @@ A = open(HERE + "/../../mod/Mods/Services/DCSCrew/Aircraft/OH-6A/Autopilot/AltHo
 P = open(HERE + "/../../mod/Mods/Services/DCSCrew/Aircraft/OH-6A/profile.lua", encoding="utf-8").read()
 
 print("== 0. Source: ASSUMED notes, config keys, collective ASSUMED, no throttle")
-check("autopilot module loaded", logs("autopilot (altitude + wings level + yaw damper) loaded, hotkey Ctrl+Shift+a"))
+check("autopilot module loaded", logs("control key: hold (altitude + wings level + yaw damper) loaded, hotkey Ctrl+Shift+a"))
 check("no emojis / non-ASCII characters in AltHold.lua", all(ord(c) < 128 for c in A))
 check("v1.15: cp_level_first.ogg named once in AltHold.lua, with the 'level it out' reason",
       A.count("cp_level_first.ogg") == 1 and '"level it out a bit first - then I\'ll take it", "cp_level_first.ogg"' in A)
@@ -178,7 +178,7 @@ keys = ["crewApMinEngageKt", "crewApLetGoKt", "crewApMaxBankDeg", "crewApMaxPitc
 check("every crewAp* key in the module defaults and in the profile's configDefaults",
       all(k + " = " in A and k + " = " in P for k in keys))
 check("profile: hotkey autopilotHotkey Ctrl+Shift+a in P.hotkeys", 'autopilotHotkey  = "Ctrl+Shift+a"' in P
-      and '{ config = "autopilotHotkey", action = "autopilot", label = "autopilot" }' in P)
+      and '{ config = "autopilotHotkey", action = "autopilot", label = "control" }' in P)
 
 print("== 1. Engage gates")
 hook.execute("fly(10)")                              # the greeting is over: the sound queue is empty

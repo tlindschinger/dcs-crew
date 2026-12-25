@@ -23,10 +23,10 @@ l = L.LuaRuntime(unpack_returned_tuples=True)
 l.execute(f"D = dofile({DEFS!r})")
 keys = list(l.eval("D.keys()").values())
 CREWK = [k for k in keys if k.startswith("crew") and k != "crewEnv"]   # v1.37: the crew call options come after them
-check("crew options at the end of the page (v1.30: five, + Gazelle; v1.37: then the four call options; v1.38: + Add beacon sound)",
-      keys[-10:-5] == ["crewMosquito", "crewUH1H", "crewMi8MT", "crewOH6A", "crewSA342"] and keys[-10:-5] == CREWK[-5:])
+check("crew options at the end of the page (v1.30: five, + Gazelle; v1.37: then the four call options; v1.38: + Add beacon sound; v1.41: + Wheel Menu locks key presses)",
+      keys[-11:-6] == ["crewMosquito", "crewUH1H", "crewMi8MT", "crewOH6A", "crewSA342"] and keys[-11:-6] == CREWK[-5:])
 v = l.eval("D.values({})")
-check("empty config: every crew on", all(v[k] == "true" for k in keys[-10:-5]))
+check("empty config: every crew on", all(v[k] == "true" for k in keys[-11:-6]))
 l.execute("S = { ['UH-1H'] = { units = 'metric' } }")
 ok = l.eval("(function() local c = D.CREWS[2]; return D.setCrew(S, c, 'false') end)()")
 check("setCrew false -> config['UH-1H'].crewOn = false, other settings kept",
@@ -83,12 +83,12 @@ e.press("Ctrl+Shift+j"); e.frames(1)
 check("the strip map still opens on its key", e.ev("SMWINDOW ~= nil and SMWINDOW.MapBox.visible") is True)
 e.press("Ctrl+Shift+j"); e.frames(1)
 e.run("TYPE = 'Mi-8MT'"); e.frames(5)
-check("another aircraft (Mi-8, ticked) keeps its crew", len(e.scripts_sent()) == 1 and not e.logs("crew off for Mi-8MT"))
+check("another aircraft (Mi-8, ticked) keeps its crew", e.crew_loads() == 1 and not e.logs("crew off for Mi-8MT"))
 e.run("PAGEV.crewUH1H = true"); e.frames(3)
 check("ticked again on the page -> config crewOn = true", e.ev("SAVED_CONFIG['UH-1H'].crewOn") is True)
 e.run("HANDLER.onSimulationStop()"); e.frames(1)
 e.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e.frames(6)
-check("next mission: the Copilot loads again", len(e.scripts_sent()) == 2
+check("next mission: the Copilot loads again", e.crew_loads() == 2
       and len([m for m in e.log() if m.endswith("crew off for UH-1H (Special page)")]) == 1)
 
 print("== C2. Mosquito unticked: no Navigator, no MosquitoAuto (auto bomb panel)")

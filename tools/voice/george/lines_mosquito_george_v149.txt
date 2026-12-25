@@ -1,0 +1,9 @@
+# DCSCrew Mosquito Navigator (George), v1.49 - NEW LINES ONLY. file name | text
+# Run (PowerShell, in C:\DCSCrewVoice):
+#   python voice\elevenlabs_tts.py voice\george\lines_mosquito_george_v149.txt --voice JBFqnCBsd6RMkjVDRZzb --out takes_george_v149
+
+t1154_tuning | Tuning the T eleven fifty-four, stand by.
+br_hit_about | Looks like we hit about    # followed by the number: "Looks like we hit about forty metres from the target."
+w_metres_from_target | metres from the target.
+br_direct_hit | Looks like a direct hit!
+br_missed_km | Looks like we missed by over a kilometre.

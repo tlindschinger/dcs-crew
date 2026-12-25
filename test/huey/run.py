@@ -19,7 +19,7 @@ nav=g.find(None,"Copilot").id
 top=[c.name for c in g.children(nav).values()]
 print("top-level items:",len(top))
 check("top level: no Bomb Run / Control", "Bomb Run" not in top and "Control" not in top)
-check("top level has Divert, Radio, Status, Settings", all(x in top for x in ["Divert","Radio","Status","Settings"]))
+check("top level has Divert, Radio, Status, Settings", all(x in top for x in ["Nearest","Radio","Status","Settings"]))
 sett=[c.name for c in g.children(g.find(nav,"Settings").id).values()]
 check("Settings: Sideslip Calls (v1.11) and Crew Calls", "Sideslip Calls" in sett and "Crew Calls" in sett)
 # load again -> guard

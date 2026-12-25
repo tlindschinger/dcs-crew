@@ -14,6 +14,7 @@
 # Stand-ins only (test/common/env.py), not DCS.
 import os, sys, tempfile, importlib.util
 from env import make_root, Env, check, done, put, TOP
+import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 
 SND = {"Mosquito": ["greeting.ogg", "bombs_away.ogg"]}
 

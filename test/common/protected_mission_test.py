@@ -17,6 +17,7 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import env as E
+import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 from env import check, done
 
 _src = open(os.path.join(HERE, "client_sandbox_test.py"), encoding="utf-8").read()

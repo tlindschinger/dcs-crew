@@ -8,7 +8,7 @@ def ch5(m):
     m.h(2, "5.1 Strip maps", False)
     m.p("A strip map is a map picture of one route leg, drawn along the track from the leg start to the leg end, "
         "with the track line, minute marks and the leg data. DCSCrew draws strip maps for every aircraft, with or "
-        "without a crew. The maps are made from MBTiles map files by the strip-map helper (2.5) and are shown in "
+        "without a crew. The maps are made from MBTiles map files by the strip-map helper (2.4) and are shown in "
         "the strip-map window.")
     m.h(3, "5.1.1 Strip-map window", False)
     m.p("Open and close the strip map with the **Map on/off** key (default `Ctrl+Shift+j`) or with **Map** in the "
@@ -32,10 +32,9 @@ def ch5(m):
     m.p("The strip-map picture comes from MBTiles files: one file holds the map tiles of an area at several zoom "
         "levels. DCSCrew searches these places:")
     m.bullets(["`Saved Games\\DCS\\DCSCrew\\Maps\\` - always searched. Put your MBTiles files here.",
-               "The **Second maps folder** set on the Special page (4.5.2), for example a map collection on another drive.",
-               "The old `MosquitoCrew\\Maps\\` and `HueyCrew\\Maps\\` folders, if they still exist."])
-    m.p("New files in these folders appear after a DCS restart. Large files are read through their tile index; "
-        "files for other theatres are not read, and a file that is too slow is skipped with a line in `helper_log.txt`.")
+               "The **Second maps folder** set on the Special page (4.5.2), for example a map collection on another drive."])
+    m.p("New files in these folders show after a DCS restart. DCSCrew reads large files through their tile index. "
+        "It does not read files for other theatres. It skips a file that is too slow and writes a line in `helper_log.txt`.")
     m.h(3, "5.1.3 Choosing the tile file", False)
     m.p("By default DCSCrew uses the file that covers most of the route (**Automatic** = best cover). You can fix "
         "the choice per DCS map in two places:")
@@ -49,9 +48,9 @@ def ch5(m):
     ], "Procedure - select a tile file")
     m.p("**Picture method** selects how the window shows the map picture. Keep the default unless the picture does not appear.")
     m.h(3, "5.1.4 Included maps and own maps", False)
-    m.p("Some MBTiles files made by Toni are shipped with the release. Toni does not have a licence to include "
-        "every map he uses, so other maps must be obtained by the user from the original sources listed in "
-        "Appendix D. Appendix D also describes how to make your own MBTiles from map scans with QGIS.")
+    m.p("The package contains some MBTiles files that Toni made. Toni does not have a licence to include all the "
+        "maps that he uses. You must get other maps from the original sources in Appendix D. Appendix D also tells "
+        "you how to make your own MBTiles from map scans with QGIS.")
     m.table(["Map", "Theatre", "Source", "Licence"], [
         ["(list to follow)", "", "", ""], ["", "", "", ""], ["", "", "", ""],
     ], [5.0, 3.6, 4.4, 3.6])

@@ -144,7 +144,8 @@ print("== 4. drums = \"auto\": learning")
 A = lua.eval("make({ 304, 325, 326, drums = 'auto' })")
 AM = A.M
 check("start: auto, smooth model, not locked", (AM.DRUMS, AM.drumModel, AM.drumLocked) == ("auto", "smooth", False))
-check("pointer outside x300-x700: no sample", AM.sampleDrums(0.25, 0.0) is None and AM.sampleDrums(0.75, 0.0) is None)
+check("v1.40: pointer outside x150-x850: no sample", AM.sampleDrums(0.10, 0.0) is None and AM.sampleDrums(0.90, 0.0) is None)
+check("v1.40: x250 with the drum between digit and pointer (frac 0.12): no sample (edges need 0.05)", AM.sampleDrums(0.25, 0.012) is None)
 A.T = 10
 check("x500, drum on its digit (frac 0.02): odometer sample, used at once, not locked",
       AM.sampleDrums(0.5, 0.102) == "odometer" and AM.drumModel == "odometer" and not AM.drumLocked)
@@ -171,6 +172,31 @@ A.T = 21
 AM.sampleDrums(0.5, 0.199)
 check("5th: switched to odometer, logged 'drums now look odometer (were smooth ...)'",
       AM.drumModel == "odometer" and A.logs("RefAlt: altimeter drums now look odometer (were smooth") == 1)
+
+print("== 4b. v1.40: Toni's OH-6A hover at 1842 ft (raw 304=0.8419 325=0.1000 326=0.0000)")
+H = lua.eval("make({ 304, 325, 326, drums = 'auto' })")
+HM = H.M
+kinds = []
+for i in range(5):
+    H.T = 10 + 1.1 * i
+    kinds.append(HM.sampleDrums(0.8419, 0.1000))
+check("x842 with the drum on its digit: odometer samples (the edges learn now)", kinds == ["odometer"] * 5)
+check("... 5 in a row lock odometer, logged", HM.drumModel == "odometer" and HM.drumLocked
+      and any("drums look odometer" in l for l in H.LOGS.values()))
+check("odometer decode of Toni's values: 1842 ft (smooth said 842)", round(HM.decode(lua.table(0.8419, 0.1000, 0.0))) == 1842
+      and round(HM.decodeAltimeter(0.8419, 0.1000, 0.0)) == 842)
+check("smooth drums at x200 / x800 (frac = pointer): smooth samples", (lambda X: [X.M.sampleDrums(0.2, 0.12), (setattr(X, "T", 5), X.M.sampleDrums(0.8, 0.18))[1]])(lua.eval("make({ 304, 325, 326, drums = 'auto' })")) == ["smooth", "smooth"])
+R = lua.eval("make({ 304, 325, 326, drums = 'auto' })")
+RM = R.M
+n0 = len(R.LOGS)
+for i in range(20):                                   # the smooth model still in use: every reading corrected
+    RM.resolve(842, 1842 - 30, 1 + 0.5 * i)
+rl = [l for l in list(R.LOGS.values())[n0:] if "drum rollover" in l]
+check("a steady run of the same correction (20 readings, 10 s): logged once, not twice a second", len(rl) == 1)
+RM.resolve(1842, 1842 - 30, 12)                         # correct for a moment
+RM.resolve(842, 1842 - 30, 12.5)                        # and the correction again
+rl = [l for l in R.LOGS.values() if "drum rollover" in l]
+check("it stops and comes back: logged again", len(rl) == 2)
 
 print("== 5. drums = \"auto\" on a climb, callouts off (frames only)")
 for model in ("odometer", "smooth"):

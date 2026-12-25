@@ -1,0 +1,12 @@
+# DCSCrew Mosquito Navigator (George), v1.48 bomb-run lateral cues - NEW LINES ONLY. file name | text
+# Anything after "  #" is a note and is not spoken. A take already in the output folder is skipped.
+# Run (PowerShell, in C:\DCSCrewVoice):
+#   python voice\elevenlabs_tts.py voice\george\lines_mosquito_george_v148.txt --voice JBFqnCBsd6RMkjVDRZzb --out takes_george_v148
+# (George was made with eleven_v4, the script's default model.)
+
+br_on_target | On target.
+br_slightly_left | Come slightly left.
+br_slightly_right | Come slightly right.
+br_come_left | Come left    # followed by the number and "degrees": "Come left twelve degrees"
+br_come_right | Come right    # followed by the number and "degrees"
+w_degrees | degrees.

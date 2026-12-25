@@ -39,7 +39,7 @@ local realopen = io.open
 io.open = function(p, m) return realopen((p:gsub("\\", "/")), m) end
 local realdofile = dofile
 log = {INFO=1, ERROR=2, write=function(_, _, m) LOG[#LOG+1] = m end}
-DCSCREW_DEFAULT_CREW_ENV = "mission"   -- v1.38 f: Auto = Sandbox in DCS; these tests stay on the mission state
+DCSCREW_DEFAULT_CREW_ENV = "mission"   -- not moved to the Sandbox path yet (v1.43 batch 1: test/common partly)
 net = {log=function(m) LOG[#LOG+1] = m end,
        dostring_in=function(s, c) return py_dostring_in(s, c) end}
 sound = {playPreview=function(p) PLAYED[#PLAYED+1] = p end, stopPreview=function() STOPS = STOPS + 1 end}
@@ -128,7 +128,7 @@ check("missing modules logged, hook keeps running (MagVar, strip map, radio, cre
       and any("radio load error" in l and "Mi8Radios.lua" in l for l in _L)
       and any("crew calls load error" in l and "CrewCalls.lua" in l for l in _L) and any("RefAlt load error" in l for l in _L))
 check("no removed modules loaded (MosquitoAuto, R1155, AltHold, Tanks)", not any(x in l for l in _L for x in ["MosquitoAuto", "R1155", "AltHold", "Tanks"]))
-check("hook v1.39, log names the Copilot window", "DCSCrew hook v1.39 loaded" in _L and any("Copilot window created" in l for l in _L))
+check("hook v1.49, log names the Copilot window", "DCSCrew hook v1.49 loaded" in _L and any("Copilot window created" in l for l in _L))
 # v1.18: no Sound test / Stop buttons, no sound-test hotkey
 check("no Sound test / Stop buttons, Ctrl+Shift+m not bound", W.Box.BtnSoundTest is None and W.Box.BtnStop is None and W.hot["Ctrl+Shift+m"] is None)
 # enter the Huey -> greeting

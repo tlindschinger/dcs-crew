@@ -158,8 +158,8 @@ try:
 finally:
     H.time.sleep = real_sleep
 check("stopped after the newer heartbeat (rc 0, 2 loops)", rc == 0 and len(SLEEPS) == 2)
-check("logged: helper 0.40 (pid ...) is running - this 0.35 stops",
-      any(re.match(r"helper 0\.40 \(pid \d+\) is running - this 0\.35 stops", l) for l in LOGS))
+check("logged: helper 0.40 (pid ...) is running - this 0.36 stops",
+      any(re.match(r"helper 0\.40 \(pid \d+\) is running - this 0\.36 stops", l) for l in LOGS))
 check("its heartbeat left alone (the newer copy's)", open(H.ALIVE).read().startswith(f"{me + 5} "))
 sys.modules.pop("stripmap", None); sys.modules.pop("kneeboard_core", None)
 
@@ -194,7 +194,7 @@ if D in sys.path:
     sys.path.remove(D)
 
 print("== 7. Versions")
-check("v1.37: HELPER_VERSION 0.35 (a running v0.34 is replaced)", H.HELPER_VERSION == "0.35")
+check("v1.41: HELPER_VERSION 0.36 (a running v0.35 is replaced)", H.HELPER_VERSION == "0.36")
 hs = open(os.path.join(SMDIR, "HelperStart.lua"), encoding="utf-8").read()
 m = re.search(r'HELPER_VERSION = "([\d.]+)"', hs)
 check("HelperStart.lua H.HELPER_VERSION = the helper's", m and m.group(1) == H.HELPER_VERSION)
@@ -232,7 +232,7 @@ check("first copy: no heartbeat written, the older copy not stopped", open(H.ALI
 check("logged: started detached (pid 4321) - this copy quits", any("started detached (pid 4321)" in l for l in LOGS))
 check("v1.37: then the leftover cmd.exe check; here (no Windows API) one 'could not close' line, still rc 0",
       len([l for l in LOGS if "leftover cmd.exe" in l]) == 1
-      and any("helper 0.35: could not close the leftover cmd.exe window (" in l for l in LOGS))
+      and any("helper 0.36: could not close the leftover cmd.exe window (" in l for l in LOGS))
 print("   relaunch fails: carries on here")
 def bad_popen(cmd, **kw): raise OSError("blocked")
 H.subprocess.Popen = bad_popen
@@ -250,7 +250,7 @@ finally:
     H.subprocess.Popen = real_popen; H.time.sleep = real_sleep
 check("relaunch failed: logged, then the normal start (older copy stopped, own heartbeat, loop)", stopped
       and any("could not start detached (OSError: blocked) - running here" in l for l in LOGS)
-      and STOPS == [me + 7] and open(H.ALIVE).read().startswith(f"{me} ") and " v0.35" in open(H.ALIVE).read())
+      and STOPS == [me + 7] and open(H.ALIVE).read().startswith(f"{me} ") and " v0.36" in open(H.ALIVE).read())
 check("v1.37: relaunch failed: no cmd.exe check (only after the detached copy started)", not any("leftover cmd.exe" in l for l in LOGS))
 LOGS.clear(); STOPS.clear()
 H.time.sleep = lambda s: (_ for _ in ()).throw(Stop())
@@ -384,7 +384,9 @@ t0 = time.time(); th.start()
 while th.is_alive():
     time.sleep(0.4)
     try:
-        beats.append((time.time() - os.path.getmtime(H.ALIVE), open(H.ALIVE).read()))
+        txt = open(H.ALIVE).read()
+        if txt:                                   # 22 Dec: a read during the rewrite can see it empty (flaky)
+            beats.append((time.time() - os.path.getmtime(H.ALIVE), txt))
     except OSError:
         pass
 th.join()
@@ -392,7 +394,7 @@ check("slow build (3 s): done, rc 0, logged 'finished (0)'", res == [0] and time
       and any(l == "build 51 finished (0)" for l in LOGS))
 check("heartbeat fresh all through the build (never > 2 s old; was: not written at all)",
       len(beats) >= 5 and all(age < 2 for age, _ in beats[:-1]))
-check("heartbeat says 'busy 51 <seconds>' after the version", all(re.match(r"^\d+ \d+ v0\.35 busy 51 \d+\n$", t) for _, t in beats[:-1])
+check("heartbeat says 'busy 51 <seconds>' after the version", all(re.match(r"^\d+ \d+ v0\.36 busy 51 \d+\n$", t) for _, t in beats[:-1])
       and int(beats[-2][1].split()[-1]) >= 2)
 check("idle heartbeat again after the build (no 'busy')", " busy" not in open(H.ALIVE).read()
       and open(H.ALIVE).read().startswith(f"{os.getpid()} "))
@@ -493,6 +495,37 @@ finally:
     H.subprocess.Popen = real_popen
 check("Popen fails: logged, built in the helper (rc 0)", rc == 0 and os.path.isfile(os.path.join(OUT, "inproc.txt"))
       and any("could not start the build process (OSError: blocked) - building here" in l for l in LOGS))
+
+print("== 13b. v1.41 / v0.36: the helper stops within 5 s once DCS (seen running) is closed")
+def run_loop(dcs_seq, max_loops=400):
+    """dcs_seq: list of dcs_running() answers, one per check (the last repeats); returns rc, seconds run, checks"""
+    t = [1000.0]; n = [0]; calls = []
+    def dcs():
+        calls.append(t[0]); v = dcs_seq[min(n[0], len(dcs_seq) - 1)]; n[0] += 1; return v
+    def slp(s):
+        t[0] += s
+        if t[0] - 1000.0 > max_loops: raise Stop()
+    saved = (H.dcs_running, H.time.time, H.time.sleep, H.other_copy, H.newer_copy, H.read_request)
+    H.dcs_running, H.time.time, H.time.sleep = dcs, (lambda: t[0]), slp
+    H.other_copy = H.newer_copy = lambda: None
+    H.read_request = lambda: (None, None)
+    LOGS.clear()
+    try:
+        try: rc = H.main([H.DETACHED_ARG])
+        except Stop: rc = None
+    finally:
+        H.dcs_running, H.time.time, H.time.sleep, H.other_copy, H.newer_copy, H.read_request = saved
+    return rc, t[0] - 1000.0, calls
+rc, secs, calls = run_loop([True, True, True, False])
+check(f"DCS running, then closed: stops within 5 s of the first 'not running' check ({secs:.1f} s, {len(calls)} checks)",
+      rc == 0 and len(calls) == 4 and secs <= 4 * H.DCS_CHECK_S + 0.6 and any(l == "DCS closed - helper stops" for l in LOGS))
+check("  checks every 5 s (was 60 s)", H.DCS_CHECK_S == 5.0 and all(4.9 <= b - a <= 5.6 for a, b in zip(calls, calls[1:])))
+check("  heartbeat file removed", not os.path.exists(H.ALIVE))
+rc, secs, calls = run_loop([False], max_loops=120)
+check("started by hand, DCS not started yet: keeps running (the 15-minute rule)", rc is None and not any("helper stops" in l for l in LOGS))
+rc, secs, calls = run_loop([False], max_loops=16 * 60)
+check(f"... and stops after 15 minutes without DCS ({secs:.0f} s)", rc == 0 and 900 <= secs <= 906
+      and any("DCS not running for 15 minutes" in l for l in LOGS))
 
 print("== 14. v1.37 / v0.35: the cmd.exe DCS left open (Windows Terminal tab)")
 sys.path.insert(0, D)
@@ -602,13 +635,13 @@ class FakeLC:
 f = FakeLC(("closed", "closed the leftover cmd.exe window (pid 400, parent DCS.exe)"))
 sys.modules["leftover_cmd"] = f
 LOGS.clear()
-check("closed: logged 'helper 0.35: closed the leftover cmd.exe window (pid 400, parent DCS.exe)'",
-      H.close_leftover_cmd() == "closed" and LOGS == ["helper 0.35: closed the leftover cmd.exe window (pid 400, parent DCS.exe)"]
+check("closed: logged 'helper 0.36: closed the leftover cmd.exe window (pid 400, parent DCS.exe)'",
+      H.close_leftover_cmd() == "closed" and LOGS == ["helper 0.36: closed the leftover cmd.exe window (pid 400, parent DCS.exe)"]
       and f.calls == [{"work": H.WORK}])
 sys.modules["leftover_cmd"] = FakeLC(err=ValueError("bad"))
 LOGS.clear()
 check("module raises: 'could not close ... (ValueError: bad)', returns failed",
-      H.close_leftover_cmd() == "failed" and LOGS == ["helper 0.35: could not close the leftover cmd.exe window (ValueError: bad)"])
+      H.close_leftover_cmd() == "failed" and LOGS == ["helper 0.36: could not close the leftover cmd.exe window (ValueError: bad)"])
 f = FakeLC(("closed", "closed the leftover cmd.exe window (pid 400, parent DCS.exe)"))
 sys.modules["leftover_cmd"] = f
 H.IS_WINDOWS = True

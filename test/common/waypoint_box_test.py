@@ -12,6 +12,7 @@
 # Stand-ins only, not DCS.
 import os, re, lupa.lua51 as L
 from env import make_root, Env, check, done, put
+import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.normpath(os.path.join(HERE, "..", ".."))

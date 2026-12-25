@@ -9,7 +9,7 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 from PIL import Image
 
-SHOTS = "/home/user/workspace/manual/shots"
+SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "screenshots")
 ACCENT = RGBColor(0x1F, 0x3A, 0x5F)      # dark navy
 GREY = RGBColor(0x55, 0x55, 0x55)
 BODY = "Arial"
@@ -157,7 +157,7 @@ class Manual:
         fp.paragraph_format.tab_stops.add_tab_stop(Inches(3.25), WD_TAB_ALIGNMENT.CLEAR)
         fp.paragraph_format.tab_stops.add_tab_stop(Inches(6.5), WD_TAB_ALIGNMENT.CLEAR)
         fp.paragraph_format.tab_stops.add_tab_stop(Cm(16.5), WD_TAB_ALIGNMENT.RIGHT)
-        add_runs(fp, "Applies to DCSCrew build v1.38 (Alpha)\tPage ", size=8, color=GREY)
+        add_runs(fp, "Applies to DCSCrew 1.0\tPage ", size=8, color=GREY)
         self._field(fp, "PAGE", size=8)
 
     def _bottom_rule(self, p):

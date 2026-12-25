@@ -125,23 +125,23 @@ def call(m, *path):
     parent = menu_id(m, *path[:-1])
     m.eval(f"find({parent}, {path[-1]!r})").cmd()
 
-def vec_items(m): return items(m, "Navigator", "Divert", "Vectors Final")
+def vec_items(m): return items(m, "Navigator", "Nearest", "Vectors Final")
 
 def vec_on(m, rwy="25"):
-    """v3.21: pick the runway under Divert > Vectors to Final"""
+    """v3.21: pick the runway under Nearest > Vectors to Final"""
     name = [n for n in vec_items(m) if n.startswith("RWY " + rwy)]
     assert name, (rwy, vec_items(m))
-    call(m, "Navigator", "Divert", "Vectors Final", name[0])
+    call(m, "Navigator", "Nearest", "Vectors Final", name[0])
 
 def vec_off(m, recontact=True):
-    call(m, "Navigator", "Divert", "Vectors Final", "Stop Vectors")
+    call(m, "Navigator", "Nearest", "Vectors Final", "Stop Vectors")
     # DCSCrew 1.21: Stop Vectors also ends the ATC contact; most sections then call ATC again
     if recontact: contact(m)
 
 def msgs(m): return list(m.eval("MSG").values())
 
 def select_divert(m):
-    call(m, "Navigator", "Divert", "Airfields", [n for n in items(m, "Navigator", "Divert", "Airfields") if n.startswith("Kutaisi")][0])
+    call(m, "Navigator", "Nearest", "Airfields", [n for n in items(m, "Navigator", "Nearest", "Airfields") if n.startswith("Kutaisi")][0])
 
 def fly(m, start, hdg, alt_ft=8000, limit_s=3600, rwy="25"):
     """start = (bearing deg from the field, distance nm); returns the aircraft state at 'Vectors complete'."""
@@ -171,7 +171,7 @@ m = mission_env()
 m.execute("function CREW_TEXT_VEC_ON() return true end")
 top = items(m, "Navigator"); print("    Navigator:", top)
 check("top level: Nav Updates, Control", "Nav Updates" in top and "Control" in top)
-div = items(m, "Navigator", "Divert"); print("    Divert:", div)
+div = items(m, "Navigator", "Nearest"); print("    Divert:", div)
 check("Divert: RWY Length first, then Select Airfield", div[:2] == ["RWY Length", "Airfields"])
 check("v3.21: Divert has 'Vectors Final' after Tune Radios", "Vectors Final" in div and div.index("Vectors Final") == div.index("Tune Radios") + 1)
 check("  no plain 'Vectors' item", "Vectors" not in div)
@@ -183,11 +183,11 @@ check("Settings names", sett == ["Units km / NM", "Metric/Imperial", "True / Mag
 allnames = [v.name for v in m.eval("MENU").values()]
 check("no menu item says Toggle", not any("Toggle" in n for n in allnames))
 check("no 'Planning' item", not any("Planning" in n for n in allnames))
-check("RWY Length lists 0-6000 ft", items(m, "Navigator", "Divert", "RWY Length") == ["0 ft", "2000 ft", "4000 ft", "6000 ft"])
+check("RWY Length lists 0-6000 ft", items(m, "Navigator", "Nearest", "RWY Length") == ["0 ft", "2000 ft", "4000 ft", "6000 ft"])
 check("Navigator v3.30", m.eval("MOSQUITO_NAVIGATOR_LOADED") == "3.30")
 
 print("== 2. Vectors refused without a divert airfield / without an ATC contact (DCSCrew 1.21)")
-m.execute("MSG = {}"); call(m, "Navigator", "Divert", "Vectors Final", "No Divert Set")
+m.execute("MSG = {}"); call(m, "Navigator", "Nearest", "Vectors Final", "No Divert Set")
 check("no divert airfield -> message", any("No divert airfield selected" in s for s in msgs(m)))
 select_divert(m)
 m.execute("runUntil(timer.getTime() + 2)")
@@ -198,7 +198,7 @@ check("flag 7719 = divert airfield id", m.eval("trigger.misc.getUserFlag('7719')
 def refused(m): return any("Contact ATC to enable vectors" in s for s in msgs(m)) and not any(s.startswith("Controller:") for s in msgs(m))
 contact(m, None); m.execute("FIXED_STATUS = 221; runUntil(timer.getTime() + 2); MSG = {}"); vec_on(m)
 check("no ATC contact, R1155 on the frequency: 'Contact ATC to enable vectors' (the radio no longer counts)", refused(m))
-check("  says whom to call and keeps the tuning help", any("call Kutaisi (comms menu, ATC, Inbound)" in s and "Divert > Tune Radios" in s for s in msgs(m)))
+check("  says whom to call and keeps the tuning help", any("call Kutaisi (comms menu, ATC, Inbound)" in s and "Nearest > Tune Radios" in s for s in msgs(m)))
 check("  logged", any("vectors refused - no ATC contact with Kutaisi" in l for l in m.eval("LOG").values()))
 m.execute("FIXED_STATUS = 229; runUntil(timer.getTime() + 2); MSG = {}"); vec_on(m)
 check("no ATC contact, no frequency known (status 9): refused too", refused(m))
@@ -232,7 +232,7 @@ m.execute("FIXED_STATUS = 221; runUntil(timer.getTime() + 2)")
 # expose VEC.on for the flight loop (CREW_TEXT is local to the chunk; the menu closure reaches it)
 def expose(m):
     m.execute("""
-      local fn = find(find(find(find(nil,'Navigator').id,'Divert').id,'Vectors Final').id,'Stop Vectors').cmd
+      local fn = find(find(find(find(nil,'Navigator').id,'Nearest').id,'Vectors Final').id,'Stop Vectors').cmd
       local i = 1
       while true do
         local n, v = debug.getupvalue(fn, i); if not n then break end
@@ -487,7 +487,7 @@ mission.execute("""function VECPICK(div, prefix)
   error('no menu item ' .. prefix)
 end""")
 nav = mission.eval("find(nil, 'Navigator')").id
-div = mission.eval(f"find({nav}, 'Divert')").id
+div = mission.eval(f"find({nav}, 'Nearest')").id
 sel = mission.eval(f"find({div}, 'Airfields')").id
 mission.execute(f"find({sel}, 'Refresh List').cmd()")
 kut = [c for c in mission.eval(f"children({sel})").values() if c.name.startswith("Kutaisi")][0]

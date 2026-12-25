@@ -65,9 +65,9 @@ def route(name, legs, lat0=42.0, lon0=41.0):
 
 CALLS, PAGES = [], []
 real_wm, real_kb = stripmap.window_map, KC.DCSKneeboardGenerator.create_leg_kneeboard
-def spy(leg_map, track, info, labels, width, height, var=0.0, marks=None, pts=None):
+def spy(leg_map, track, info, labels, width, height, var=0.0, marks=None, pts=None, turn=None):   # v1.46: turn
     CALLS.append((marks, pts, leg_map.size))
-    img = real_wm(leg_map, track, info, labels, width, height, var, marks=marks, pts=pts)
+    img = real_wm(leg_map, track, info, labels, width, height, var, marks=marks, pts=pts, turn=turn)
     CALLS[-1] = CALLS[-1] + (img,)
     NUMS.append(dict(KC.draw_minute_marks.last))
     return img

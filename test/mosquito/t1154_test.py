@@ -200,7 +200,7 @@ nav = mission.eval("find(nil, 'Navigator')").id
 radio = mission.eval(f"find({nav}, 'Radio')").id
 items = [c.name for c in mission.eval(f"children({radio})").values()]
 check("Radio menu has the T1154 items", items[4:] == ["Enter T1154", "T1154 to R1155", "T1154 to Divert", "Say T1154"])
-div = mission.eval(f"find({nav}, 'Divert')").id
+div = mission.eval(f"find({nav}, 'Nearest')").id
 dtune = mission.eval(f"find({div}, 'Tune Radios')").id
 sel = mission.eval(f"find({div}, 'Airfields')").id
 mission.execute(f"find({sel}, 'Refresh List').cmd()")
@@ -500,5 +500,9 @@ hook.execute("PLAYED = {}; TX.stuck = true")
 mission.execute("MSG = {}; sendText('radio\\1ttune|9000000|x')"); hook.execute("frames(60)")
 check("stuck dial (failed): no read-back", any("stopped moving" in x for x in msgs(mission)) and heard(hook) == [])
 hook.execute("TX.stuck = false")
+
+print("== v1.49: 'Tuning the T eleven fifty-four, stand by.' when a tuning starts (seat change)")
+check("T1154.lua: M.tune plays t1154_tuning.ogg through ctx.voice",
+      'pcall(ctx.voice, "t1154_tuning.ogg")' in TSRC and TSRC.index('pcall(ctx.voice, "t1154_tuning.ogg")') > TSRC.index("function M.tune("))
 
 print("ALL PASS" if ok_all else "SOME FAILED")

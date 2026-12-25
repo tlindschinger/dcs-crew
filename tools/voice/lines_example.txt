@@ -1,0 +1,3 @@
+# DCSCrew voice lines: file name | text (spell out letters and numbers)
+cp_t4_high | T four high.
+cp_ng_high | N G high.

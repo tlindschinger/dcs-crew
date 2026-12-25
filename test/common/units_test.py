@@ -12,6 +12,7 @@
 # Stand-ins only (test/common/env.py, plain Lua), not DCS.
 import os, re, shutil, tempfile, lupa.lua51 as L
 from env import make_root, Env, check, done, put, MIST_STUB
+import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 import tree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -190,7 +191,7 @@ LOOKUP = [("Mi-8MT", "MI8CREW_VOICE", "atc_climb.ogg", "Common\\Sounds\\vol60\\"
           ("OH-6A", "OH6CREW_VOICE", "atc_climb.ogg", "Common\\Sounds\\vol60\\"),
           ("OH-6A", "OH6CREW_VOICE", "cp_20.ogg", "Aircraft\\OH-6A\\Sounds\\vol60\\"),
           ("OH-6A", "OH6CREW_VOICE", "atc_vectors_pad.ogg", "Aircraft\\OH-6A\\Sounds\\vol60\\"),
-          ("MosquitoFBMkVI", "MOSQUITOCREW_VOICE", "ref_100m_below.ogg", "Common\\Sounds\\vol60\\"),
+          ("MosquitoFBMkVI", "MOSQUITOCREW_VOICE", "ref_100m_below.ogg", "Aircraft\\Mosquito\\Sounds\\vol60\\"),   # v1.45: George has his own set
           ("MosquitoFBMkVI", "MOSQUITOCREW_VOICE", "Turn Left for Track.ogg", "Sounds\\vol60\\")]
 for t, fn, name, want in LOOKUP:
     ev_.run(f"TYPE = '{t}'"); ev_.frames(8)

@@ -55,11 +55,11 @@ HEADER = """\
 -- alike - never in the mission scripting environment. No F10 menu (the crew window / wheel
 -- has it). v1.36 (Toni's v1.35 log): in single player / as host the mod's mission bridge
 -- (Common\\Client\\MissionBridge.lua) is up for the Gazelle too, so F10 marks (TGT / LZ / DF),
--- Divert > Divert Beacon, Radio > ADF to DF Mark, Divert > Signal Flares and "We're hit" /
+-- Nearest > Divert Beacon, Radio > ADF to DF Mark, Nearest > Signal Flares and "We're hit" /
 -- "Taking fire" (hit / shot events) work through the client-world API as in the OH-6A. Without
 -- the bridge (MP client, protected mission) those items answer "not available ..." (DF.notHere).
 -- ASSUMED (not tested in DCS): the bridge's calls and events behave as in the OH-6A.
--- Divert > Tune Radios > ADF to Beacon tunes the nearest NDB to the divert field (the
+-- Nearest > Tune Radios > ADF to Beacon tunes the nearest NDB to the divert field (the
 -- client path of v1.24).
 -- Radio sets (Aircraft\\SA342\\Radio\\SA342Radios.lua): VHF AM, UHF, FM (PR4G presets), ADF.
 -- Hover hold (Aircraft\\SA342\\Hover\\HoverHold.lua): menu "Hover" (Hover Control / Move Up /
@@ -112,7 +112,7 @@ CREW_TEXT.RADIO.TX    = { "VHF", "UHF", "FM" }          -- Radio > Transmit on (
     ("""    if key and key ~= "" and key ~= "say" then   -- a newer menu replaces a waiting one""",
      """    if key and key ~= "" and key ~= "say" and key ~= "hover" then   -- a newer menu replaces a waiting one (Gazelle: hover clicks add up)"""),
     # (Status > Damage: gone from every crew script, Middle Way 16 Dec 2026)
-    # menu: Hover > (Hover Control / Move Up / Move Down / Turn Left / Turn Right; v1.38: Hover Control first) and a top-level Control - Level Flt
+    # menu: Hover > (Hover Control / Move Up / Move Down / Turn Left / Turn Right / Move Left / Move Right (v1.44); v1.38: Hover Control first) and a top-level Control - Level Flt
     ("""    -- 3b. Copilot flies (DCSCrew, OH-6A only): the mod holds the altitude, wings level, yaw damped
     navMenu.addCommandForGroup(gid, "Control", menuRoot,
         function()
@@ -145,6 +145,14 @@ CREW_TEXT.RADIO.TX    = { "VHF", "UHF", "FM" }          -- Radio > Transmit on (
     navMenu.addCommandForGroup(gid, "Move Down", menuHover, hoverCmd("down"))
     navMenu.addCommandForGroup(gid, "Turn Left", menuHover, hoverCmd("left"))
     navMenu.addCommandForGroup(gid, "Turn Right", menuHover, hoverCmd("right"))
+    navMenu.addCommandForGroup(gid, "Move Left", menuHover, hoverCmd("moveleft"))     -- v1.44 (Toni): the hover point 10 ft sideways
+    navMenu.addCommandForGroup(gid, "Move Right", menuHover, hoverCmd("moveright"))
+    -- v1.43 (Toni, 19 Dec): Follow Viviane (SA342M) / Follow Athos (SA342L) - not in the Mistral / Minigun
+    do
+        local okT, tn = pcall(function() local u = getPlayerUnit(); return u and u:getTypeName() end)
+        local sight = okT and ((tn == "SA342M" and "Viviane") or (tn == "SA342L" and "Athos")) or nil
+        if sight then navMenu.addCommandForGroup(gid, "Follow " .. sight, menuHover, hoverCmd("follow")) end
+    end
     -- v1.32: the top-level item is Level Flt (Control - Level Flt: altitude on the cyclic, wings level, collective
     -- frozen, yaw damper); either item hands back whichever hold is on
     navMenu.addCommandForGroup(gid, "Control - Level Flt", menuRoot, hoverCmd("level"))
@@ -206,9 +214,10 @@ end
      """-- v1.37 (Toni): the Gazelle's thresholds are double the OH-6A's (THRESH 6 deg, BALL_THRESH 0.24) - \"very sensitive
 -- and difficult to fly accurately compared to the other helicopters, so we'll be more lenient\"
 CREW_TEXT.SLIP = { on = true, UPDATE = 10, MIN_TAS = 60, THRESH = 6, MIN_AGL_FT = 10,
-                   BALL_FLAG = "11704", BALL_CFG = "11705", BALL_THRESH = 0.24, STUCK_S = 60,"""),
+                   BALL_FLAG = "11704", BALL_CFG = "11705", BALL_THRESH = 0.4, STUCK_S = 60,   -- v1.44 0.4 (Toni; v1.37 0.24)"""),
     ("""    local now = timer.getTime()
     local p = u:getPoint()
+    if not p then return end   -- v1.43: no own point yet (client / sandbox world)
     local eye = { x = p.x, y = p.y + 2, z = p.z }""", """    local now = timer.getTime()
     local okP, p = pcall(function() return u:getPoint() end)
     if not (okP and p and p.x) then return end   -- v1.35: no own position yet (client world stand-in / before the export)

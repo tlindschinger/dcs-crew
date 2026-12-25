@@ -766,7 +766,7 @@ local function buildDivertMenu()
 
     divertMenuRoot = missionCommands.addSubMenuForGroup(
         PLAYER_GROUP_ID,
-        "Divert",
+        "Nearest",
         menuRoot
     )
     divertLenMenu = missionCommands.addSubMenuForGroup(
