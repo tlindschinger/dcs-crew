@@ -1933,6 +1933,16 @@ only, from the v1.43 key-list log.  4. OH-6A ADF: documented; copilot bearing ca
   (optionsDb callbackOnShowDialog). tools/make_options_dlg.py regenerated. Manual: Figure 7 (Special page screenshot)
   added, map list sentence with Balkans.
 
+## v1.50 (built 25 Dec; not yet tested in DCS)
+- DONE (25 Dec, Toni; not tested in DCS): Mosquito bomb run - one combined call. In Toni's v1.48/1.49 test the
+  track call came too seldom (one of three 8 s slots, so every 24 s). Now every 10 s (BOMB_CORRECTION_INTERVAL)
+  the navigator makes ONE call with all three, in turn: speed, altitude, track (e.g. "On speed. On altitude.
+  Come left nine degrees."), with a short gap ("/") between them and then a pause; each parameter every 10 s.
+  Longest call about 8 s. Still quiet in the last 10 s before release and after "Bombs away". Without the mod:
+  speed and altitude from the mission's sounds, the altitude clip 2.6 s after the speed clip (no track call).
+  Code: Mosquito_NavigatorAI.lua updateBombRunCorrections, CREW_TEXT.BR_LAT.altClip / spdClip. Test:
+  mosquito/bombrun_lateral_test.py. Manual: bomb run step 3.
+
 ## v1.49 (built 23 Dec; not yet tested in DCS)
 - DONE (23 Dec, Toni; not tested in DCS): Mosquito T1154: tuning keeps you in the navigator's seat for a long time.
   It can't be done from the pilot's seat: DCS takes the T1154's (and R1155's) controls only from the navigator's

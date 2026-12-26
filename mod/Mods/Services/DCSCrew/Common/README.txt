@@ -5,6 +5,11 @@ shared core; each aircraft has a profile with its own crew script, modules and
 sounds. The behaviour in each aircraft is the same as in the old mod.
 Not yet tested in DCS (the offline tests in the repository pass).
 
+## v1.50 (built 25 Dec; not yet tested in DCS)
+
+- Mosquito bomb run: the corrections are now one call every 10 s that covers speed, altitude and track in turn ("On speed. On altitude. Come left nine degrees."), then a pause - each is called every 10 s (in v1.48/1.49 the track call came only every 24 s). Still quiet in the last 10 s before release.
+- Manual: bomb run step 3.
+
 ## v1.49 (built 23 Dec; not yet tested in DCS)
 
 - Mosquito bomb impact: one report per stick instead of a line per bomb - the mean of the bombs' distances from the target, and on average how far long / short and left / right ("(3 of 4 seen)" if one was lost). George says "Looks like we hit about <n> metres from the target" (rounded to 10 m), "Looks like a direct hit!" under 5 m, or "Looks like we missed by over a kilometre."

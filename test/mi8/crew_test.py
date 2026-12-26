@@ -128,7 +128,7 @@ check("missing modules logged, hook keeps running (MagVar, strip map, radio, cre
       and any("radio load error" in l and "Mi8Radios.lua" in l for l in _L)
       and any("crew calls load error" in l and "CrewCalls.lua" in l for l in _L) and any("RefAlt load error" in l for l in _L))
 check("no removed modules loaded (MosquitoAuto, R1155, AltHold, Tanks)", not any(x in l for l in _L for x in ["MosquitoAuto", "R1155", "AltHold", "Tanks"]))
-check("hook v1.49, log names the Copilot window", "DCSCrew hook v1.49 loaded" in _L and any("Copilot window created" in l for l in _L))
+check("hook v1.50, log names the Copilot window", "DCSCrew hook v1.50 loaded" in _L and any("Copilot window created" in l for l in _L))
 # v1.18: no Sound test / Stop buttons, no sound-test hotkey
 check("no Sound test / Stop buttons, Ctrl+Shift+m not bound", W.Box.BtnSoundTest is None and W.Box.BtnStop is None and W.hot["Ctrl+Shift+m"] is None)
 # enter the Huey -> greeting

@@ -247,7 +247,7 @@ local UPDATE_INTERVAL   = 12
 local MARKER_TAGS       = { "IP", "TGT", "LZ", "PZ", "HOME", "NEAREST" }
 local UPDATE_INTERVAL_NAV = 12
 local UPDATE_INTERVAL_BOMB = 3
-local BOMB_CORRECTION_INTERVAL = 8    -- v1.48: s per correction slot; speed, altitude, track in turn (each every 24 s; was 10, alt / speed in turn)
+local BOMB_CORRECTION_INTERVAL = 10   -- v1.50: s per bomb-run call - speed, altitude, track in one call, then a pause (v1.48: one of the three every 8 s)
 local UPDATE_PAUSE_NAV = 2
 local UPDATE_PAUSE_BOMB = 0.5
 
@@ -3987,61 +3987,25 @@ function CREW_TEXT.BR_LAT.say(c)
     sayPieces(CREW_TEXT.BR_LAT.pieces(c))
 end
 
-local function playAltSound(altRounded)
-    if math.abs(altRounded) < 50 then
-        navSound("alt_on.ogg")
-
-    elseif altRounded >= 50 and altRounded <= 200 then
-        if altRounded < 100 then
-        navSound("alt_50_high.ogg")
-        elseif altRounded < 200 then
-        navSound("alt_100_high.ogg")
-        else
-        navSound("alt_200_high.ogg")
-        end
-    elseif altRounded >= 250 then
-        navSound("alt_over200_high_1.ogg")
-
-    elseif altRounded <= -50 and altRounded >= -200 then
-        if altRounded > -100 then
-        navSound("alt_50_low.ogg")
-        elseif altRounded > -200 then
-        navSound("alt_100_low.ogg")
-        else
-        navSound("alt_200_low.ogg")
-        end
-
-    elseif altRounded <= -250 then
-        navSound("alt_over200_low_1.ogg")
+-- v1.50: the clip names, for the one combined bomb-run call (CREW_TEXT.BR_LAT.combined)
+function CREW_TEXT.BR_LAT.altClip(altRounded)
+    if math.abs(altRounded) < 50 then return "alt_on" end
+    if altRounded > 0 then
+        if altRounded < 100 then return "alt_50_high" elseif altRounded < 200 then return "alt_100_high"
+        elseif altRounded < 250 then return "alt_200_high" else return "alt_over200_high_1" end
     end
+    if altRounded > -100 then return "alt_50_low" elseif altRounded > -200 then return "alt_100_low"
+    elseif altRounded > -250 then return "alt_200_low" else return "alt_over200_low_1" end
 end
-
-local function playSpeedSound(gsRounded)
-    if math.abs(gsRounded) < 10 then
-        navSound("spd_on.ogg")
-
-    elseif gsRounded >= 10 and gsRounded <= 20 then
-        if gsRounded == 10 then
-        navSound("spd_10_fast.ogg")
-        else -- 20
-        navSound("spd_20_fast.ogg")
-        end
-
-    elseif gsRounded >= 30 then
-        navSound("spd_over20_fast_1.ogg")
-
-    elseif gsRounded <= -10 and gsRounded >= -20 then
-        if gsRounded == -10 then
-        navSound("spd_10_slow.ogg")
-        else -- -20
-        navSound("spd_20_slow.ogg")
-        end
-
-    elseif gsRounded <= -30 then
-        navSound("spd_over20_slow_1.ogg")
+function CREW_TEXT.BR_LAT.spdClip(gsRounded)
+    if math.abs(gsRounded) < 10 then return "spd_on" end
+    if gsRounded > 0 then
+        if gsRounded < 20 then return "spd_10_fast" elseif gsRounded < 30 then return "spd_20_fast" else return "spd_over20_fast_1" end
     end
-
+    if gsRounded > -20 then return "spd_10_slow" elseif gsRounded > -30 then return "spd_20_slow" else return "spd_over20_slow_1" end
 end
+local function playAltSound(altRounded) navSound(CREW_TEXT.BR_LAT.altClip(altRounded) .. ".ogg") end
+local function playSpeedSound(gsRounded) navSound(CREW_TEXT.BR_LAT.spdClip(gsRounded) .. ".ogg") end
 ----------------------------------------------------------------
 -- Co‑Pilot Deviation Calculations on Bomb Run
 ----------------------------------------------------------------
@@ -4067,9 +4031,11 @@ local function updateBombRunCorrections()
     local altRounded = math.floor((altDiff / 50) + 0.5) * 50
     local gsRounded  = math.floor((gsDiff / 10) + 0.5) * 10
 
-    -- v1.48 (Toni, 23 Dec): one call per slot - speed, altitude, track in turn, so each call has a
-    -- pause after it; none in the last QUIET_S before release (the drop cue "Prepare to drop ...
-    -- drop now!" has the air) or after "Bombs away".
+    -- v1.50 (Toni, 25 Dec): one call every BOMB_CORRECTION_INTERVAL with all three, in turn -
+    -- speed, altitude, track ("On speed / on altitude / come left nine degrees") - then a pause.
+    -- (v1.48 gave one of the three per 8 s slot, so the track call came only every 24 s.) None in
+    -- the last QUIET_S before release (the drop cue "Prepare to drop ... drop now!" has the air)
+    -- or after "Bombs away". Without the mod: speed and altitude from the mission's sounds.
     local BL = CREW_TEXT.BR_LAT
     local ttd = BL.ttd and BL.ttd()     -- computeTimeToDrop (defined further down)
     local quiet = BombCalcState.bombsAwayCalled or (ttd and ttd < BL.QUIET_S)
@@ -4080,13 +4046,15 @@ local function updateBombRunCorrections()
             env.info(string.format("Navigator: bomb run corrections quiet - %s", BombCalcState.bombsAwayCalled and "bombs away" or string.format("%.0f s to release", ttd)))
         end
     else
-        BombCalcState.slot = BombCalcState.slot % 3 + 1
-        if BombCalcState.slot == 1 then
+        local list = { BL.spdClip(gsRounded), "/", BL.altClip(altRounded) }
+        if lat and not CREW_TEXT.cuesQuiet("bomb run track") then
+            list[#list + 1] = "/"
+            addAll(list, BL.pieces(lat))
+        end
+        if not sayPieces(list) then
+            -- mission's own sounds play at once, so the altitude clip waits for the speed clip
             playSpeedSound(gsRounded)
-        elseif BombCalcState.slot == 2 then
-            playAltSound(altRounded)
-        elseif lat and not CREW_TEXT.cuesQuiet("bomb run track") then
-            BL.say(lat)
+            timer.scheduleFunction(function() playAltSound(altRounded) return nil end, nil, timer.getTime() + 2.6)
         end
     end
 
