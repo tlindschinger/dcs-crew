@@ -153,7 +153,7 @@ mission.execute("MSG = MSG or {}")
 hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'Mi-8MT'; frames(3)")
 def logs(s): return [l for l in hook.eval("LOG").values() if s in l]
 def played(): return [p.name for p in hook.eval("PLAYED").values()]
-check("hook v1.50, RefAlt loaded", logs("DCSCrew hook v1.50 loaded") and logs("reference altitude loaded"))
+check("hook v1.53, RefAlt loaded", logs("DCSCrew hook v1.53 loaded") and logs("reference altitude loaded"))
 hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
 mb = "WINDOW.MenuBox"
 check("row under the radio row: Ref ft, box, Set, Calls OFF, info",

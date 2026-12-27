@@ -2515,6 +2515,7 @@ local function selectWaypointFunc(idx, pos, name)
             string.format("Navigator: Selected waypoint %s", activeMarker.txt),
             5
         )
+        if CREW_TEXT.BR_END then pcall(CREW_TEXT.BR_END, activeMarker) end   -- v1.51
     end
 end
 
@@ -2579,6 +2580,8 @@ local function crewRouteText()
     local active = 0
     if activeMarker and activeMarker.id and activeMarker.tag == ("WP" .. tostring(activeMarker.id)) then
         active = tonumber(activeMarker.id) or 0
+    elseif activeMarker and activeMarker.tag == "TGT_WP" and activeMarker.wpIdx then
+        active = tonumber(activeMarker.wpIdx) or 0   -- v1.51: the bomb run's 'Target' waypoint
     end
     lines[#lines + 1] = "a," .. active
     -- DCSCrew 1.12: "m,<id>,<x>,<z>" = the active target (any kind), so the mod can draw a
@@ -2975,17 +2978,18 @@ local function getTargetWaypoint()
     -- v3.5: case and spaces don't matter. Best match wins: "Target" / "TGT"
     -- exactly, then a name starting with it ("Target 1", "TGT-Bridge"),
     -- then one containing the word ("WP3 Target", "Bridge (tgt)").
-    local best, bestRank
+    local best, bestRank, bestIdx
     for i, pt in ipairs(pts) do
         local rank = CREW_TEXT.TGT.rank(pt.name, true)   -- v3.27: shared with the markers
-        if rank and (not bestRank or rank < bestRank) then best, bestRank = pt, rank end
+        if rank and (not bestRank or rank < bestRank) then best, bestRank, bestIdx = pt, rank, i end
     end
     if not best then return nil end
     local groundY = land.getHeight({ x = best.x, y = best.y })
     return {
         pos = { x = best.x, y = groundY, z = best.y },
         txt = best.name,
-        tag = "TGT_WP"
+        tag = "TGT_WP",
+        wpIdx = bestIdx    -- v1.51: its place in the route, so the strip map's Follow goes on to the next one
     }
 end
 
@@ -3054,7 +3058,7 @@ local function startBombRun()
     activeMarker = tgtMarker
     BombCalcState.target = tgtMarker   -- v1.45: Stop Bomb Run deselects it
     BombCalcState.bombsAwayCalled = false
-    BombCalcState.slot, BombCalcState.quietLogged = 0, nil
+    BombCalcState.slot, BombCalcState.quietLogged, BombCalcState.releasePassed = 0, nil, nil
     BombCalcState.bombsAwayTimer = nil
     dropCueReset()
     BombCalcState.bombCount = 0
@@ -3076,6 +3080,7 @@ local function startBombRun()
 
     BombCalcState.active   = true
 
+    BombCalcState.navBefore = NAV_ACTIVE   -- v1.51: put back when the run ends past the target
     NAV_ACTIVE = true
     UPDATE_INTERVAL = UPDATE_INTERVAL_BOMB
 
@@ -3128,7 +3133,7 @@ local function stopBombRun()
 
     BombCalcState.active = false
     BombCalcState.bombsAwayCalled = false
-    BombCalcState.slot, BombCalcState.quietLogged = 0, nil
+    BombCalcState.slot, BombCalcState.quietLogged, BombCalcState.releasePassed = 0, nil, nil
     local doors = closeMosquitoBombDoors()   -- v1.45: replaces any pending panel request (flag 7701 = 2)
     dropCueReset()
 
@@ -3153,12 +3158,42 @@ stopBombRunSilent = function()
     if not BombCalcState.active then return end
     BombCalcState.active = false
     BombCalcState.bombsAwayCalled = false
-    BombCalcState.slot, BombCalcState.quietLogged = 0, nil
+    BombCalcState.slot, BombCalcState.quietLogged, BombCalcState.releasePassed = 0, nil, nil
     resetMosquitoBombPanelFlag()
     dropCueReset()
     UPDATE_INTERVAL = UPDATE_INTERVAL_NAV
     BombCalcState.target = nil
 end
+-- v1.51 (Toni, 25 Dec): past the target, a new waypoint chosen in DCT Waypoint - as the strip map's Follow
+-- does when you fly past the target waypoint into the next leg - ends the bomb run: the new waypoint is
+-- steered to, Nav Updates go back to what they were before Bomb Run, and the bomb doors close. "Past" =
+-- bombs away was called, or the target is behind (more than 90 deg off the ground track). Before the
+-- target, a new choice doesn't end the run (as before).
+function CREW_TEXT.BR_END(m)
+    if not (BombCalcState.active and BombCalcState.target and m and m ~= BombCalcState.target) then return end
+    local passed = BombCalcState.bombsAwayCalled
+    local p = getPlayerPos()
+    if not passed and p then
+        local brg = getGridBearingAndRange(p, BombCalcState.target.pos)
+        local track = getPlayerGroundTrackAndSpeed()
+        if brg and track then passed = math.abs((brg - track + 540) % 360 - 180) > 90 end
+    end
+    if not passed then return end
+    local navWas = BombCalcState.navBefore
+    BombCalcState.active = false
+    BombCalcState.bombsAwayCalled = false
+    BombCalcState.slot, BombCalcState.quietLogged, BombCalcState.releasePassed = 0, nil, nil
+    local doors = closeMosquitoBombDoors()
+    dropCueReset()
+    UPDATE_INTERVAL = UPDATE_INTERVAL_NAV
+    if CREW_TEXT.TGT.last then pcall(trigger.action.removeMark, CREW_TEXT.TGT.last); CREW_TEXT.TGT.last = nil end
+    BombCalcState.target, BombCalcState.navBefore = nil, nil
+    NAV_ACTIVE = navWas and true or false
+    env.info("Navigator: bomb run ended past the target - steering to " .. tostring(m.txt) .. ", nav updates " .. (NAV_ACTIVE and "on" or "off"))
+    outTextLocal("Navigator: past the target - bomb run ended" .. (doors and ", closing the bomb doors" or "") ..
+        "\nNavigator: steering to " .. tostring(m.txt) .. (NAV_ACTIVE and " - nav updates ON" or ""), 8)
+end
+
 -- v3.16: flag 7717 = 1 while the bomb run is active (the mod's altitude callouts stop then)
 timer.scheduleFunction(function(_, t)
     pcall(trigger.action.setUserFlag, "7717", BombCalcState.active and 1 or 0)
@@ -4109,15 +4144,32 @@ local function computeTimeToDrop()
 end
 CREW_TEXT.BR_LAT.ttd = computeTimeToDrop   -- v1.48: for the quiet time in updateBombRunCorrections
 
+-- v1.51 (Toni, 26 Dec): "Bombs away" only when the bombs have really gone: the mod sees the bomb count
+-- on the stations drop, says "Navigator: Bombs away!" itself and sets flag 7703 = 1 (once per stick).
+-- Here that ends the bomb run's calls (bombsAwayCalled) and the drop cue. The computed release moment
+-- only ends the drop cue's timing now; without the mod there is no "Bombs away" call.
+CREW_TEXT.BA = { FLAG = "7703" }
+timer.scheduleFunction(function(_, t)
+    local ok, v = pcall(trigger.misc.getUserFlag, CREW_TEXT.BA.FLAG)
+    if ok and (tonumber(v) or 0) > 0 then
+        trigger.action.setUserFlag(CREW_TEXT.BA.FLAG, 0)
+        env.info("Navigator: bombs away (the mod saw the bomb count drop)")
+        if BombCalcState.active then
+            BombCalcState.bombsAwayCalled = true
+            dropCue.sentMs = nil
+            pcall(trigger.action.setUserFlag, DROP_CUE.FLAG, 0)
+        end
+    end
+    return t + 0.2
+end, nil, timer.getTime() + 1)
+
 local function fireBombsAway()
-    if BombCalcState.bombsAwayCalled or not BombCalcState.active then return end
-    BombCalcState.bombsAwayCalled = true
-    -- the voice cue ("... now, now, NOW!") was started before release (v2.8)
-    outTextLocal("Navigator: Bombs away!", 5)
-    local nh = CREW_TEXT.DF.notHere("Bomb impact reports", false)   -- r1: no shot event in the client world; r2 (16 Dec): the bridge forwards it
-    if nh then outTextLocal("Navigator: " .. nh .. ".", 8) end
+    if BombCalcState.bombsAwayCalled or BombCalcState.releasePassed or not BombCalcState.active then return end
+    BombCalcState.releasePassed = true          -- v1.51: the computed moment, once per run
     dropCue.sentMs = nil
     pcall(trigger.action.setUserFlag, DROP_CUE.FLAG, 0)
+    local nh = CREW_TEXT.DF.notHere("Bomb impact reports", false)   -- r1: no shot event in the client world; r2 (16 Dec): the bridge forwards it
+    if nh then outTextLocal("Navigator: " .. nh .. ".", 8) end
 end
 
 -- How far out the release timer is armed: room for the drop cue plus one
@@ -4130,7 +4182,7 @@ end
 -- (handles speed/height changes on the run), keeps the drop cue's release
 -- time current and fires "Bombs away" at release.
 local function scheduleBombsAway(t)
-    if BombCalcState.bombsAwayCalled or BombCalcState.bombsAwayTimer then return end
+    if BombCalcState.bombsAwayCalled or BombCalcState.releasePassed or BombCalcState.bombsAwayTimer then return end
     local armedAt, armedTtd = timer.getTime(), t
     local function check(_, now)
         BombCalcState.bombsAwayTimer = nil

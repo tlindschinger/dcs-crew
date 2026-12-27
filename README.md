@@ -9,6 +9,27 @@ v1.08 adds a Mi-8MTV2 copilot and flight engineer (new, ported from the UH-1H). 
 
 It runs one hook with a shared core and a profile for each aircraft. Each aircraft should behave as it did in its old mod. Nothing here has been tested in DCS yet; the offline tests in `test/` pass, but they use stand-ins for DCS functions.
 
+## v1.53 (built 27 Dec; not yet tested in DCS)
+
+- Strip map: new map type "Terrain relief" (Special page, each map's tile list, and the in-game map pick). It is drawn from DCS's own terrain along the route: height colours, hill shading, contour lines (every 25-500 m depending on the ground, every fifth darker), sea, lakes and rivers, airfields with their runways and town names. Used by itself when no tile file covers the map. The terrain is read for a few seconds when the maps are built, then kept.
+- Strip map: the Divert button is now "Refold Map" (same function).
+- Manual: the relief map, Refold Map.
+
+## v1.52 (built 27 Dec; not yet tested in DCS)
+
+- Mosquito: "Tuning the T eleven fifty-four, stand by" and "the T1154 is warming up" are no longer dropped when they come during the R1155 read-back (Both radios); the radio lines may now wait up to 30 s in the voice queue.
+- Mosquito: no overboost call at take-off (+18 lb); the call now comes above +18.75 lb.
+- Terrain probe for a possible strip map fallback: once per DCS session, "terrain probe:" lines in DCSCrew.log (terrain functions, sample heights / surface types, timing).
+
+## v1.51 (built 26 Dec; not yet tested in DCS)
+
+- All crew voices louder: Ryan (Gazelle), George (Mosquito), Alexey and Lev (Mi-8), about 4-5 dB. Turn them down with the crew volume option if needed.
+- Mosquito: past the target, with the strip map on Following, the bomb run ends when the map turns to the next leg - the navigator steers to the next route waypoint, closes the bomb doors, and Nav Updates go back to what they were before Bomb Run.
+- Mosquito: "Bombs away" when the bombs have really gone - the mod watches the bomb count (works with or without the mission bridge), once per stick.
+- Mosquito: George's engine limit calls, per engine - coolant and oil temperature high / over limit, oil pressure low (zero: once), overspeed, overboost, five minutes at combat power. Limits from the FB VI Pilot's Notes (Merlin 25).
+- Mosquito: "Tuning the R eleven fifty-five, stand by." when an R1155 tuning starts; new take of the T1154 line and of "Bombs away".
+- Manual: the past-the-target change, "Bombs away", the engine limit calls.
+
 ## v1.50 (built 25 Dec; not yet tested in DCS)
 
 - Mosquito bomb run: the corrections are now one call every 10 s that covers speed, altitude and track in turn ("On speed. On altitude. Come left nine degrees."), then a pause - each is called every 10 s (in v1.48/1.49 the track call came only every 24 s). Still quiet in the last 10 s before release.

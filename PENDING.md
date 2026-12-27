@@ -1933,6 +1933,104 @@ only, from the v1.43 key-list log.  4. OH-6A ADF: documented; copilot bearing ca
   (optionsDb callbackOnShowDialog). tools/make_options_dlg.py regenerated. Manual: Figure 7 (Special page screenshot)
   added, map list sentence with Balkans.
 
+## v1.53 (BUILT 27 Dec)
+- DONE (27 Dec, Toni; not tested in DCS): strip map relief map from DCS's own terrain (idea from the Su-25A Phone
+  Nav mod, which draws its map from terrain samples; our code is our own - no code from it). For a map with no
+  tile file (Automatic, none listed / the last build found none covering the route) or "Terrain relief" chosen
+  on the Special page (new item in each map's list, value *relief*): the hook reads the terrain along the route
+  (Common/StripMap/Relief.lua: GetHeight + GetSurfaceType on a lat/lon grid, route box + 30 km, <= ~400,000
+  points, >= 150 m apart, x/z from convertLatLonToMeters on a coarse lattice; 2 ms a frame; relief_<key>.bin in
+  the StripMap work folder, reused for the same box), then the helper (relief.py) turns it into
+  relief_<key>.mbtiles (height tints, hill shading from the NW, sea / lakes light blue, rivers darker; zoom
+  levels to 12; v1.53 contour lines, Toni 27 Dec: brown, 25-500 m interval for 10-25 lines, every 5th darker,
+  drawn on the picture at 3x the grid) and stripmap.py --relief uses it as the forced tile file (no maps index). Status "terrain
+  relief from DCS". A tile file picked in-game (strip map > Options) wins. No roads, towns or forests.
+  v1.52 probe on Toni's PC: GetHeight / GetSurfaceType 10,000 calls in 7 ms each. ASSUMED: convertLatLonToMeters
+  returns x, z (as ClientWorld uses it). Test: common/stripmap_relief_test.py. Manual: 4.5.2 table, 5.1.3,
+  troubleshooting.
+- DONE (Toni 27 Dec): towns and airfields on the relief map. Relief.lua writePlaces -> relief_<key>.txt
+  (T|lat|lon|name from <DCS>\Mods\terrains\<theatre>\Map\towns.lua read as text, UPPER names title-cased;
+  A|lat|lon|name from GetTerrainConfig('Airdromes') reference_point via convertMetersToLatLon, abandoned left out;
+  R| runway ends from getRunwayList edge1x/y edge2x/y), rewritten after each sampling (cached too).
+  relief.py draws per tile at a fixed size: runways grey, airfield ring + name purple (not at the lowest zoom),
+  towns dot + name (3 deepest zooms), white halo, greedy declutter in global pixels. towns.lua format checked
+  on Toni's files (G:\DCS Modules\terrains, linked as Mods\terrains; names with ' handled); found by MapRadio
+  R.path (aliases, terrainsFolder). ASSUMED: convertMetersToLatLon(x, z) -> lat, lon. Test: stripmap_relief_test section 6.
+- DONE (27 Dec, Toni): strip map button "Divert" renamed "Refold Map" (88 px; Show/Hide Stopwatch and Request
+  vectors moved right). Same function. Manual updated (Figure 15 still shows "Divert").
+
+## v1.52 (built 27 Dec; not yet tested in DCS)
+- DONE (26 Dec, Toni's DCS log; not tested in DCS): Mosquito "Both" radio tuning - "Tuning the T eleven fifty-four,
+  stand by" and "the T1154 is warming up" were not heard: the voice queue dropped them as stale (> 6 s waiting)
+  behind the R1155 read-back ("R1155 tuned to four decimal seven zero"). Now a queued line can carry its own wait
+  limit (keep); the R1155 / T1154 voice lines use 30 s (RADIO_KEEP_S). Code: Common/DCSCrew_core.lua (enqueueList
+  keep, serviceQueue), Aircraft/Mosquito/profile.lua. Test: common/queue_keep_test.py.
+- PROBE (27 Dec, Toni: strip map fallback from the terrain, as the Su-25A phone mod draws its map): once per DCS
+  session, at the first aircraft, the hook logs "terrain probe: ..." - which terrain functions it can reach
+  (GetHeight, GetSurfaceType, ...), 5 heights / surface types near the aircraft and the time for 10,000 calls of
+  each. Already known: the hook has the terrain module (client world: getRunwayList, airdromes, convertMeters...).
+  If GetHeight is fast and GetSurfaceType works: the hook samples a grid along the route (spread over frames),
+  writes it to a file, and the StripMap helper (Pillow) draws shaded relief + water + towns + airfields for a map
+  with no MBTiles. Common/DCSCrew_core.lua (after "player aircraft:").
+- DONE (26 Dec, same log): Mosquito overboost call at take-off ("+18.3 lb" both engines, +18 is the take-off
+  limit): the call now comes above +18.75 lb (gauge tolerance). Engine/Limits.lua.
+
+## v1.51 (built 26 Dec; not yet tested in DCS)
+- DONE (25 Dec, Toni; not heard in DCS): Gazelle - Ryan very quiet, even at 100% volume. His 146 clips + vol
+  copies are now about 4 dB louder (mean +4.2 dB, -17.5 -> about -13 LUFS; the clips that were already louder
+  gained less): acompressor threshold=-30dB ratio=4 attack=5 release=150, gain to -11.5 LUFS (one-word clips
+  +5 dB), alimiter limit=0.81. Made from the installed .ogg (Ryan's takes for the retaken lines aren't all
+  here). Script: tools/voice/boost_clips.sh LIST SOUNDS_DIR.
+- DONE (25 Dec, Toni - he had meant George, not Ryan): George (all 143 Mosquito clips) +5.1 dB on average,
+  now about -12.8 LUFS; Alexey (129 Mi-8 copilot clips incl. Turn Left / Right for Track) +4.0 dB, about -14
+  LUFS; vol copies remade; boost_clips.sh. Lev (6 fe_* clips) the same (Toni: "we can always use the options
+  to lower the volume from 100"). The ATC clips unchanged.
+
+- DONE (25 Dec, Toni; not tested in DCS): Mosquito - past the target, on to the next route waypoint. A bomb run on a
+  route's 'Target' waypoint, with the strip map on Following: once past the target the map turns to the next leg
+  and (v1.45) sends DCT Waypoint for its end waypoint; now that choice ends the bomb run - steering to the new
+  waypoint, Nav Updates back as they were before Bomb Run (BombCalcState.navBefore), bomb doors closed, the AUTO
+  TARGET mark removed. "Past" = bombs away called, or the target more than 90 deg off the ground track; before
+  the target a new choice doesn't end the run (as before). Also: the 'Target' waypoint that Bomb Run finds itself
+  (tag TGT_WP) now keeps its route index (wpIdx) and is sent to the strip map as the active waypoint ("a,<idx>"),
+  so Follow knows the next leg - before, the route showed no active waypoint then and Follow just went by the
+  nearest leg without choosing the next waypoint. Code: Mosquito_NavigatorAI.lua CREW_TEXT.BR_END,
+  getTargetWaypoint, crewRouteText, selectWaypointFunc, startBombRun. Test: mosquito/bombrun_past_target_test.py.
+  Manual: bomb run step 5.
+
+- DONE (26 Dec, Toni; not tested in DCS): Mosquito "Bombs away" only when the bombs have actually gone - the only
+  trigger is the bomb count (Toni: "use only the bomb count"). The mod's hook reads the stations every 0.1 s
+  (Export.LoGetPayloadInfo, own-aircraft data, so it works in every mode, no mission bridge); when the count of
+  bombs (weapon level1 4, level2 5) drops: "Navigator: Bombs away!" + bombs_away.ogg, once per stick (3 s), and
+  flag 7703 = 1, which tells the Navigator (bomb run: calls stop, drop cue cleared). A count going up (rearming)
+  gives no call. No payload data (a server blocking own-aircraft export): one log line, no call. The release event
+  and the computed release moment give no "Bombs away" any more (the computed moment only ends the drop cue's
+  timing); without the mod, no call. ASSUMED: the payload table shape and that a multiplayer client gets it.
+  Code: Aircraft/Mosquito/profile.lua (P.bombsAway, everyFrame, flag BOMBS_AWAY 7703), Navigator CREW_TEXT.BA
+  (flag poll), fireBombsAway. Tests: common/bombs_away_count_test.py, mosquito/impact_stick_test.py (3b),
+  dropcue.py, crew_env_test. Manual: bomb run step 5.
+- DONE (26 Dec, Toni; not tested in DCS): R1155 - George says "Tuning the R eleven fifty-five, stand by." when an
+  R1155 tuning starts (as the T1154, v1.49); r1155_tuning.ogg, text only until it is made. Radio/R1155.lua M.tune.
+- VOICE CALLS for v1.51 (Toni, 26 Dec) - MADE 26 Dec and installed (make_clips + boost_clips) - tools/voice/george/lines_mosquito_george_v151.txt:
+  bombs_away (re-take, "Bombs away!"), r1155_tuning (new, "Tuning the R eleven fifty-five, stand by."),
+  t1154_tuning (re-take, "Tuning the T eleven fifty-four, stand by."); the 16 engine limit calls (port_ / starboard_).
+- DONE (26 Dec, Toni; not tested in DCS): Mosquito engine limit calls by George, per engine (port / starboard), limits from the FB VI
+  Pilot's Notes, Merlin 25: coolant high > 115 C, over limit > 135 C; oil temperature high > 90 C, over limit > 105 C;
+  oil pressure low < 30 lb/sq.in. in flight; overspeed > 3,000 RPM; overboost > +18 lb; "at combat power five
+  minutes" after 5 min above 2,650 RPM / +7 lb. Each call once, again only if it stays out of limits a while. No
+  "not warm yet" call (Toni). Gauge scales from the Mosquito's Cockpit\Scripts\mainpanel_init.lua (read 26 Dec from
+  Toni's PC): tachos 50/52 (0-5000 RPM) + 51/53 (hundreds), boost 54/55 (table), oil temp 56/57 (0-120 C), oil press
+  58/59 (0-150 lb), radiator 60/61 (table). Calls after 3 s out of limits, again every 60 s; "over limit" replaces
+  "high"; oil pressure at zero (< 5 lb) called once only (Toni, 26 Dec); engine running (> 500 RPM); oil pressure
+  only airborne (AGL > 10 m); combat 5 min once, re-arms after 30 s
+  back at continuous power. Config engineLimitCalls = false turns them off. Text "Navigator: Port coolant temperature
+  high (120 C)" + <side>_<key>.ogg (text only until George's clips are made). Code: Aircraft/Mosquito/Engine/Limits.lua
+  (new), profile.lua (loadLimits, frame, missionStart). Test: mosquito/engine_limits_test.py. Manual: the navigator's
+  fuel paragraph.
+  Clips: 16 lines in tools/voice/george/lines_mosquito_george_v151.txt.
+- Workspace note (26 Dec): a git stash / pop during the 25 Dec Mi-8 check left the manual as an LFS pointer in the
+  working copy (the commit was fine); restored with git lfs checkout. Don't stash with LFS files here.
+
 ## v1.50 (built 25 Dec; not yet tested in DCS)
 - DONE (25 Dec, Toni; not tested in DCS): Mosquito bomb run - one combined call. In Toni's v1.48/1.49 test the
   track call came too seldom (one of three 8 s slots, so every 24 s). Now every 10 s (BOMB_CORRECTION_INTERVAL)
