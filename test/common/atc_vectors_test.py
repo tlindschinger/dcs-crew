@@ -221,7 +221,8 @@ check("name match: Senaki vs Senaki-Kolkhi", w.h.eval("E.nameMatch('Senaki', 'Se
 check("name match: no false match Batumi / Kobuleti", w.h.eval("E.nameMatch('Batumi', 'Kobuleti')") is False)
 check("name match: UTF-8 names compared as bytes", w.h.eval("E.nameMatch('Кобулети', 'Кобулети')") is True)
 w.contact("{id = -1, kind = 'carrier', field = 'Marshal', time = 1}")
-check("Marshal contact without a ship id: carriers only", [x["name"] for x in w.dests() if x["atc"]] == ["CVN-71 Theodore Roosevelt"])
+check("v1.54 Marshal / ship contact without a ship id: every ship airbase can still be picked (the pick binds it)",
+      sorted(x["name"] for x in w.dests() if x["atc"]) == ["CVN-71 Theodore Roosevelt", "Perry"])
 w.contact("{id = 102, kind = 'carrier', field = 'CVN-71 Theodore Roosevelt', time = 1}")
 check("Marshal contact with the ship id: that carrier", [x["name"] for x in w.dests() if x["atc"]] == ["CVN-71 Theodore Roosevelt"])
 

@@ -114,7 +114,7 @@
 -- Saved Games\DCS\Mods\Services\DCSCrew\ (entry.lua: DCS Options > Special page);
 -- the hook's body is Common\DCSCrew_loader.lua there. Install: copy the zip's
 -- Mods and Scripts folders into Saved Games\DCS (merge).
-local VERSION = "1.53"
+local VERSION = "1.55"
 
 local okLfs, lfs = pcall(require, "lfs")
 if not okLfs then lfs = nil end

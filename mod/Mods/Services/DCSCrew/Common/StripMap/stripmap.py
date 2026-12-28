@@ -579,7 +579,27 @@ def build(args):
         write_status(out_dir, head + ["state=error", "message=route has fewer than 2 waypoints"])
         return 3
 
+    relief_note = ""
+    if getattr(args, "charts", "") and getattr(args, "charts_geo", ""):   # v1.54: DCS's raster charts (charts.py)
+        try:
+            import charts
+            args.mbtiles_force = charts.build_mbtiles(args.charts, args.charts_geo)
+            args.maps_index = ""
+            relief_note = "DCS charts (from the map's RasterCharts)"
+        except Exception as e:
+            relief_note = "DCS charts failed: %s" % e
+    elif getattr(args, "relief", ""):                  # v1.53: relief map from DCS's terrain (relief.py)
+        try:
+            import relief
+            args.mbtiles_force = relief.build_mbtiles(args.relief)
+            args.maps_index = ""                     # not a file to offer in the tile chooser
+            relief_note = "Terrain relief (from DCS)"
+        except Exception as e:                       # the tile files as usual
+            relief_note = "relief map failed: %s" % e
     mbtiles, tiles_note, forced = pick_tiles(args, wps)
+    if relief_note:
+        ok_note = relief_note.startswith("Terrain") or relief_note.startswith("DCS charts (")
+        tiles_note = relief_note if ok_note else (relief_note + "; " + tiles_note)
     gen = DCSKneeboardGenerator(mbtiles)
     t0 = time.time()
     divert = args.kind == "divert"
@@ -653,7 +673,9 @@ def build(args):
                     pass
 
     msg = ("diversion map" if divert else f"{total} legs") + f" in {time.time() - t0:.1f} s" + (
-        f", tiles {os.path.basename(mbtiles)}" + (" (chosen in Options)" if forced else "")
+        (", terrain relief from DCS" if relief_note.startswith("Terrain") else
+         ", DCS charts" if relief_note.startswith("DCS charts (") else
+         f", tiles {os.path.basename(mbtiles)}" + (" (chosen in Options)" if forced else ""))
         if mbtiles else f" (no map tiles: {tiles_note} - grey background)")
     write_status(out_dir, head + ["state=ok", f"kind={args.kind}", "message=" + msg, f"group={clean(wps[0]['group'])}",
                                   f"theatre={clean(args.theatre)}", f"tiles={clean(mbtiles or '')}",
@@ -671,6 +693,9 @@ def main(argv=None):
     p.add_argument("--mbtiles", default="", help="preferred tile file (used if it covers the route)")
     p.add_argument("--mbtiles-dir", action="append", default=[], help="folder of .mbtiles files (repeatable)")
     p.add_argument("--mbtiles-force", default="", help="use this tile file whatever it covers (v0.40)")
+    p.add_argument("--relief", default="", help="v1.53: terrain samples (relief_*.bin) - draw a relief map from them")
+    p.add_argument("--charts", default="", help="v1.54: the map's RasterCharts folder - tiles from DCS's raster charts")
+    p.add_argument("--charts-geo", default="", help="v1.54: charts_*.geo from the hook (lat / lon -> DCS metres grid)")
     p.add_argument("--maps-index", default="", help="write the candidate files with bounds / coverage here (v0.40)")
     p.add_argument("--index-only", action="store_true", help="only write --maps-index (v0.40)")
     p.add_argument("--theatre", default="", help="DCS map name, e.g. Caucasus (helps pick the tile file)")

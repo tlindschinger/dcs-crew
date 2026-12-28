@@ -9,6 +9,20 @@ v1.08 adds a Mi-8MTV2 copilot and flight engineer (new, ported from the UH-1H). 
 
 It runs one hook with a shared core and a profile for each aircraft. Each aircraft should behave as it did in its old mod. Nothing here has been tested in DCS yet; the offline tests in `test/` pass, but they use stand-ins for DCS functions.
 
+## v1.55 (built 27 Dec; not yet tested in DCS)
+
+- Radar vectors: a ship or carrier contact is never chosen by distance. It is the ship the call names, else the ship chosen in Refold/Divert; when you call first, the first ship you pick afterwards in Refold/Divert or Request vectors becomes the contact, and another ship in the fleet is not taken after that.
+- Strip map: the ATC label shows the state from your call, e.g. "ATC contact: Naval-1-1 (inbound)", or "ATC contact: ship (inbound) - pick it in Refold/Divert" while no ship is chosen yet.
+- (v1.54 was built but not released: DCS charts map type, ship ATC contacts, the radio log, Refold/Divert - all included here.)
+
+## v1.54 (built 27 Dec; not yet tested in DCS)
+
+- Strip map: new map type "DCS charts" (Special page, each map's tile list). The maps come from the map's own raster charts in its RasterCharts folder, the same artwork as the F10 map in Map mode (checked on Normandy, Caucasus and Nevada), so no tile file has to be made. On Automatic, a map with no tile file covering the route uses the charts, then the relief map.
+- Strip map: the Divert / Refold Map button is now "Refold/Divert" (asks the crew to divert in crew aircraft, draws the strip map to a field in single-pilot aircraft).
+- Radar vectors: an inbound call to a ship with a helideck now counts as an ATC contact (the call names no station; it is taken as the ship chosen in the Refold/Divert list, else the nearest ship).
+- DCSCrew.log lists every radio message ("radio: ...") for checking ATC contacts.
+- Manual: DCS charts, Refold/Divert.
+
 ## v1.53 (built 27 Dec; not yet tested in DCS)
 
 - Strip map: new map type "Terrain relief" (Special page, each map's tile list, and the in-game map pick). It is drawn from DCS's own terrain along the route: height colours, hill shading, contour lines (every 25-500 m depending on the ground, every fifth darker), sea, lakes and rivers, airfields with their runways and town names. Used by itself when no tile file covers the map. The terrain is read for a few seconds when the maps are built, then kept.

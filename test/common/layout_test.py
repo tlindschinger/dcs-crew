@@ -17,7 +17,7 @@ REQUIRED = [
     "Common/StripMap/StripMap helper.pyw", "Common/Wheel/wheel_0.png", "Common/Tools/Add beacon sound.pyw",
     "Common/Tools/Y_morse_code.ogg",
     "Aircraft/Mosquito/profile.lua", "Aircraft/Mosquito/Mosquito_NavigatorAI.lua", "Aircraft/Mosquito/Radio/R1155.lua",
-    "Aircraft/Mosquito/Radio/T1154.lua", "Aircraft/Mosquito/Autopilot/AltHold.lua", "Aircraft/Mosquito/Fuel/Tanks.lua",
+    "Aircraft/Mosquito/Radio/T1154.lua", "Aircraft/Mosquito/Autopilot/AltHold.lua", "Aircraft/Mosquito/Fuel/Tanks.lua", "Aircraft/Mosquito/Engine/Limits.lua",
     "Aircraft/Mosquito/MosquitoAuto/MosquitoAuto.lua", "Aircraft/Mosquito/MosquitoAuto/MosquitoMagVar.lua",
     "Aircraft/Mosquito/MosquitoAuto/mosquito_bomb_panel.lua",
     "Aircraft/UH-1H/profile.lua", "Aircraft/UH-1H/Huey_CopilotAI.lua", "Aircraft/UH-1H/Radio/HueyRadios.lua",

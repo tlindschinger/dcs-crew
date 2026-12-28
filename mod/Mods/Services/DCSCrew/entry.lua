@@ -9,7 +9,7 @@ declare_plugin("DCSCrew", {
 	dirName = current_mod_path,
 	developerName = _("DCSCrew"),
 	displayName = _("DCSCrew"),
-	version = "1.53",
+	version = "1.55",
 	state = "installed",
 	info = _("DCSCrew: AI crews for the Mosquito, UH-1H, Mi-8MTV2, OH-6A and SA342 Gazelle, strip maps for any aircraft."),
 	load_immediate = true,

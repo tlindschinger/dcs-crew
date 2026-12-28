@@ -297,8 +297,8 @@ xs = [(n, sm(e, f"MapBox.{n}.x")) for n in ["BtnPrev", "BtnNext", "BtnRebuild", 
 check("row 1: visible buttons packed from the left, 3 px gaps", [x for _, x in xs] == [3, 78, 153, 220]   # v1.27: Prev Leg / Next Leg 72 px
       and all(sm(e, f"MapBox.{n}.y") == 2 for n, _ in xs))
 check("Close at the right edge of row 1", sm(e, "MapBox.BtnClose.x") == 373 and sm(e, "MapBox.BtnClose.y") == 2)
-check("v1.28 row 2 (y 30): Divert 3, Show/Hide Stopwatch 70, Request vectors 233; row 3 (y 56): label 3 to 421",
-      [sm(e, f"MapBox.{n}.x") for n in ["BtnDivert", "BtnClock", "BtnVectors", "LblRow2"]] == [3, 70, 233, 3]
+check("v1.28 row 2 (y 30): Refold/Divert 3 (v1.54, 112 px), Show/Hide Stopwatch 118, Request vectors 281; row 3 (y 56): label 3 to 421",
+      [sm(e, f"MapBox.{n}.x") for n in ["BtnDivert", "BtnClock", "BtnVectors", "LblRow2"]] == [3, 118, 281, 3]
       and all(sm(e, f"MapBox.{n}.y") == 30 for n in ["BtnDivert", "BtnClock", "BtnVectors"])
       and sm(e, "MapBox.LblRow2.y") == 56 and sm(e, "MapBox.LblRow2.x") + sm(e, "MapBox.LblRow2.w") == 421)
 check("label: no ATC contact yet", sm(e, "MapBox.LblRow2.text") == "No ATC contact")
@@ -374,8 +374,8 @@ check("Divert shown (row 2), Follow shown", sm(e, "MapBox.BtnDivert.visible") is
       and sm(e, "MapBox.BtnDivert.y") == 30)
 check("crew aircraft: no Request vectors button, no label (the crew has its own)", sm(e, "MapBox.BtnVectors.visible") is False
       and sm(e, "MapBox.LblRow2.visible") is False)
-check("v1.28 crew aircraft: Show/Hide Stopwatch beside Divert (x 70, y 30)", sm(e, "MapBox.BtnClock.visible") is True
-      and sm(e, "MapBox.BtnClock.x") == 70 and sm(e, "MapBox.BtnClock.y") == 30)
+check("v1.28 crew aircraft: Show/Hide Stopwatch beside Refold/Divert (x 118, y 30)", sm(e, "MapBox.BtnClock.visible") is True
+      and sm(e, "MapBox.BtnClock.x") == 118 and sm(e, "MapBox.BtnClock.y") == 30)
 check("row 1 fits: Close ends at 421, Options ends before it", sm(e, "MapBox.BtnClose.x") + sm(e, "MapBox.BtnClose.w") == 421
       and sm(e, "MapBox.BtnOptions.x") + sm(e, "MapBox.BtnOptions.w") <= 370)
 e.run("SMWINDOW.MapBox.BtnDivert:click()"); e.frames(1)

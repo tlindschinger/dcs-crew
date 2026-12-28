@@ -2097,3 +2097,48 @@ only, from the v1.43 key-list log.  4. OH-6A ADF: documented; copilot bearing ca
   - Code: Mosquito_NavigatorAI.lua CREW_TEXT.BR_LAT (classify / measure / pieces / text / say), updateBombRunCorrections
     (BombCalcState.slot), TURN_CUE.step quiet while BombCalcState.active. Test: mosquito/bombrun_lateral_test.py.
   - Manual: the bomb run steps (step 3) - the track calls, the order, the quiet 10 s.
+
+## v1.54 (BUILT 27 Dec)
+
+- (Toni 27 Dec, AH-6L, Caucasus) Contacted Naval-1-1 (F10 "Arrival. Inbound" answered), no ATC contact, vectors refused;
+  DCSCrew.log had no radio lines at all, so the reply text is unknown. ATCContact.lua: every radio line now logged
+  ("radio: ...", first 300 per DCS session); a reply from the field we last called that is not taken as a contact is
+  logged; a call-shaped reply ("Naval-1-1: Rotary 6, ...") from the field we last called, to our callsign, within
+  120 s, is read as a reply (ASSUMED form).
+  Toni's log (27 Dec): the ship call names no station ("PLAYER: , 016, inbound") and the reply has no prefix
+  ("016, fly heading 286 for 2, QFE 29.93, runway 04, to pattern altitude"). Now: after a call with no station,
+  a plain reply to our callsign with heading + pressure = a "ship" contact: the ship chosen in the strip map's
+  Divert list (Toni: "assume the call is from the ship selected from the divert menu"; ATCVectors E.lastDivert ->
+  core ctx.divertTarget), else the nearest ship airbase; flag 6742 = 2; ATCVectors: an unresolved ship contact matches ship / carrier sites.
+- DONE (Toni 27 Dec): "DCS charts" map type - the strip map from the map's own raster charts
+  (Mods\terrains\<map>\RasterCharts: rasterCharts.zip, or Caucasus' 83 zips in 0.25M / 0.5M / 1M / 2M / 5M).
+  New Common\StripMap\charts.py (helper): tile names -> DCS metres (rule checked on Toni's files against his F10
+  scans: Normandy 32 m corr 0.98-0.99 north / south / west blocks, Caucasus 16 m 0.92-0.96, no offset; whole
+  Normandy test area 0.995 mean); a scale whose north letters don't start at 'a' is left out (Caucasus 0.5M
+  ag-ak: another origin, the AH-6L shifts it by hand). Relief.lua writeGeo -> charts_<key>.geo (24 x 24
+  convertLatLonToMeters points over the route box); MESH warp per 256 px tile, nearest scale per zoom, coarser
+  where none; JPEG mbtiles cached per box. StripMap.lua: M.CHARTS "*charts*", chartsDir via MapRadio R.path
+  (RasterCharts\rasterCharts.sup5), chartsWanted (Special page; Automatic with no tile file -> charts before
+  relief), --charts / --charts-geo, failed -> noChartsFor + rebuild. Special page item "DCS charts" (after
+  Automatic). Manual 4.5.2 table, 5.1.3. Test: common/stripmap_charts_test.py (made-up charts).
+  Nevada (Toni 27 Dec): 0.25M / 1M / 2M / 5M zips named m16_aa00_... - accepted too; 16 m checked against his
+  Nevada F10 scan, corr 0.97-0.98, no offset.
+  Learned on the way: the AH-6L reads Caucasus from those zips (its log: 83 mounted); F10 Map mode = these charts.
+- DONE (Toni 27 Dec): strip map button "Refold Map" -> "Refold/Divert" (it asks the crew to divert in crew
+  aircraft, and draws the strip map to a field in single-pilot ones). StripMapWindow.dlg BtnDivert w 112 (text fit:
+  13 chars), BtnClock x 118, BtnVectors x 281 (ends 409). Manual: button table (both uses), 5.2.3, Figure 15 caption.
+  Tests: stripmap_any / window_layout / relief.
+
+## v1.55 (BUILT 27 Dec)
+
+- DONE (Toni 27 Dec): ship / carrier contacts are never chosen by distance ("I don't want to get vectors to another
+  ship in the fleet just because I happen to be overflying it"). ATCContact resolveShip(raw): the ship the call
+  names (an airbase of that name; not "Marshal" / "Mother"), else the ship chosen in Refold/Divert, else none yet
+  (id -1, no name). A.bindShip(site): a ship / carrier contact with no ship takes the first ship picked afterwards
+  in Refold/Divert (ATCVectors E.divertText) or Request vectors (E.request); once it has a ship, another is not
+  taken. The nearest-ship lookup (resolveCarrier) is no longer used. ATCVectors contactFor: a contact with no ship
+  yet allows ship airbases only (abId). The crew global goes as kind "carrier", name "Marshal" when no ship yet
+  (the crews' "any ship divert" case). Inbound before Divert now works whichever ship is nearer.
+- DONE (Toni 27 Dec): the strip map label shows the state: "ATC contact: Naval-1-1 (inbound)" (the call's request
+  word, A.contact().request); no ship yet: "ATC contact: ship (inbound) - pick it in Refold/Divert".
+  Tests: atc_contact (bindShip, never nearest), atc_vectors, mosquito atc_contact, stripmap_window_layout (labels).

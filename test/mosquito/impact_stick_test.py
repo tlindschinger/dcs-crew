@@ -93,6 +93,28 @@ check("each stick its own report (40 m, then 110 m)", len(msgs) == 1 and "mean i
 msgs, said = stick([(30, 0), (50, 0), (0, 0, True)])
 check("a lost bomb: '2 bombs (2 of 3 seen) - mean impact 40 m'", len(msgs) == 1 and "2 bombs (2 of 3 seen) - mean impact 40 m" in msgs[0])
 
+print("== 3b. v1.51: no 'Bombs away!' from the release event (the mod's bomb count gives it); flag 7703 ends the run's calls")
+lua.execute("MSG = {}")
+stick([(30, 0), (50, 0)])
+check("release events: no 'Navigator: Bombs away!' here", not [m for m in g.MSG.values() if "Bombs away" in m])
+g.find(nav, "Bomb Run").cmd(); lua.execute("runUntil(timer.getTime() + 1)")
+lua.execute("""
+function UPV(f, name, depth, seen)
+  seen = seen or {}; if seen[f] then return nil end; seen[f] = true
+  local i = 1
+  while true do
+    local k, v = debug.getupvalue(f, i); if not k then return nil end
+    if k == name then return v end
+    if type(v) == "function" and depth > 0 then local r = UPV(v, name, depth - 1, seen); if r then return r end end
+    i = i + 1
+  end
+end
+BCS = UPV(find(find(nil,'Navigator').id,'Bomb Run').cmd, 'BombCalcState', 4)""")
+check("bomb run on, not bombs away yet", g.BCS.active and not g.BCS.bombsAwayCalled)
+lua.execute("trigger.action.setUserFlag('7703', 1); runUntil(timer.getTime() + 0.5)")
+check("flag 7703 from the mod: bombsAwayCalled, flag cleared", g.BCS.bombsAwayCalled and lua.eval("FLAGS['7703']") == 0)
+g.find(nav, "Bomb Run").cmd()
+
 print("== 4. The per-bomb log lines are still written (drag calibration)")
 check("'Navigator: impact bomb=' log lines", sum("Navigator: impact bomb=" in l for l in g.LOG.values()) >= 10)
 

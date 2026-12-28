@@ -326,11 +326,11 @@ check("optionsDb: one option per SpecialDefs key", dbkeys == sorted(keys))
 check("defaults from DCSCrewConfig.lua (migration)", db.kMapDefault.value == "Ctrl+Alt+j" and db.kBackMosquito.value == "x" and db.kWindowDefault.value == "Ctrl+Shift+n")
 check("key and folder options are edit boxes", db.kMapDefault.kind == "editbox" and db.mapsFolder.kind == "editbox" and db.mapsFolder.value == WDIR + "Tiles2")
 cau = [(i.name, i.value) for i in db.tilesCaucasus["items"].values()]
-check("tile drop-down: Automatic (\"\") first, then the files of both folders, the map's own first",
-      cau[0] == ("Automatic", "") and cau[1] == ("caucasus_z11.mbtiles", "caucasus_z11.mbtiles") and ("syria_big.mbtiles", "syria_big.mbtiles") in cau)
+check("tile drop-down: Automatic (\"\") first, v1.54 DCS charts (*charts*), v1.53 Terrain relief (*relief*), then the files of both folders, the map's own first",
+      cau[0] == ("Automatic", "") and cau[1] == ("DCS charts", "*charts*") and cau[2] == ("Terrain relief", "*relief*") and cau[3] == ("caucasus_z11.mbtiles", "caucasus_z11.mbtiles") and ("syria_big.mbtiles", "syria_big.mbtiles") in cau)
 syr = [(i.name, i.value) for i in db.tilesSyria["items"].values()]
 check("a saved tile file that isn't there is listed as (not found) and stays selected",
-      db.tilesSyria.value == "gone.mbtiles" and ("gone.mbtiles (not found)", "gone.mbtiles") in syr and syr[1][0] == "syria_big.mbtiles")
+      db.tilesSyria.value == "gone.mbtiles" and ("gone.mbtiles (not found)", "gone.mbtiles") in syr and syr[3][0] == "syria_big.mbtiles")
 check("tile options are combos", all(db[k].kind == "combo" for k in keys if k.startswith("tiles")))
 check("units: combo Imperial / Metric, default Imperial (no units in the config)",
       db.unitsOther.kind == "combo" and db.unitsOther.value == "imperial"

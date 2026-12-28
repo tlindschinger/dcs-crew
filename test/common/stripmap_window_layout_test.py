@@ -92,8 +92,8 @@ check("v1.24 Options: MapRow1..8 buttons, no BtnMapChoice / DropItem / MapList /
 check("v1.28 Options: no BtnClock; OptInfo moved up to y 392", "BtnClock" not in OB.keys() and bounds(OB["OptInfo"])[1] == 392)
 MB = dlg.children["MapBox"].children
 check("v1.28 row 2: BtnClock 'Show/Hide Stopwatch' 160 px beside Divert, Request vectors 128; LblRow2 row 3 full width",
-      MB["BtnClock"].params.text == "Show/Hide Stopwatch" and bounds(MB["BtnClock"]) == (70, 30, 160, 24)
-      and bounds(MB["BtnVectors"]) == (233, 30, 128, 24) and bounds(MB["LblRow2"]) == (3, 56, 418, 24))
+      MB["BtnClock"].params.text == "Show/Hide Stopwatch" and bounds(MB["BtnClock"]) == (118, 30, 160, 24)
+      and bounds(MB["BtnVectors"]) == (281, 30, 128, 24) and bounds(MB["LblRow2"]) == (3, 56, 418, 24))
 check("v1.28: 'Cancel vectors' fits the 128 px vectors button too", fits("Cancel vectors", 128, "Button"))
 for pn in ["MapBox", "OptBox", "DestBox", "ClockBox", "WptBox"]:
     dl = SM.cdlg if pn == "ClockBox" else dlg
@@ -176,6 +176,15 @@ e = SM.env(fake_atc=True)
 SM.maps_ready(e)
 layout_ok("any aircraft", e, ["BtnPrev", "BtnNext", "BtnRebuild", "BtnOptions", "BtnClose"], ["BtnDivert", "BtnClock", "BtnVectors"], ["LblRow2"])
 check("label shows the ATC contact", e.ev("SMWINDOW.MapBox.LblRow2.text") == "ATC contact: Kobuleti")
+# v1.54 (Toni, 27 Dec): the state from the call's request; a ship contact with no ship yet
+e.run('FAKEC.contact = function() return {id = 24, kind = "airfield", field = "Kobuleti", time = 0, seq = 2, request = "inbound"} end'); e.frames(3)
+check("v1.54 label: 'ATC contact: Kobuleti (inbound)'", e.ev("SMWINDOW.MapBox.LblRow2.text") == "ATC contact: Kobuleti (inbound)", e.ev("SMWINDOW.MapBox.LblRow2.text"))
+e.run('FAKEC.contact = function() return {id = -1, kind = "ship", field = "", time = 0, seq = 3, request = "inbound"} end'); e.frames(3)
+lbl = e.ev("SMWINDOW.MapBox.LblRow2.text")
+check("v1.54 label: ship not chosen yet - says so", lbl == "ATC contact: ship (inbound) - pick it in Refold/Divert", lbl)
+check("  and it fits the label (418 px)", fits(lbl, 418, "Static"), lbl)
+e.run('FAKEC.contact = function() return {id = 91, kind = "ship", field = "Naval-1-1", time = 0, seq = 4, request = "inbound"} end'); e.frames(3)
+check("v1.54 label: 'ATC contact: Naval-1-1 (inbound)'", e.ev("SMWINDOW.MapBox.LblRow2.text") == "ATC contact: Naval-1-1 (inbound)", e.ev("SMWINDOW.MapBox.LblRow2.text"))
 
 print("== 4. Options view")
 e.run("SMWINDOW.MapBox.BtnOptions:click()"); e.frames(0.2)

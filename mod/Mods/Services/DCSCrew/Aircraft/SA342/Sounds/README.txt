@@ -47,3 +47,7 @@ v1.47 (Toni, 22 Dec): NEW COPILOT VOICE - ElevenLabs "Ryan - Authentic Yorkshire
   lead-in / tail: phrases 150 ms / 0.5 s; number and word pieces 20 ms / 0.06 s; height calls, n_thousand, units,
   w_at_target, kilohertz, minute(s) to go 20 ms / 0.25 s; radio/ADF tuned to, Hovering at, Fuel, Range, Endurance,
   Steer 150 ms / 0.06 s. vol80/60/40/20 copies as before.
+
+v1.51 (Toni, 25 Dec: "Ryan is very quiet, even at 100%"): Ryan's 146 clips (and their vol copies) made about
+4 dB louder, to about -13 LUFS (was -17.5): compressor (threshold -30 dB, ratio 4) then gain to -11.5 LUFS and
+the limiter at -1.8 dBFS, from the installed clips. Script: see PENDING.md v1.51.

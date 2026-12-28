@@ -533,14 +533,17 @@ return function(H)
         if sound and sound.stopPreview then pcall(sound.stopPreview) end
     end
 
-    local function enqueueList(names, P)
+    -- v1.51: keep = seconds the line may wait before it is dropped as stale (default STALE_S); the
+    -- radio status lines ("Tuning the T eleven fifty-four, stand by", "warming up") wait longer, as
+    -- they come while a long read-back plays (Toni, 26 Dec: both were dropped after an R1155 read-back)
+    local function enqueueList(names, P, keep)
         if #names == 0 then return end
-        queue[#queue + 1] = { names = names, t = now(), P = P or prof }
+        queue[#queue + 1] = { names = names, t = now(), P = P or prof, keep = tonumber(keep) }
         while #queue > QUEUE_MAX do
             log("queue full, dropped " .. table.concat(table.remove(queue, 1).names, ","))
         end
     end
-    local function enqueue(name, P) enqueueList({ name }, P) end
+    local function enqueue(name, P, keep) enqueueList({ name }, P, keep) end
 
     -- "w_steer,d_1,d_2,d_5" -> { "w_steer.ogg", ... } (plain names only)
     local function parseSay(text)
@@ -574,7 +577,7 @@ return function(H)
         local t = now()
         if t < busyUntil then return end
         if current then playNextPiece(); if current then return end end
-        while queue[1] and t - queue[1].t > STALE_S do
+        while queue[1] and t - queue[1].t > (queue[1].keep or STALE_S) do
             log("dropped stale line " .. table.concat(table.remove(queue, 1).names, ","))
         end
         if queue[1] then
@@ -1255,6 +1258,45 @@ return function(H)
         local was = unitProf
         unitProf = profileFor(t)
         log("player aircraft: " .. tostring(t) .. (unitProf and (" (" .. unitProf.label .. ")") or ""))
+        -- v1.52 probe (Toni, 27 Dec): can the hook read the terrain for a strip map fallback (contours / water,
+        -- as the Su-25A phone mod draws its map)? Logs, once per DCS session: which terrain functions exist,
+        -- a few heights and surface types near the aircraft, and the time for 10,000 GetHeight calls.
+        if not RL.terrainProbed then
+            RL.terrainProbed = true
+            pcall(function()
+                local T = rawget(_G, "Terrain")
+                if type(T) ~= "table" then local ok, m = pcall(require, "terrain"); T = ok and type(m) == "table" and m or nil end
+                if not T then log("terrain probe: no terrain module in the hook"); return end
+                local has = {}
+                for _, f in ipairs({ "GetHeight", "GetSurfaceType", "GetSurfaceHeightWithSeabed", "isVisible", "getRunwayList", "GetTerrainConfig" }) do
+                    has[#has + 1] = f .. (type(T[f]) == "function" and "=yes" or "=no")
+                end
+                log("terrain probe: " .. table.concat(has, " "))
+                local Ex = rawget(_G, "Export")
+                local me = Ex and Ex.LoGetSelfData and Ex.LoGetSelfData()
+                local x0, z0 = 0, 0
+                if type(me) == "table" and type(me.Position) == "table" then x0, z0 = me.Position.x or 0, me.Position.z or 0 end
+                local out = {}
+                for i = 0, 4 do
+                    local x, z = x0 + i * 2000, z0 + i * 2000
+                    local okH, h = pcall(T.GetHeight, x, z)
+                    local st = "-"
+                    if type(T.GetSurfaceType) == "function" then local okS, v = pcall(T.GetSurfaceType, x, z); st = okS and tostring(v) or ("err " .. tostring(v)) end
+                    out[#out + 1] = string.format("(%.0f,%.0f) h=%s s=%s", x, z, okH and string.format("%.1f", tonumber(h) or -1) or "err", st)
+                end
+                log("terrain probe: " .. table.concat(out, " | "))
+                if type(T.GetHeight) == "function" then
+                    local c0 = os.clock()
+                    for i = 1, 10000 do T.GetHeight(x0 + (i % 100) * 150, z0 + math.floor(i / 100) * 150) end
+                    log(string.format("terrain probe: 10,000 GetHeight calls in %.1f ms", (os.clock() - c0) * 1000))
+                end
+                if type(T.GetSurfaceType) == "function" then
+                    local c0 = os.clock()
+                    for i = 1, 10000 do T.GetSurfaceType(x0 + (i % 100) * 150, z0 + math.floor(i / 100) * 150) end
+                    log(string.format("terrain probe: 10,000 GetSurfaceType calls in %.1f ms", (os.clock() - c0) * 1000))
+                end
+            end)
+        end
         -- v1.24: crew unticked on DCS Options > Special > DCSCrew (config[<profile>].crewOn = false):
         -- this aircraft is handled like one without a profile - no crew script (SP, host or
         -- client), voices, wheel items or Mosquito auto bomb panel; the strip map stays
@@ -3002,6 +3044,7 @@ return function(H)
                     return pcall(CL.on() and CL.dostringIn or net.dostring_in, "mission", "a_do_script(" .. string.format("%q", code) .. ")")
                 end,
                 playerKey = function() return tostring(unitType) .. "|" .. tostring(RL.playerUnit) end,
+                divertTarget = function() return ATC.vectors and ATC.vectors.lastDivert or nil end,   -- v1.54: ship contact
                 playerUnitName = function()              -- ASSUMED: DCS.getUnitProperty / DCS.UNIT_NAME (hook API)
                     local ok, n = pcall(function() return DCS.getUnitProperty(DCS.getPlayerUnit(), DCS.UNIT_NAME) end)
                     return ok and type(n) == "string" and n or ""
@@ -3026,6 +3069,7 @@ return function(H)
                 enqueueList = function(names) enqueueList(names) end,
                 atcContact = function() return ATC.contact and ATC.contact.contact() or nil end,
                 atcClear = function(why) if ATC.contact then ATC.contact.clear(why or "cancel") end end,
+                bindShip = function(site) return ATC.contact and ATC.contact.bindShip and ATC.contact.bindShip(site) or false end,
                 getMission = function() local ok, m = pcall(DCS.getCurrentMission); return ok and m or nil end,
                 isOwn = canLoadHere, inMission = function() return inMission end,
                 otherAircraft = function() return otherAircraft() end, playerUnit = function() return RL.playerUnit end,
@@ -3221,8 +3265,8 @@ return function(H)
             mlog = function(msg) log(tag .. tostring(msg)) end,
             saveConfig = saveConfig, writedir = WD, dir = P.dir, commonDir = COMMON_DIR,
             inServer = inServer, getFlag = getFlag, setFlag = setFlag, outText = outText,
-            enqueue = function(name) enqueue(name, P) end,
-            enqueueList = function(names) enqueueList(names, P) end,   -- v1.03: one line, several clips
+            enqueue = function(name, keep) enqueue(name, P, keep) end,
+            enqueueList = function(names, keep) enqueueList(names, P, keep) end,   -- v1.03: one line, several clips; v1.51: keep (s)
             play = function(name, gap) return play(name, gap, P) end,
             stopSound = stopSound,
             findSound = function(name) return findSound(P, name) end,

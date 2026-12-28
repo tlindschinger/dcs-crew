@@ -53,7 +53,7 @@ for p in SRC:
     for n in ast.walk(tree):
         if isinstance(n, ast.Import): mods |= {a.name.split(".")[0] for a in n.names}
         elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0: mods.add(n.module.split(".")[0])
-local = {"kneeboard_core", "stripmap", "leftover_cmd"}
+local = {"kneeboard_core", "stripmap", "leftover_cmd", "relief", "charts"}   # v1.53: relief.py, v1.54: charts.py
 pyds = {f[:-4].split(".")[0] for f in os.listdir(PY) if f.endswith(".pyd")}
 def have(m):
     if m in local or m in sys.builtin_module_names or m in ("sys", "builtins", "time", "math", "_thread", "winreg", "msvcrt", "nt", "itertools", "errno"):

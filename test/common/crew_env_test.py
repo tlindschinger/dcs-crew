@@ -249,9 +249,9 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
     if errors(e): print("    ", errors(e)[:4])
     if bomb:
         src = open(os.path.join(MOD, "Aircraft", "Mosquito", "Mosquito_NavigatorAI.lua"), encoding="utf-8").read()
-        i = src.index('outTextLocal("Navigator: Bombs away!", 5)')
-        check("Mosquito: 'Bombs away!' is followed by the impact-reports answer, needsEvents = false since 16 Dec (static)",
-              'CREW_TEXT.DF.notHere("Bomb impact reports", false)' in src[i:i + 300])
+        i = src.index('local function fireBombsAway()')   # v1.51: the computed-moment fallback (no release events)
+        check("Mosquito: fireBombsAway asks notHere('Bomb impact reports', false) for the answer; no 'Bombs away!' there (v1.51: bomb count only) (static)",
+              'CREW_TEXT.DF.notHere("Bomb impact reports", false)' in src[i:i + 700] and 'Bombs away!' not in src[i:i + 700])
         i = src.index('trigger.action.markToAll(id, "AUTO TARGET", pos, true, "")')
         check("Mosquito: the AUTO TARGET mark answers 'No AUTO TARGET mark - ' .. notHere (static)",
               '"Navigator: No AUTO TARGET mark - " .. nh' in src[i:i + 300])

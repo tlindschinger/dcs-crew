@@ -59,6 +59,7 @@ end
         "playerUnitName": lua.eval("function() return UNITNAME end"),
         "myPlayerId": lua.eval("function() return ME end"),
         "radioCallsigns": lua.eval("function() return CALLSIGNS end"),
+        "divertTarget": lua.eval("function() return DIVERT end"),
     }))
     return lua, g, A
 
@@ -98,14 +99,19 @@ check("no contact at start; text says contact ATC", c(A) is None and A.text() ==
 say(A, g, CARRIER_CALL); check("call alone: no contact", c(A) is None)
 say(A, g, CARRIER_REPLY, 11)
 x = c(A)
-check("carrier contact, nearest ship resolved (id 55)", x and x["kind"] == "carrier" and x["id"] == 55 and x["field"] == "CVN-74 John C. Stennis" and x["callsign"] == "011")
-check("flags: 6741 = 55, 6742 = 2, 6743 = 1, 6744 = time", g.FLAGS["6741"] == 55 and g.FLAGS["6742"] == 2 and g.FLAGS["6743"] == 1 and g.FLAGS["6744"] == int(g.T))
-check("DCSCREW_ATC sent to the mission env", "DCSCREW_ATC = { seq = 1, id = 55, kind = \"carrier\"" in list(g.MISSION.values())[-1])
+check("v1.54 carrier contact, no ship yet (never the nearest - Toni): id -1, no name", x and x["kind"] == "carrier" and x["id"] == -1 and x["field"] == "" and x["callsign"] == "011")
+check("  logged 'not yet chosen'", logs(g, "ATC contact: carrier, not yet chosen"))
+check("  bindShip: an airfield is not taken", A.bindShip(lua.table_from({"abId": 21, "name": "Kobuleti", "kind": "airfield"})) is False and c(A)["id"] == -1)
+check("  bindShip: the carrier picked for Divert / vectors becomes the contact", A.bindShip(lua.table_from({"abId": 55, "name": "CVN-74 John C. Stennis", "kind": "carrier"})) is True
+      and c(A)["id"] == 55 and c(A)["field"] == "CVN-74 John C. Stennis")
+check("  then another ship is not taken", A.bindShip(lua.table_from({"abId": 56, "name": "LHA-1 Tarawa", "kind": "ship"})) is False and c(A)["id"] == 55)
+check("flags: 6741 = 55, 6742 = 2, 6743 = 2, 6744 = time", g.FLAGS["6741"] == 55 and g.FLAGS["6742"] == 2 and g.FLAGS["6743"] == 2 and g.FLAGS["6744"] == int(g.T))
+check("DCSCREW_ATC sent to the mission env", "DCSCREW_ATC = { seq = 2, id = 55, kind = \"carrier\"" in list(g.MISSION.values())[-1])
 check("A.text() nil with a contact", A.text() is None)
 say(A, g, ABORT, 16)
 check("abort inbound clears", c(A) is None and logs(g, "cleared (abort inbound)"))
-check("flags cleared, seq 2; global { seq = 2 }", g.FLAGS["6741"] == 0 and g.FLAGS["6742"] == 0 and g.FLAGS["6743"] == 2
-      and list(g.MISSION.values())[-1] == "DCSCREW_ATC = { seq = 2 }")
+check("flags cleared, seq 3; global { seq = 3 }", g.FLAGS["6741"] == 0 and g.FLAGS["6742"] == 0 and g.FLAGS["6743"] == 3
+      and list(g.MISSION.values())[-1] == "DCSCREW_ATC = { seq = 3 }")
 
 print("== A3. Airfield: Kobuleti inbound + heading/QFE reply (probe t=190..195)")
 say(A, g, K_CALL, 24); check("call alone: no contact", c(A) is None)
@@ -239,12 +245,12 @@ for heard, want in [("Kobuleti", "21|Kobuleti"), ("kobuleti", "21|Kobuleti"), ("
     A2.clear("test")
 say(A2, g2, CARRIER_CALL); say(A2, g2, CARRIER_REPLY)
 x = c(A2)
-check("carrier: nearest ship to the player (Tarawa at 1 km, not Stennis at 31 km)", x and x["id"] == 56 and x["field"] == "LHA-1 Tarawa")
-check("flags written in the server state: 6741 = 56, 6742 = 2", srv.eval("FL['6741']") == 56 and srv.eval("FL['6742']") == 2)
+check("v1.54 carrier: not by distance (Tarawa at 1 km not taken): no ship yet", x and x["id"] == -1)
+check("flags written in the server state: 6741 = -1, 6742 = 2", srv.eval("FL['6741']") == -1 and srv.eval("FL['6742']") == 2)
 srv.execute("world.getPlayer = function() return { getPoint = function() return { x = 0, y = 0, z = 0 } end, inAir = function() return false end } end; BASES[5] = BASES[1]; BASES[6] = BASES[2]")
 A2.clear("test"); say(A2, g2, CARRIER_CALL); say(A2, g2, CARRIER_REPLY)
 x = c(A2)
-check("carrier with no ship in the world: id -1, name Marshal", x and x["id"] == -1 and x["field"] == "Marshal")
+check("carrier with no ship in the world: id -1, no name", x and x["id"] == -1 and x["field"] == "")
 for _ in range(6): g2.T = g2.T + 0.5; A2.frame(True)
 check("poll snippet runs in the server state (on the ground, never airborne): kept, no error",
       c(A2) is not None and not logs(g2, "poll error"))
@@ -433,5 +439,50 @@ e.run("HANDLER.onRadioMessage('PLAYER: SADOVIJ, Enfield 1, inbound')"); e.frames
 check("  an inbound to SADOVIJ clears it", fl("6741") == 0)
 check("no hook callback errors", not e.logs(" error: "))
 shutil.rmtree(tmp, ignore_errors=True); shutil.rmtree(inst, ignore_errors=True)
+
+print("== v1.54. Every radio line logged; a call-shaped reply from the field we called (Toni, Naval-1-1)")
+lua, g, A = module()
+g.RESOLVE["Naval-1-1"] = "77|Naval-1-1"
+say(A, g, "PLAYER: Naval-1-1, Rotary 6, inbound")
+check("  the call is logged as 'radio: ...'", logs(g, "radio: PLAYER: Naval-1-1, Rotary 6, inbound"))
+say(A, g, "Naval-1-1: Rotary 6, Naval-1-1, fly heading 213 for 12, QFE 29.92, to pattern altitude")
+cc = c(A)
+check("  a reply written like a call, from the field we called, to our callsign -> contact", cc is not None and cc["field"] == "Naval-1-1" and cc["id"] == 77)
+lua, g, A = module()
+say(A, g, "PLAYER: Naval-1-1, Rotary 6, inbound")
+say(A, g, "ATC (Naval-1-1): Rotary 6, wait")
+check("  a reply not taken as a contact is logged", logs(g, "ATC: reply from Naval-1-1 not taken as a contact") and c(A) is None)
+
+print("== v1.54. A ship with a helideck (Toni's log, 27 Dec): the call names no station, the reply has no prefix")
+lua, g, A = module()
+g.CARRIER = "88|Naval-1-1"
+say(A, g, "PLAYER: Batumi, Chevy 1, request taxi to runway")
+say(A, g, "ATC (Batumi): Chevy 1, Batumi, cleared to taxi to runway 31")
+check("  taxi clearance: no contact", c(A) is None)
+say(A, g, "PLAYER: , 016, inbound", dt=70)
+say(A, g, "016, fly heading 286 for 2, QFE 29.93, runway 04, to pattern altitude", dt=2)
+cc = c(A)
+check("  'PLAYER: , 016, inbound' + '016, fly heading 286 ... QFE 29.93' -> ship contact; no divert chosen: no ship yet (not the nearest)",
+      cc is not None and cc["kind"] == "ship" and cc["id"] == -1 and cc["request"] == "inbound")
+check("  flag 6742 = 2 (carrier or ship)", g.FLAGS["6742"] == 2)
+A.bindShip(lua.table_from({"abId": 91, "name": "Naval-1-1", "kind": "ship"}))
+check("  Refold/Divert to Naval-1-1 after the call -> the contact (logged 'picked after the call')",
+      c(A)["id"] == 91 and c(A)["field"] == "Naval-1-1" and logs(g, "ATC contact: ship Naval-1-1 (id 91, picked after the call)"))
+lua, g, A = module()
+say(A, g, "016, fly heading 286 for 2, QFE 29.93, runway 04, to pattern altitude")
+check("  the same reply without our call first: no contact", c(A) is None)
+lua, g, A = module()
+g.CARRIER = "88|Naval-1-1"
+lua.execute('DIVERT = { abId = 91, name = "Naval-2-1", kind = "ship" }')
+say(A, g, "PLAYER: , 016, inbound")
+say(A, g, "016, fly heading 120 for 4, QFE 29.92, runway 22, to pattern altitude", dt=2)
+cc = c(A)
+check("  Toni (27 Dec): the ship chosen for Divert (Naval-2-1, id 91), not the nearest", cc is not None and cc["id"] == 91 and cc["field"] == "Naval-2-1")
+lua, g, A = module()
+g.CARRIER = "88|Naval-1-1"
+lua.execute('DIVERT = { abId = 21, name = "Kobuleti", kind = "airfield" }')
+say(A, g, "PLAYER: , 016, inbound")
+say(A, g, "016, fly heading 120 for 4, QFE 29.92, runway 22, to pattern altitude", dt=2)
+check("  divert to an airfield: not taken for the ship - no ship yet", c(A)["id"] == -1)
 
 done()

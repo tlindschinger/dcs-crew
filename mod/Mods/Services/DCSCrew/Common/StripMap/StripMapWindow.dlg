@@ -852,10 +852,10 @@ dialog = {
                 },
                 ["BtnDivert"] = {
                     ["params"] = {
-                        ["bounds"] = { ["h"] = 24, ["w"] = 64, ["x"] = 3, ["y"] = 30 },
+                        ["bounds"] = { ["h"] = 24, ["w"] = 112, ["x"] = 3, ["y"] = 30 },
                         ["enabled"] = true,
                         ["tabOrder"] = 0,
-                        ["text"] = "Divert",
+                        ["text"] = "Refold/Divert",
                         ["tooltip"] = "Strip map from here to a destination (crew aircraft: the crew's active target)",
                         ["visible"] = true,
                         ["zindex"] = 1
@@ -865,7 +865,7 @@ dialog = {
                 },
                 ["BtnClock"] = {
                     ["params"] = {
-                        ["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 70, ["y"] = 30 },
+                        ["bounds"] = { ["h"] = 24, ["w"] = 160, ["x"] = 118, ["y"] = 30 },
                         ["enabled"] = true,
                         ["tabOrder"] = 0,
                         ["text"] = "Show/Hide Stopwatch",
@@ -878,7 +878,7 @@ dialog = {
                 },
                 ["BtnVectors"] = {
                     ["params"] = {
-                        ["bounds"] = { ["h"] = 24, ["w"] = 128, ["x"] = 233, ["y"] = 30 },
+                        ["bounds"] = { ["h"] = 24, ["w"] = 128, ["x"] = 281, ["y"] = 30 },
                         ["enabled"] = true,
                         ["tabOrder"] = 0,
                         ["text"] = "Request vectors",

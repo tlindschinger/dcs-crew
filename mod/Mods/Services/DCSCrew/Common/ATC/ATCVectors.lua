@@ -516,7 +516,10 @@ return out
         if not c or not site then return false end
         local id = tonumber(c.id)
         if id and id > 0 then return site.abId ~= nil and site.abId == id end
-        if c.kind == "carrier" then return site.kind == "carrier" end
+        -- v1.54: a ship / carrier contact with no ship yet - any ship can still be picked (the pick binds it)
+        if c.kind == "carrier" or c.kind == "ship" then
+            return (site.kind == "ship" or site.kind == "carrier") and site.abId ~= nil
+        end
         local field = c.field or c.name or c.raw
         return field ~= nil and E.nameMatch(field, site.name)
     end
@@ -641,6 +644,9 @@ return out
         lines[#lines + 1] = string.format("w,2,%.0f,%.0f,%.6f,%.6f,%.0f,%.0f,%s", dest.x, dest.z, wx.lat or 0, wx.lon or 0,
             site.y or 0, gs >= 40 and gs or 0, clean(site.name):sub(1, 24))
         log(string.format("divert strip map: %s to %s", fix, site.name))
+        -- v1.54 (Toni, 27 Dec): the divert choice names the station of a call with none ("PLAYER: , 016, inbound")
+        E.lastDivert = { abId = site.abId, name = site.name, kind = site.kind }
+        if ctx.bindShip then pcall(ctx.bindShip, site) end    -- v1.54: Divert after the call binds the ship contact
         return table.concat(lines, "\n")
     end
 
@@ -681,6 +687,7 @@ return out
         if not okA then return false, why end
         local site = siteFor(id)
         if not site then return false, "Unknown destination" end
+        if ctx.bindShip then pcall(ctx.bindShip, site) end    -- v1.54: a ship contact with no ship yet takes this one
         if not E.contactFor(site) then return false, E.NO_CONTACT end
         local pl = E.readPlayer(site.name)
         if not pl then return false, "No player aircraft" end

@@ -559,11 +559,72 @@ return function(ctx)
     -- looked for in the second maps folder, then DCSCrew\Maps; a full path is used as it
     -- is). nil = Automatic, or the file is not there (logged once; then Automatic).
     M.specialMissing = {}
+    M.RELIEF = "*relief*"                    -- v1.53: "Terrain relief" on the Special page
+    M.CHARTS = "*charts*"                    -- v1.54: "DCS charts" on the Special page
+    function M.specialRelief(th)
+        local t = ctx.sharedValue and ctx.sharedValue("stripMapSpecialTiles")
+        return type(t) == "table" and t[th or M.theatre()] == M.RELIEF
+    end
+    function M.specialCharts(th)
+        local t = ctx.sharedValue and ctx.sharedValue("stripMapSpecialTiles")
+        return type(t) == "table" and t[th or M.theatre()] == M.CHARTS
+    end
+    -- v1.54 (Toni, 27 Dec): DCS's own raster charts (the F10 map's Map-mode artwork on Normandy and Caucasus):
+    -- the map's RasterCharts folder, found as the R1155 finds Radio.lua (rasterCharts.sup5 is in every one)
+    M.noChartsFor, M.chartsDirCache = {}, {}
+    function M.chartsDir(th)
+        th = th or M.theatre()
+        if M.chartsDirCache[th] ~= nil then return M.chartsDirCache[th] or nil end
+        local p = M.terrainPath(th, [[RasterCharts\rasterCharts.sup5]]) or M.terrainPath(th, [[RasterCharts\rasterCharts.zip]])
+        local d = p and p:match("^(.*)[\\/][^\\/]+$") or nil
+        M.chartsDirCache[th] = d or false
+        return d
+    end
+    function M.chartsWanted(th)
+        th = th or M.theatre()
+        local ig = M.ingameFor(th)
+        if ig and ig ~= M.AUTO_PICK then return false end
+        if M.specialCharts(th) then
+            if M.chartsDir(th) and not M.noChartsFor[th] then return true, "DCS charts chosen on the Special page" end
+            return false
+        end
+        if M.specialRelief(th) or M.forcedFor(th) or M.noChartsFor[th] then return false end
+        if not M.chartsDir(th) then return false end
+        if M.noTilesFor[th] then return true, "no map tiles cover the route" end
+        local ok, list = pcall(M.mapChoices)
+        if ok and type(list) == "table" and #list == 0 then return true, "no map tiles for this map" end
+        return false
+    end
+    -- v1.53 (Toni, 27 Dec): draw the relief map from the terrain? "Terrain relief" chosen for this map
+    -- on the Special page, or Automatic and no tile file for it (none listed, or the last build found
+    -- none covering the route). A tile file picked in-game (strip map > Options) wins.
+    M.noTilesFor = {}
+    -- can the hook read the terrain here (Relief.lua and the terrain module with heights / surface types)?
+    function M.reliefPossible()
+        local Rf = loadModule("Relief.lua")
+        local ok, Rm = pcall(function() return Rf and Rf({ log = function() end }) end)
+        local T = ok and Rm and Rm.terrain()
+        return T ~= nil and T.GetHeight ~= nil and T.GetSurfaceType ~= nil and T.convertLatLonToMeters ~= nil
+    end
+    function M.reliefWanted(th)
+        th = th or M.theatre()
+        local ig = M.ingameFor(th)
+        if ig and ig ~= M.AUTO_PICK then return false end
+        if M.specialRelief(th) then return true, "Terrain relief chosen on the Special page" end
+        if M.forcedFor(th) then return false end
+        if not M.reliefPossible() then return false end
+        if M.chartsWanted(th) then return false end                     -- v1.54: Automatic - charts before relief
+        if M.specialCharts(th) and M.chartsDir(th) and not M.noChartsFor[th] then return false end
+        if M.noTilesFor[th] then return true, "no map tiles cover the route" end
+        local ok, list = pcall(M.mapChoices)
+        if ok and type(list) == "table" and #list == 0 then return true, "no map tiles for this map" end
+        return false
+    end
     function M.specialFor(th)
         th = th or M.theatre()
         local t = ctx.sharedValue and ctx.sharedValue("stripMapSpecialTiles")
         local v = type(t) == "table" and t[th]
-        if type(v) ~= "string" or v == "" then return nil end
+        if type(v) ~= "string" or v == "" or v == M.RELIEF or v == M.CHARTS then return nil end
         local cands = {}
         if v:find("[\\/:]") then cands[1] = v
         else
@@ -689,8 +750,15 @@ return function(ctx)
         if preferred ~= "" then a[#a + 1] = "--mbtiles"; a[#a + 1] = preferred end
         for _, d in ipairs(dirs) do a[#a + 1] = "--mbtiles-dir"; a[#a + 1] = d end
         local forced = M.forcedFor(th)                       -- v1.20: Options > map tiles
-        if forced then a[#a + 1] = "--mbtiles-force"; a[#a + 1] = forced end
-        if not divert then a[#a + 1] = "--maps-index"; a[#a + 1] = MAPS_INDEX end
+        if build.chartsGeo then                              -- v1.54: DCS's raster charts
+            a[#a + 1] = "--charts"; a[#a + 1] = build.chartsDir
+            a[#a + 1] = "--charts-geo"; a[#a + 1] = build.chartsGeo
+        elseif build.reliefPath then                         -- v1.53: relief map from the terrain samples
+            a[#a + 1] = "--relief"; a[#a + 1] = build.reliefPath
+        elseif forced then a[#a + 1] = "--mbtiles-force"; a[#a + 1] = forced end
+        if not divert and not build.reliefPath and not build.chartsGeo then    -- v1.53: not for relief / charts
+            a[#a + 1] = "--maps-index"; a[#a + 1] = MAPS_INDEX
+        end
         if divert then
             a[#a + 1] = "--kind"; a[#a + 1] = "divert"        -- no kneeboard: DCS reads it only at spawn
         elseif ctx.config.stripMapKneeboard then
@@ -820,7 +888,8 @@ return function(ctx)
     function M.startBuild(reason, kind)
         kind = kind or "route"
         if kind == "route" then buildDueAt = nil end
-        if build.state == "starting" or build.state == "running" then    -- one at a time (one status.txt)
+        if build.state == "starting" or build.state == "running" or build.state == "sampling" then    -- one at a time (one status.txt); v1.53: sampling
+
             if build.kind ~= kind or kind == "divert" then
                 queued[kind] = reason
                 log("strip map: " .. kind .. " build waits for the running " .. tostring(build.kind) .. " build")
@@ -870,6 +939,83 @@ return function(ctx)
         else
             log("strip map: building (" .. tostring(reason) .. "), " .. #route.wps .. " waypoints, group " .. tostring(route.group))
         end
+        -- v1.53 (Toni, 27 Dec): relief map - read the terrain first (a few frames), then start the helper
+        build.reliefPath, build.reliefJob, build.chartsGeo, build.chartsDir = nil, nil, nil, nil
+        local th = M.theatre()
+        local wantC, whyC = M.chartsWanted(th)                -- v1.54: DCS charts first (a grid of 576 points, instant)
+        if wantC then
+            local Rf = loadModule("Relief.lua")
+            local Rm = Rf and Rf({ log = log })
+            local pts = {}
+            for _, wp in ipairs((kind == "divert" and div or route).wps) do
+                if tonumber(wp.lat) and tonumber(wp.lon) then pts[#pts + 1] = { lat = wp.lat, lon = wp.lon } end
+            end
+            local geo, err = nil, "Relief.lua missing"
+            if Rm then
+                local ok, a, b = pcall(Rm.writeGeo, pts, th, WORK_DIR)
+                if ok then geo, err = a, b else err = tostring(a) end
+            end
+            if geo then
+                build.chartsGeo, build.chartsDir = geo, M.chartsDir(th)
+                log("strip map: DCS charts for " .. (th ~= "" and th or "this map") .. " (" .. tostring(whyC) .. ") from " .. tostring(build.chartsDir))
+                M.launchBuild(kind)
+                return
+            end
+            log("strip map: DCS charts not possible (" .. tostring(err) .. ")")
+            M.noChartsFor[th] = true
+        end
+        local want, why = M.reliefWanted(th)
+        if want then
+            local Rf = loadModule("Relief.lua")
+            local Rm = Rf and Rf({ log = log })
+            local pts = {}
+            for _, wp in ipairs((kind == "divert" and div or route).wps) do
+                if tonumber(wp.lat) and tonumber(wp.lon) then pts[#pts + 1] = { lat = wp.lat, lon = wp.lon } end
+            end
+            local job, err = nil, "Relief.lua missing"
+            if Rm then job, err = Rm.start(pts, th, WORK_DIR) end
+            if job then
+                log("strip map: relief map for " .. (th ~= "" and th or "this map") .. " (" .. tostring(why) .. ")")
+                build.reliefJob, build.reliefMod = job, Rm
+                if job.done then M.reliefPlaces(job) end
+                if not job.done then
+                    build.state, build.message = "sampling", "Reading the terrain for the relief map..."
+                    M.refresh()
+                    return
+                end
+                build.reliefPath = job.path
+            else
+                log("strip map: relief map not possible (" .. tostring(err) .. ") - map tiles as usual")
+            end
+        end
+        M.launchBuild(kind)
+    end
+
+    -- v1.53: towns / airfields / runways for the relief map (relief_<key>.txt; cheap, always rewritten)
+    -- towns.lua found as the R1155 finds Radio.lua (Common\Radio\MapRadio.lua R.path: <DCS>\Mods\terrains
+    -- with folder aliases, or the profile's terrainsFolder)
+    function M.townsPath(theatre) return M.terrainPath(theatre, [[Map\towns.lua]]) end
+    -- v1.54: any file of the map's terrains folder, the same way
+    function M.terrainPath(theatre, rel)
+        local path = ctx.baseDir .. [[Radio\MapRadio.lua]]
+        if lfs.attributes(path, "mode") ~= "file" then return nil end
+        local ok, make = pcall(dofile, path)
+        if not ok or type(make) ~= "function" then return nil end
+        local okR, R = pcall(make, { log = log, lfs = lfs,
+            installDir = function() return lfs.currentdir and lfs.currentdir() or "" end,
+            getTheatre = function() return theatre end,
+            folder = function() local okF, f = pcall(function() return ctx.config.terrainsFolder end); return okF and f or nil end })
+        if not okR or type(R) ~= "table" or not R.path then return nil end
+        local okP, p = pcall(R.path, tostring(theatre or ""), rel)
+        return okP and p or nil
+    end
+    function M.reliefPlaces(job)
+        local ok, err = pcall(build.reliefMod.writePlaces, job, M.townsPath(job.theatre))
+        if not ok then log("strip map: relief - towns / airfields: " .. tostring(err)) end
+    end
+
+    -- v1.53: the helper / Python part of a build (after the terrain samples, if any)
+    function M.launchBuild(kind)
         local hs = not M.helperAlive() and M.ensureHelper("build start")      -- v1.36
         if M.helperAlive() or hs == "started" or hs == "replaced" then
             build.tried[1] = "helper"
@@ -965,6 +1111,16 @@ return function(ctx)
                 build.message = "Maps ready: " .. tostring(s.message or "")
                 build.tiles = s.tilesnote
                 build.tilesPath, build.tilesForced = s.tiles or "", s.tilesforced == "1"   -- v1.20 (Options)
+                if build.chartsGeo and not tostring(s.tilesnote or ""):find("^DCS charts") then
+                    M.noChartsFor[M.theatre()] = true                     -- v1.54: charts failed -> relief / tiles next
+                    log("strip map: DCS charts failed (" .. tostring(s.tilesnote) .. ") - the next build goes without them")
+                    buildDueAt = buildDueAt or (now() + 1)
+                elseif (s.tiles or "") == "" and not build.reliefPath and not build.chartsGeo and not M.noTilesFor[M.theatre()]
+                    and (M.reliefPossible() or M.chartsDir(M.theatre())) then
+                    M.noTilesFor[M.theatre()] = true                      -- v1.53: Automatic -> relief next time
+                    log("strip map: no map tiles covered the route - the next build uses DCS charts or the relief map")
+                    buildDueAt = buildDueAt or (now() + 1)
+                end
                 log("strip map: build " .. build.runId .. " ok - " .. tostring(s.message) ..
                     " | map " .. tostring(s.theatre) .. ", tiles: " .. tostring(s.tilesnote) ..
                     (s.zoom and (" | zoom: " .. s.zoom) or ""))     -- v1.34: zoom chosen, real / metadata, tiles
@@ -1251,7 +1407,16 @@ return function(ctx)
     local function contactText()
         local c = ctx.atcContact and ctx.atcContact()
         if type(c) == "table" and c.field then
-            return "ATC contact: " .. tostring(c.field) .. (c.kind == "carrier" and " (Marshal)" or "")
+            -- v1.54 (Toni, 27 Dec): the state from the call's request ("ATC contact: Naval-1-1 (inbound)"); a ship
+            -- contact with no ship yet says so
+            local req = tostring(c.request or ""):lower()
+            local ship = c.kind == "carrier" or c.kind == "ship"
+            local name = tostring(c.field)
+            if ship and (tonumber(c.id) or -1) <= 0 then
+                return "ATC contact: ship" .. (req ~= "" and " (" .. req .. ")" or "") .. " - pick it in Refold/Divert"
+            end
+            if req ~= "" then return "ATC contact: " .. name .. " (" .. req .. ")" end
+            return "ATC contact: " .. name .. (c.kind == "carrier" and " (Marshal)" or "")
         end
         return "No ATC contact"
     end
@@ -2105,6 +2270,19 @@ return function(ctx)
             if t >= (vec.nextRow2 or 0) then
                 vec.nextRow2 = t + 1
                 if not destView and not inOptions and mbox then pcall(layoutRow2, true) end
+            end
+        end
+        if build.state == "sampling" and build.reliefJob then      -- v1.53: relief map, 2 ms a frame
+            local okR, done = pcall(build.reliefMod.step, build.reliefJob, 0.002)
+            if not okR then
+                log("strip map: relief - terrain read error: " .. tostring(done) .. " - map tiles as usual")
+                build.reliefJob = nil; M.launchBuild(build.kind)
+            elseif done then
+                if build.reliefJob.err then log("strip map: relief - " .. build.reliefJob.err .. " - map tiles as usual")
+                else build.reliefPath = build.reliefJob.path; M.reliefPlaces(build.reliefJob) end
+                build.reliefJob = nil
+                build.state, build.message = "starting", build.kind == "divert" and "Folding the map..." or "Building maps..."
+                M.launchBuild(build.kind)
             end
         end
         if buildDueAt and t >= buildDueAt then M.startBuild("new route") end

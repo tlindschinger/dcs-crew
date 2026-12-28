@@ -1,5 +1,6 @@
-# Flies the stand-in aircraft at a 'Target' waypoint and checks where "Bombs away"
-# fires, and when "Prepare to drop ... now now NOW" starts (v2.8):
+# Flies the stand-in aircraft at a 'Target' waypoint and checks where the computed release moment
+# comes (v1.51: BombCalcState.releasePassed; "Bombs away" itself now waits for the real release),
+# and when "Prepare to drop ... now now NOW" starts (v2.8):
 #   without the mod: outSound from the .miz LEAD_S (5.01 s) before release
 #   with the mod:    flag 7727 = release time in ms, the mod starts the cue
 import lupa.lua51 as L
@@ -32,9 +33,21 @@ trigger.action.setUserFlag=function(k,v) if tostring(k)=="7727" then CUEFLAG[#CU
     nav = g.find(None, "Navigator").id
     g.find(nav, "Bomb Run").cmd()
     lua.execute('''
-BA=nil
+BA=nil; BATEXT=nil
 local o=trigger.action.outTextForUnit
-trigger.action.outTextForUnit=function(u,m,...) if m:find("Bombs away") and not BA then BA=timer.getTime() end return o(u,m,...) end
+trigger.action.outTextForUnit=function(u,m,...) if m:find("Bombs away") and not BATEXT then BATEXT=timer.getTime() end return o(u,m,...) end
+local function UPV(f, name, depth, seen)
+  seen = seen or {}; if seen[f] then return nil end; seen[f] = true
+  local i = 1
+  while true do
+    local k, v = debug.getupvalue(f, i); if not k then return nil end
+    if k == name then return v end
+    if type(v) == "function" and depth > 0 then local r = UPV(v, name, depth - 1, seen); if r then return r end end
+    i = i + 1
+  end
+end
+BCS = UPV(find(find(nil,'Navigator').id,'Bomb Run').cmd, 'BombCalcState', 4)
+timer.scheduleFunction(function(_, t) if BCS.releasePassed and not BA then BA = t end return t + 0.01 end, nil, timer.getTime() + 0.01)
 runUntil(260)''')
     return lua, g
 
@@ -48,6 +61,8 @@ check("no mod: prepare_to_drop.ogg from the .miz", len(cues) == 1 and cues[0][1]
 check("no mod: started 5.01 s before release (+-0.15)", cues and abs((t - cues[0][0]) - 5.01) < 0.15)
 check("no mod: flag 7727 not used for a release time", not any(c.v > 0 for c in g.CUEFLAG.values()))
 check("no mod: no old bombs_away line", not any("bombs_away" in s.f for s in g.SND.values()))
+
+check("v1.51: no 'Bombs away!' text without a real release", g.BATEXT is None)
 
 lua, g = fly(True)
 t = g.BA

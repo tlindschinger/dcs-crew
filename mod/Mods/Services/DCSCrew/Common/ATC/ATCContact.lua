@@ -37,7 +37,7 @@
 --
 -- For the crew scripts (mission side), the SP / host hook writes:
 --   flags 6741 ATC_ID   airbase getID() (carrier: the ship's), 0 none, -1 name not resolved
---         6742 ATC_KIND 0 none, 1 airfield (incl. FARP/helipad with ATC), 2 carrier
+--         6742 ATC_KIND 0 none, 1 airfield (incl. FARP/helipad with ATC), 2 carrier or ship (v1.54)
 --         6743 ATC_SEQ  +1 at every set / clear
 --         6744 ATC_TIME model time (s) of the reply
 --   global DCSCREW_ATC (mission scripting env, a_do_script) =
@@ -164,11 +164,15 @@ return function(ctx)
         if not globalOnly then server(string.format(
             "trigger.action.setUserFlag('%s', %d); trigger.action.setUserFlag('%s', %d); " ..
             "trigger.action.setUserFlag('%s', %d); trigger.action.setUserFlag('%s', %d); return 'ok'",
-            FLAGS.ID, c and c.id or 0, FLAGS.KIND, c and (c.kind == "carrier" and 2 or 1) or 0,
+            FLAGS.ID, c and c.id or 0, FLAGS.KIND, c and ((c.kind == "carrier" or c.kind == "ship") and 2 or 1) or 0,
             FLAGS.SEQ, seq, FLAGS.TIME, c and math.floor(c.time) or 0)) end
         if ctx.toMission then
+            -- v1.54: the crew scripts know "airfield" / "carrier": a ship contact goes as a carrier; with no ship
+            -- yet the name "Marshal" (their "any ship divert" case)
+            local gk = (c and c.kind == "ship") and "carrier" or (c and c.kind)
+            local gn = (c and tostring(c.field or "") ~= "") and tostring(c.field) or "Marshal"
             local g = c and string.format("DCSCREW_ATC = { seq = %d, id = %d, kind = %q, name = %q, t = %d }",
-                    seq, c.id, c.kind, tostring(c.field), math.floor(c.time))
+                    seq, c.id, gk, gn, math.floor(c.time))
                 or string.format("DCSCREW_ATC = { seq = %d }", seq)
             ctx.toMission(g)
         end
@@ -241,9 +245,28 @@ return tostring(best:getID()) .. '|' .. tostring(best:getName())]], unitName, un
         return -1, "Marshal"
     end
 
+    -- v1.54 (Toni, 27 Dec): a ship or carrier contact is never chosen by distance ("I don't want vectors to
+    -- another ship in the fleet just because I happen to be overflying it"): the ship the call names (an
+    -- airbase of that name), else the ship chosen in the strip map's Refold/Divert list (ctx.divertTarget()
+    -- -> { abId, name, kind }), else none yet (id -1, no name): the first ship picked for Divert or vectors
+    -- afterwards becomes the contact (A.bindShip). The nearest-ship lookup (resolveCarrier) is not used.
+    local function isShipKind(k) return k == "ship" or k == "carrier" end
+    local function resolveShip(raw)
+        local r = trim(raw or "")
+        if r ~= "" and norm(r) ~= "marshal" and norm(r) ~= "mother" then
+            local id, nm = resolveField(r)
+            if id and id > 0 then return id, nm end
+        end
+        local d = ctx.divertTarget and ctx.divertTarget() or nil
+        if type(d) == "table" and isShipKind(d.kind) and tonumber(d.abId) and tonumber(d.abId) > 0 then
+            return tonumber(d.abId), tostring(d.name or "")
+        end
+        return -1, ""
+    end
+
     local function set(kind, raw, call)
         local id, name
-        if kind == "carrier" then id, name = resolveCarrier() else id, name = resolveField(raw) end
+        if isShipKind(kind) then id, name = resolveShip(raw) else id, name = resolveField(raw) end
         seq = seq + 1
         contact = { id = id, kind = kind, field = name, raw = raw, time = now(), seq = seq,
                     callsign = call and call.callsign or myCallsign,
@@ -252,8 +275,29 @@ return tostring(best:getID()) .. '|' .. tostring(best:getName())]], unitName, un
             if kind == "carrier" then marshalAddr[norm(call.addressee)] = true else inboundKeys[call.reqKey] = true end
         end
         local heard = (raw and raw ~= "" and norm(raw) ~= norm(name)) and (tostring(raw) .. ", ") or ""
-        log(string.format("ATC contact: %s %s (%sid %d) - vectors enabled", kind, tostring(name), heard, id))
+        if id < 0 and isShipKind(kind) then
+            log(string.format("ATC contact: %s, not yet chosen (%s) - the ship picked next in Refold/Divert or vectors", kind,
+                tostring(raw ~= "" and raw or "no station named")))
+        else
+            log(string.format("ATC contact: %s %s (%sid %d) - vectors enabled", kind, tostring(name), heard, id))
+        end
         publish()
+    end
+
+    -- v1.54: a ship / carrier contact with no ship yet takes the one picked for Divert or vectors
+    -- (site = { abId, name, kind }); true when the contact is (now) that ship
+    function A.bindShip(site)
+        local c = contact
+        if not (c and isShipKind(c.kind) and type(site) == "table" and isShipKind(site.kind)) then return false end
+        local id = tonumber(site.abId)
+        if not id or id <= 0 then return false end
+        if c.id == id then return true end
+        if c.id > 0 then return false end                 -- already a ship: another one is not taken
+        c.id, c.field = id, tostring(site.name or "")
+        seq = seq + 1; c.seq = seq
+        log(string.format("ATC contact: %s %s (id %d, picked after the call) - vectors enabled", c.kind, c.field, id))
+        publish()
+        return true
     end
 
     -- is this heard field name the contact's field? (callsign or airfield name)
@@ -277,15 +321,29 @@ return tostring(best:getID()) .. '|' .. tostring(best:getName())]], unitName, un
     function A.contact()
         local c = contact
         if not c then return nil end
-        return { id = c.id, kind = c.kind, field = c.field, raw = c.raw, time = c.time, seq = c.seq, callsign = c.callsign }
+        return { id = c.id, kind = c.kind, field = c.field, raw = c.raw, time = c.time, seq = c.seq, callsign = c.callsign,
+                 request = c.reqKey }                     -- v1.54: the call's request word ("inbound") for the label
     end
 
     function A.text() if contact then return nil end return "Contact ATC to enable vectors" end
 
+    -- v1.54 (Toni, 27 Dec: Naval-1-1 "Arrival. Inbound" answered, no contact, no radio lines in the
+    -- log): every radio line goes to DCSCrew.log ("radio: ..."), the first 300 of a DCS session
+    local heardN = 0
     function A.message(text)
         if type(text) ~= "string" or text == "" then return end
+        if heardN < 300 then
+            heardN = heardN + 1
+            log("radio: " .. text:gsub("[\r\n]+", " "))
+        end
         local m = parse(text)
         local t = now()
+        -- v1.54: a reply written like a call ("Naval-1-1: Rotary 6, ...") - the field we last called, to our
+        -- callsign, within 120 s - is a reply from that field (ASSUMED form; not yet seen)
+        if m.kind == "call" and last and t - last.t <= REPLY_WINDOW_S and last.callsign ~= ""
+            and fieldKey(m.prefix) == fieldKey(last.addressee) and norm(m.addressee) == norm(last.callsign) then
+            m = { kind = "reply", who = m.prefix, field = m.prefix, body = m.body }
+        end
         if m.kind == "call" then
             if lower(m.body):find("abort", 1, true) then
                 last = nil
@@ -315,6 +373,8 @@ return tostring(best:getID()) .. '|' .. tostring(best:getName())]], unitName, un
             if looksLikeVectors(m.body, true) or (recent and looksLikeVectors(m.body, false)) then
                 set("airfield", m.field, recent and last or nil)
                 last = nil
+            elseif recent then
+                log("ATC: reply from " .. tostring(m.field) .. " not taken as a contact (no heading + pressure)")
             end
             return
         end
@@ -322,6 +382,13 @@ return tostring(best:getID()) .. '|' .. tostring(best:getName())]], unitName, un
         if last and cs and cs ~= "" and t - last.t <= REPLY_WINDOW_S
             and addressedTo(m.body, cs) and looksLikeMarshal(m.body) then
             set("carrier", last.addressee, last)
+            last = nil
+        -- v1.54 (Toni's log, 27 Dec, AH-6L to Naval-1-1): a ship with a helideck - the call names no station
+        -- ("PLAYER: , 016, inbound") and the reply has no prefix ("016, fly heading 286 for 2, QFE 29.93,
+        -- runway 04, to pattern altitude") -> a ship contact: the ship chosen for Divert (else the nearest)
+        elseif last and cs and cs ~= "" and t - last.t <= REPLY_WINDOW_S and trim(last.addressee) == ""
+            and addressedTo(m.body, cs) and (looksLikeVectors(m.body, true) or looksLikeVectors(m.body, false)) then
+            set("ship", "", last)
             last = nil
         elseif lower(m.body):find("not authorized", 1, true) then
             log("ATC: " .. m.body .. " - no contact")

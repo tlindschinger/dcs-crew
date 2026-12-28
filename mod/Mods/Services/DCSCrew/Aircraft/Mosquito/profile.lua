@@ -58,7 +58,8 @@ local P = {
     flags = { SOUND = "7720", MIST = "7722", NAV = "7723", PRESENT = "7725", NAVVER = "7726",
               TEXT_ACK = "7729", TEXT_SEQ = "7730", TEXT_LEN = "7731",
               MENU_CMD = "7721", MENU_RESEND = "7724", CUE = "7727", BOMBRUN = "7717",
-              VEC_TUNED = "7718", VEC_AF = "7719", RESCAN = "7715", UNITS = "7702" },
+              VEC_TUNED = "7718", VEC_AF = "7719", RESCAN = "7715", UNITS = "7702",
+              BOMBS_AWAY = "7703" },   -- v1.51: 1 = the bomb count dropped (bombs released)
     textData      = 7732,
     flagTest      = { id = 1, expect = "bombs away" },
     only          = { key = "onlyInMosquito", missionOnly = false },
@@ -223,7 +224,9 @@ function P.create(C)
     local radio                  -- Radio\R1155.lua module, false if missing
     local radioSet = { tx = nil, sel = "R1155", pending = nil, vecAt = -1e9 }
     local autopilot              -- Autopilot\AltHold.lua, false if missing
+    local RADIO_KEEP_S = 30      -- v1.51: radio voice lines may wait this long behind a read-back (not dropped as stale)
     local tanks                  -- Fuel\Tanks.lua, false if missing
+    local limits                 -- v1.51: Engine\Limits.lua (George's engine limit calls), false if missing
     local F = P.flags
 
     -- Drop cue (flag 7727 = release time in model ms). Started so that its
@@ -294,9 +297,61 @@ function P.create(C)
         end
     end
     I.onExtraFlag = setCueRelease          -- flag 7727, read with every poll
+
+    -- v1.51 (Toni, 26 Dec): "Bombs away" when the bombs have really gone - the only trigger is the
+    -- bomb count on the stations (Export.LoGetPayloadInfo, own-aircraft data, in every mode: no mission
+    -- bridge needed). When it drops: "Navigator: Bombs away!" + bombs_away.ogg, once per stick (no
+    -- new call within GAP_S of the last drop), and flag 7703 = 1 for the Navigator (bomb run: the
+    -- corrections stop). A count that goes up (rearming) is just taken. ASSUMED (not tested in DCS): the
+    -- bombs are stations with weapon.level1 = 4 (weapon), level2 = 5 (bomb), and a multiplayer client
+    -- gets this data; a server that blocks own-aircraft export gives none (logged once, no call).
+    local BA = { GAP_S = 3, STEP_S = 0.1, count = nil, lastDrop = -1e9, at = -1e9, noData = false }
+    P.bombsAway = BA
+    function BA.countBombs()
+        local Ex = C.Export and C.Export() or nil
+        if not (Ex and Ex.LoGetPayloadInfo) then return nil end
+        local ok, pl = pcall(Ex.LoGetPayloadInfo)
+        if not ok or type(pl) ~= "table" or type(pl.Stations) ~= "table" then return nil end
+        local n = 0
+        for _, st in pairs(pl.Stations) do
+            local w = type(st) == "table" and st.weapon
+            if type(w) == "table" and tonumber(w.level1) == 4 and tonumber(w.level2) == 5 then
+                n = n + (tonumber(st.count) or 0)
+            end
+        end
+        return n
+    end
+    function BA.step(mt)
+        if mt - BA.at < BA.STEP_S then return end
+        BA.at = mt
+        if not (C.inAircraft and C.inAircraft()) then BA.count = nil; return end
+        local n = BA.countBombs()
+        if not n then
+            if not BA.noData then
+                BA.noData = true
+                log("bombs away: no payload data (Export.LoGetPayloadInfo) - no 'Bombs away' calls (does the server block own-aircraft export?)")
+            end
+            return
+        end
+        if BA.count and n < BA.count then
+            if mt - BA.lastDrop > BA.GAP_S then
+                C.outText("Navigator: Bombs away!", 5)
+                if C.soundExists("bombs_away.ogg") then C.enqueue("bombs_away.ogg") end
+                pcall(C.setFlag, F.BOMBS_AWAY, 1)
+                log(string.format("bombs away: bomb count %d -> %d", BA.count, n))
+            end
+            BA.lastDrop = mt
+        end
+        BA.count = n
+    end
     function I.everyFrame()
         local ok, err = pcall(serviceCue)
         if not ok then log("drop cue error: " .. tostring(err)) end
+        local mt = DCS.getModelTime and DCS.getModelTime()
+        if mt then
+            local okB, errB = pcall(BA.step, mt)
+            if not okB then log("bombs away error: " .. tostring(errB)) end
+        end
     end
 
     ------------------------------------------------------------
@@ -324,7 +379,7 @@ function P.create(C)
                 for _, f in ipairs(files) do
                     if C.soundExists(f) then names[#names + 1] = f else mlog("R1155: " .. f .. " not in Sounds - skipped") end
                 end
-                if #names > 0 then C.enqueueList(names) end
+                if #names > 0 then C.enqueueList(names, RADIO_KEEP_S) end
             end,
         })
         radio.say = function(msg, sec)
@@ -353,10 +408,10 @@ function P.create(C)
                     for _, f in ipairs(file) do
                         if C.soundExists(f) then names[#names + 1] = f else mlog("T1154: " .. f .. " not in Sounds - skipped") end
                     end
-                    if #names > 0 then C.enqueueList(names) end
+                    if #names > 0 then C.enqueueList(names, RADIO_KEEP_S) end
                     return
                 end
-                if C.soundExists(file) then C.enqueue(file)
+                if C.soundExists(file) then C.enqueue(file, RADIO_KEEP_S)
                 else mlog("T1154: " .. file .. " not in Sounds - text only") end
             end,
         }) end
@@ -409,6 +464,31 @@ function P.create(C)
         log("fuel tank watch loaded (warnings " .. (config.fuelTankWarnings == false and "off" or "on") .. ")")
     end
 
+    local function loadLimits()
+        local path = C.dir .. [[Engine\Limits.lua]]
+        if lfs.attributes(path, "mode") ~= "file" then
+            log("EngineLimits: " .. path .. " not found - engine limit calls off")
+            limits = false
+            return
+        end
+        limits = dofile(path)({
+            log = mlog, config = config,
+            now = C.modelTime,
+            argument = C.cockpitArg,
+            airborne = function()
+                local Ex = C.Export and C.Export() or nil
+                if not (Ex and Ex.LoGetAltitudeAboveGroundLevel) then return false end
+                local ok, h = pcall(Ex.LoGetAltitudeAboveGroundLevel)
+                return ok and tonumber(h) ~= nil and tonumber(h) > 10
+            end,
+            voice = function(file)
+                if C.soundExists(file) then C.enqueue(file) end
+            end,
+            outText = C.outText,
+        })
+        log("engine limit calls loaded (" .. (config.engineLimitCalls == false and "off" or "on") .. ")")
+    end
+
     function I.load()
         local ok, err = pcall(loadRadio)
         if not ok then radio = false; log("R1155 load error: " .. tostring(err)) end
@@ -416,6 +496,8 @@ function P.create(C)
         if not ok then autopilot = false; log("AltHold load error: " .. tostring(err)) end
         ok, err = pcall(loadTanks)
         if not ok then tanks = false; log("Tanks load error: " .. tostring(err)) end
+        ok, err = pcall(loadLimits)
+        if not ok then limits = false; log("EngineLimits load error: " .. tostring(err)) end
     end
 
     ------------------------------------------------------------
@@ -567,6 +649,10 @@ function P.create(C)
             local okF, errF = pcall(tanks.frame, active)
             if not okF then log("Tanks error: " .. tostring(errF)) end
         end
+        if limits then
+            local okL, errL = pcall(limits.frame, active)
+            if not okL then log("EngineLimits error: " .. tostring(errL)) end
+        end
         if radio then radio.frame() end
         if radio and active and t - radioSet.vecAt >= 1 then
             radioSet.vecAt = t
@@ -600,10 +686,12 @@ function P.create(C)
 
     function I.missionStart()
         cue.release, cue.state = nil, "idle"
+        BA.count, BA.lastDrop, BA.at, BA.noData = nil, -1e9, -1e9, false
         if radio then pcall(radio.missionStart) end
         if radioSet.tx then pcall(radioSet.tx.missionStart) end
         if autopilot then pcall(autopilot.missionStart) end
         if tanks then pcall(tanks.missionStart) end
+        if limits then pcall(limits.missionStart) end
         radioSet.pending, radioSet.vecLast, radioSet.vecAt = nil, nil, -1e9
     end
 

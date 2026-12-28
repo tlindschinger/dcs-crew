@@ -102,8 +102,12 @@ end
 -- second maps folder (names like the map first)
 local files = D.mapFiles(lfs, { store.stripMapMapsFolder, WD .. [[DCSCrew\Maps]] })
 for _i, t in ipairs(D.TERRAINS) do
-    local items = { Item(plain('Automatic')):Value("") }
+    -- v1.53: "Terrain relief" = a shaded-relief map from DCS's own terrain (no tile file needed)
+    -- v1.54: "DCS charts" = the map's own raster charts (the F10 map's Map-mode artwork)
+    local items = { Item(plain('Automatic')):Value(""), Item(plain('DCS charts')):Value("*charts*"),
+                    Item(plain('Terrain relief')):Value("*relief*") }
     local cur, listed = vals[D.tileKey(t.id)] or "", false
+    if cur == "*relief*" or cur == "*charts*" then listed = true end
     for _i, name in ipairs(D.filesFor(t.id, files)) do
         items[#items + 1] = Item(name):Value(name)
         if name == cur then listed = true end

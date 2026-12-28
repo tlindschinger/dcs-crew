@@ -1,0 +1,25 @@
+# DCSCrew Mosquito Navigator (George), v1.51 - NEW / RE-TAKE LINES. file name | text
+# Run (PowerShell, in C:\DCSCrewVoice):
+#   python voice\elevenlabs_tts.py voice\george\lines_mosquito_george_v151.txt --voice JBFqnCBsd6RMkjVDRZzb --out takes_george_v151
+
+bombs_away | Bombs away!    # re-take: now called when the bombs have really gone (the bomb count drops)
+r1155_tuning | Tuning the R eleven fifty-five, stand by.    # new: when an R1155 tuning starts (seat change)
+t1154_tuning | Tuning the T eleven fifty-four, stand by.    # re-take (v1.49 clip in place): when a T1154 tuning starts
+
+# Engine limit calls (v1.51, Toni 26 Dec) - one clip per engine. Limits from the FB VI Pilot's Notes (Merlin 25).
+port_coolant_high | Port coolant temperature high.    # above 115 C
+starboard_coolant_high | Starboard coolant temperature high.
+port_coolant_over | Port coolant temperature over limit!    # above 135 C
+starboard_coolant_over | Starboard coolant temperature over limit!
+port_oil_temp_high | Port oil temperature high.    # above 90 C
+starboard_oil_temp_high | Starboard oil temperature high.
+port_oil_temp_over | Port oil temperature over limit!    # above 105 C
+starboard_oil_temp_over | Starboard oil temperature over limit!
+port_oil_press_low | Port oil pressure low!    # below 30 lb/sq.in. in flight
+starboard_oil_press_low | Starboard oil pressure low!
+port_overspeed | Port engine overspeed!    # above 3,000 RPM
+starboard_overspeed | Starboard engine overspeed!
+port_overboost | Port engine overboost!    # above +18 lb
+starboard_overboost | Starboard engine overboost!
+port_combat_5min | Port engine's been at combat power five minutes.    # 5 min above 2,650 RPM / +7 lb
+starboard_combat_5min | Starboard engine's been at combat power five minutes.

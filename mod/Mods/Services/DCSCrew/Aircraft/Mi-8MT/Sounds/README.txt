@@ -34,3 +34,7 @@ v1.47 (Toni, 22 Dec): NEW CREW VOICES - ElevenLabs, model eleven_multilingual_v2
   atc_*_pad unchanged (ATC voice). Chain: make_clips.sh + intercom_chain.sh, TARGET_LUFS=-17.5 MAX_BOOST_DB=12
   (fe_drift_back, cp_pedal_right, we_hit also COMPRESS=1); lead-in / tail as the Gazelle (Ryan) set, plus w_point
   20 ms / 0.06 s, w_epr / w_psi 20 ms / 0.25 s, cp_hovering / cp_hovering_at / cp_lowrotor 150 ms / 0.06 s.
+
+v1.51 (Toni, 25 Dec: the Navigator / copilot too quiet in the cockpit): made louder with
+tools/voice/boost_clips.sh - compressor (threshold -30 dB, ratio 4), gain to -11.5 LUFS (one-word clips +5 dB),
+limiter at -1.8 dBFS; ends at about -13 LUFS (was -17.5). Vol copies remade.

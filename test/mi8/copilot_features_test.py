@@ -202,7 +202,7 @@ said = [p.name for p in hook.eval("PLAYED").values()]
 print("    spoken:", said)
 check("spoken: w_fuel d_1 n_thousand d_2 n_hundred w_and n_50 w_pounds", said[:8] == ["w_fuel.ogg", "d_1.ogg", "n_thousand.ogg", "d_2.ogg",
       "n_hundred.ogg", "w_and.ogg", "n_50.ogg", "w_pounds.ogg"])
-mission.execute("FUEL = 0.54"); clear(); click(st, "Fuel State"); hook.execute("frames(6)")
+mission.execute("FUEL = 0.54"); clear(); click(st, "Fuel State"); hook.execute("frames(8)")   # v1.51: louder clips are ~2 ms longer each
 said = [p.name for p in hook.eval("PLAYED").values()]
 i = said.index("w_fuel.ogg") if "w_fuel.ogg" in said else -1
 check("751 lb -> 750: 'fuel seven hundred and fifty pounds' (no thousand)", i >= 0 and said[i:i + 6] == ["w_fuel.ogg", "d_7.ogg", "n_hundred.ogg", "w_and.ogg", "n_50.ogg", "w_pounds.ogg"])

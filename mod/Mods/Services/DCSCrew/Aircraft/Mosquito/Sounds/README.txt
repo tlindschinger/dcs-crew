@@ -27,3 +27,11 @@ t1154_tuning, br_hit_about, w_metres_from_target, br_direct_hit, br_missed_km (D
 eleven_v4, intercom chain, -17.5 LUFS) with vol copies: "Tuning the T eleven fifty-four, stand by."; the stick
 impact call "Looks like we hit about" + number + "metres from the target."; "Looks like a direct hit!";
 "Looks like we missed by over a kilometre."
+
+v1.51 (Toni, 25 Dec: the Navigator / copilot too quiet in the cockpit): made louder with
+tools/voice/boost_clips.sh - compressor (threshold -30 dB, ratio 4), gain to -11.5 LUFS (one-word clips +5 dB),
+limiter at -1.8 dBFS; ends at about -13 LUFS (was -17.5). Vol copies remade.
+
+v1.51 (Toni, 26 Dec): George's new / re-taken clips - bombs_away, r1155_tuning, t1154_tuning and the 16 engine limit
+calls (port_ / starboard_ coolant_high, coolant_over, oil_temp_high, oil_temp_over, oil_press_low, overspeed,
+overboost, combat_5min): make_clips.sh (150 ms / 0.5 s, -17.5 LUFS) then boost_clips.sh (about -12.5 LUFS).

@@ -178,6 +178,8 @@ return function(ctx)
                   nextStep = t }
         M.status = "Tuning to " .. fmt(hz) .. "..."
         say("Navigator: tuning the R1155 to " .. fmt(hz) .. (label and (" (" .. label .. ")") or ""), 4)
+        -- v1.51 (Toni, 26 Dec): as the T1154 (v1.49) - the tuning keeps you in the navigator's seat a while
+        if ctx.voice then pcall(ctx.voice, { "r1155_tuning.ogg" }) end
         return true
     end
 
