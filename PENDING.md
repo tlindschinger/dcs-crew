@@ -2142,3 +2142,60 @@ only, from the v1.43 key-list log.  4. OH-6A ADF: documented; copilot bearing ca
 - DONE (Toni 27 Dec): the strip map label shows the state: "ATC contact: Naval-1-1 (inbound)" (the call's request
   word, A.contact().request); no ship yet: "ATC contact: ship (inbound) - pick it in Refold/Divert".
   Tests: atc_contact (bindShip, never nearest), atc_vectors, mosquito atc_contact, stripmap_window_layout (labels).
+
+## v1.56 (BUILT 30 Dec)
+
+- DONE (Toni 27 Dec, South Atlantic / Falklands): "no map tiles" on Automatic although the map has charts
+  (RasterCharts\rasterCharts.zip, 3.4 GB; sup5 lists 16-256 m, blocks a-d / xb-xd = the standard grid). Automatic
+  only switched to the charts after a route build found no tiles (noTilesFor), never for a diversion map, and only
+  when no tile file existed at all. Now on Automatic the hook always passes the charts as a fallback
+  (--charts-fallback, M.chartsAutoFallback): stripmap.py uses them only when no tile file covers the route (route
+  and divert maps), else the files as before (charts not made). Scales left out are named in the tiles note.
+  Test: stripmap_charts_test 5b. Meanwhile in v1.55: "DCS charts" chosen for South Atlantic on the Special page.
+- DONE (Toni 27 Dec): Mi-8 Copilot "2" and "4" quieter than the rest. Clips under 0.4 s measure -70 LUFS (the
+  loudness gate needs 400 ms blocks), so boost_clips.sh gave them only +5 dB - d_1, d_2, d_4, n_14, w_mile were
+  still 13-15 dB low. boost_clips.sh now measures a short clip looped 5 times (IL); those five redone (now -12.5 to
+  -13.7 LUFS, the others about -13) with their vol80/60/40/20 copies. Other voices: some UH-1H / OH-6A / Common
+  clips measure about 5 dB under their neighbours (cp_torque, cp_50, cp_300, atc_6, n_16, n_80) - not reported.
+- DONE (Toni 27 Dec, "might as well level them"): every crew clip measured (short ones looped); those more than
+  2.5 dB below their voice's median brought to about the median with their vol copies: Common atc_6, n_80, n_11,
+  atc_8, atc_complete, ref_1000_below, n_16, kilohertz, atc_millimetres, d_8, ref_300m_below, ref_500_above
+  (median -15.6); UH-1H and OH-6A cp_torque (-17); SA342 Turn Left / Right for Track (-13.4). Mi-8 and Mosquito:
+  none below. Each voice keeps its own overall level.
+- DONE (Toni 27 Dec): default keys - Window (crew window / wheel) Ctrl+V, as Jester / George / Petrovich in other
+  modules; strip map Map on/off Ctrl+Shift+V (were Ctrl+Shift+N / J). core config defaults, SpecialDefs D.DEFAULTS,
+  StripMap KEY_DEFAULTS, the Options "defaults" button, tooltips / help examples, READMEs, manual (incl. Appendix A).
+  A key already saved in DCSCrewConfig.lua / the Special page stays. Tests switched to the new keys (all pass).
+- DONE (Toni 30 Dec, replacing the 29 Dec "newest saved" try: "this is getting too complicated. Let's keep it
+  simple. Use the route saved as 'New route' and that's all."): F10 route tool presets - only the one named
+  "New route" (any case) is used; others ignored; none -> no route, with the reason ("no route saved as "New
+  route" ... (n other(s))"). MissionRoute.lua R.PRESET_NAME; the v1.38 d name rules removed. Toni's log (29 Dec):
+  "use on next spawn" doesn't reach DCSCrew in the Mi-8 / Mi-24 (Export.LoGetRoute 0 waypoints). Manual 5.6.
+  Tests: stripmap_any, client_sandbox.
+- DONE (Toni 30 Dec): strip map Options map list: "DCS charts" (when the map has charts) and "Terrain relief"
+  (when the terrain can be read) rows after Automatic; saved per map in stripMapMbtilesForced as *charts* /
+  *relief*; chartsWanted / reliefWanted honour them (relief after failed charts); forcedFor gives no file for them;
+  "Automatic" chosen in Options now also overrides a Special-page DCS charts / Terrain relief. Test:
+  stripmap_window_layout (relief row, Use and rebuild).
+- DONE (Toni 30 Dec): manual 5.6 note - the strip map route is built on spawn; a route made in the F10 planner
+  after spawning is not used; make it in the planner on the slot selection page and save it there as New route.
+
+## v1.57 (BUILT 30 Dec)
+
+- DONE (Toni 30 Dec, Mosquito, ground fire 01:32: engine failed, oil pressure to zero, no call; DCSCrew.log has
+  no EngineLimits line after the hits, only "Left pedal" calls): the limit checks only ran above 500 RPM, so an
+  engine that loses its oil and stops at once never got the oil pressure call (ASSUMED cause - the gauge
+  arguments 58 / 59 are still unchecked in DCS). Limits.lua: the oil pressure check keeps going for 20 s
+  (RUN_GRACE_S) after the engine drops below 500 RPM in flight; an engine stopping in flight is logged with its
+  readings ("EngineLimits: Port engine below 500 RPM in flight (rpm, oil lb, oil C, coolant C)"). Test:
+  mosquito/engine_limits (v1.57).
+- DONE (Toni 30 Dec): engine failure call - an engine dropping below 500 RPM in
+  flight (after running): "Navigator: Left / Right engine failure. Emergency procedures, boss." +
+  port_engine_failure.ogg / starboard_engine_failure.ogg, once per stop (Limits.lua, with the stop log line).
+  Lines: tools/voice/george/lines_mosquito_george_v157.txt (George, eleven_v4, made 30 Dec with Toni's OK);
+  make_clips.sh + boost_clips.sh -> -12.9 / -12.8 LUFS (Mosquito median -12.6). Test: mosquito/engine_limits.
+- DONE (Toni 30 Dec): "if there is a route for that unit in the mission, use that first. If not, then use 'New
+  route'". The mission route already came first, but a group in the mission with no route (fewer than 2
+  waypoints, e.g. Toni's Rotary-6) stopped there with "no route". MissionRoute.lua routeText: such a group now
+  takes the fallback too (the aircraft's own route if Export gives one, else the saved "New route");
+  ClientWorld mist.getGroupRoute (crew scripts) likewise. Manual 5.6. Test: stripmap_any (v1.57).

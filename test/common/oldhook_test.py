@@ -56,14 +56,14 @@ e.run("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'"); e.frames(5)
 check("log: the Mosquito is left to the old hook",
       e.logs("the old MosquitoCrew hook is running - the Mosquito is left to it (no DCSCrew window or crew script for it)"))
 check("no Navigator sent by DCSCrew (no second copy)", e.scripts_sent() == [])
-e.press("Ctrl+Shift+n"); e.frames(1)
+e.press("Ctrl+v"); e.frames(1)
 check("no second window: hotkey ignored", not e.shown() and e.logs("ignored (the old MosquitoCrew hook is running for the Mosquito)"))
 n = len(e.played()); e.mission.execute("trigger.action.setUserFlag('7720', 1)"); e.frames(2)
 check("its sound flag left to the old hook", len(e.played()) == n)
 check("on-screen message still shown", e.out().count(MSG_M) == 1)
 e.run("TYPE = 'UH-1H'"); e.frames(4)
 check("the UH-1H still works: Copilot loaded", any("Huey_CopilotAI.lua" in c for c in e.scripts_sent()))
-e.press("Ctrl+Shift+n"); e.frames(1)
+e.press("Ctrl+v"); e.frames(1)
 check("... window opens for the Huey", e.shown() and e.window().text.split(" - ")[0] == "Copilot")   # v1.28: the menu-key hint may flash in the title bar
 
 done()

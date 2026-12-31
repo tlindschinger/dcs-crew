@@ -87,14 +87,32 @@ return function(ctx)
         if ctx.voice then pcall(ctx.voice, e.side .. "_" .. key .. ".ogg") end
     end
 
+    -- v1.57 (Toni, 30 Dec: engine hit by ground fire, oil pressure to zero, no call): an engine that loses its oil
+    -- stops soon after, and the checks only ran above 500 RPM - so the oil pressure call never came. Now the
+    -- oil pressure check keeps going for RUN_GRACE_S after the engine drops below 500 RPM in flight, and an
+    -- engine stopping in flight is logged with its readings (for checking the gauge arguments in DCS).
+    M.RUN_GRACE_S = 20
     function M.check(e, r, t, airborne)
         local s = st(e.side)
         local running = r.rpm and r.rpm > 500
+        if running then
+            s.lastRun, s.stopLogged = t, nil
+        elseif airborne and s.lastRun and not s.stopLogged then
+            s.stopLogged = true
+            ctx.log(string.format("EngineLimits: %s engine below 500 RPM in flight (rpm %s, oil %s lb, oil %s C, coolant %s C)",
+                e.name, tostring(r.rpm and math.floor(r.rpm)), tostring(r.oilP and math.floor(r.oilP)),
+                tostring(r.oilT and math.floor(r.oilT)), tostring(r.coolant and math.floor(r.coolant))))
+            -- v1.57 (Toni, 30 Dec): "Right/Left Engine failure. Emergency procedures, boss." - once per stop
+            call(e, "engine_failure", string.format("%s engine failure. Emergency procedures, boss.",
+                e.side == "port" and "Left" or "Right"))
+        end
+        local justStopped = not running and airborne and s.lastRun and t - s.lastRun <= M.RUN_GRACE_S
         local groups = {}
         for _, c in ipairs(CHECKS) do
             if not groups[c.group] then
                 local out, v = false, nil
-                if running and (airborne or not c.flight) then out, v = c.test(r) end
+                if running and (airborne or not c.flight) then out, v = c.test(r)
+                elseif justStopped and c.group == "oilP" then out, v = c.test(r) end     -- v1.57
                 if out then groups[c.group] = { c = c, v = v } end
             end
         end

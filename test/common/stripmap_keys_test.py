@@ -40,7 +40,7 @@ def cfg(e, expr): return e.ev("SAVED_CONFIG" + expr)
 def opt(e, w): return e.ev(O + w)
 def open_options(e):
     # the map key in use (it changes in this test); a key with no action does nothing
-    for k in ["Ctrl+Shift+j", "Ctrl+Alt+m", "Ctrl+Alt+3", "Ctrl+Alt+k", "Ctrl+Alt+l", "Ctrl+Alt+u", "Ctrl+Alt+v"]:
+    for k in ["Ctrl+Shift+v", "Ctrl+Alt+m", "Ctrl+Alt+3", "Ctrl+Alt+k", "Ctrl+Alt+l", "Ctrl+Alt+u", "Ctrl+Alt+v"]:
         if e.ev("SMWINDOW ~= nil and SMWINDOW.MapBox.visible"): break
         if k in e.hot(): e.press(k); e.frames(0.3)
     if not e.ev("SMWINDOW.OptBox.visible"): e.run("SMWINDOW.MapBox.BtnOptions:click()"); e.frames(0.2)
@@ -59,12 +59,12 @@ def acts(e, key):  # what a key does now
 print("== 1. Defaults")
 root = make_root()
 e = new_env(root)
-check("top level stripMapKeyPrev / Next = Ctrl+Shift+[ / ], stripMapHotkey Ctrl+Shift+j",
-      cfg(e, ".stripMapKeyPrev") == "Ctrl+Shift+[" and cfg(e, ".stripMapKeyNext") == "Ctrl+Shift+]" and cfg(e, ".stripMapHotkey") == "Ctrl+Shift+j")
+check("top level stripMapKeyPrev / Next = Ctrl+Shift+[ / ], stripMapHotkey Ctrl+Shift+v",
+      cfg(e, ".stripMapKeyPrev") == "Ctrl+Shift+[" and cfg(e, ".stripMapKeyNext") == "Ctrl+Shift+]" and cfg(e, ".stripMapHotkey") == "Ctrl+Shift+v")
 check("stripMapKeysByAircraft and stripMapMbtilesForced saved as empty tables",
       e.ev("type(SAVED_CONFIG.stripMapKeysByAircraft)") == "table" and e.ev("type(SAVED_CONFIG.stripMapMbtilesForced)") == "table")
 fly(e, "F-16C_50")
-check("bound in an aircraft without a profile", acts(e, "Ctrl+Shift+[") == "smprev" and "Ctrl+Shift+j" in e.hot())
+check("bound in an aircraft without a profile", acts(e, "Ctrl+Shift+[") == "smprev" and "Ctrl+Shift+v" in e.hot())
 check("hotkeys log line names the leg keys", e.logs("strip-map legs Ctrl+Shift+[ / Ctrl+Shift+]"))
 
 print("== 2. Options button, the panel (v1.23: keys shown, set on the Special page)")
@@ -79,8 +79,8 @@ check("v1.23: no key boxes, Apply, Defaults or Clear own keys in the panel",
                                        "BtnKeysDefault", "BtnClearOverride", "LblKeyMap", "LblKeyPrev", "LblKeyNext"]))
 check("title points to the Special page", opt(e, "LblKeys.text") == "Strip-map keys: DCS Options > Special > DCSCrew")
 check("KeysInfo: the three keys, all aircraft; v1.24 third line: the clock knob key (none)", opt(e, "KeysInfo.text") ==
-      "Map on/off: Ctrl+Shift+j   Prev leg: Ctrl+Shift+[\nNext leg: Ctrl+Shift+]   (all aircraft)\nClock knob: none (all aircraft)")
-check("info: keys now + where to set them", "Keys now: Map on/off Ctrl+Shift+j, Prev leg Ctrl+Shift+[, Next leg Ctrl+Shift+] (all aircraft)"
+      "Map on/off: Ctrl+Shift+v   Prev leg: Ctrl+Shift+[\nNext leg: Ctrl+Shift+]   (all aircraft)\nClock knob: none (all aircraft)")
+check("info: keys now + where to set them", "Keys now: Map on/off Ctrl+Shift+v, Prev leg Ctrl+Shift+[, Next leg Ctrl+Shift+] (all aircraft)"
       " - set on DCS Options > Special > DCSCrew" in info(e))
 e.run("SMWINDOW.MapBox.BtnOptions:click()"); e.frames(0.2)
 check("Back: picture again, Options text back", opt(e, "visible") is False and e.ev("SMWINDOW.MapPic.visible") is True
@@ -103,7 +103,7 @@ e.run('PAGEV.kMapDefault = "Ctrl+Alt+m"; PAGEV.kPrevDefault = "Ctrl+Alt+,"; PAGE
 check("saved at the top level", cfg(e, ".stripMapKeyPrev") == "Ctrl+Alt+," and cfg(e, ".stripMapKeyNext") == "Ctrl+Alt+."
       and cfg(e, ".stripMapHotkey") == "Ctrl+Alt+m")
 check("new keys work at once, old ones quiet", acts(e, "Ctrl+Alt+.") == "smnext" and acts(e, "Ctrl+Shift+]") is None
-      and acts(e, "Ctrl+Shift+j") is None)
+      and acts(e, "Ctrl+Shift+v") is None)
 open_options(e)
 check("panel shows the page's keys", opt(e, "KeysInfo.text").startswith("Map on/off: Ctrl+Alt+m   Prev leg: Ctrl+Alt+,\nNext leg: Ctrl+Alt+.   (all aircraft)\n"))
 e.run("SMWINDOW.MapBox.BtnOptions:click()"); e.frames(0.1)
@@ -121,19 +121,19 @@ check("UH-1H (a crew, its row empty): the shared keys", acts(e, "Ctrl+Alt+,") ==
 
 print("== 5. Crew Settings: EditHk3 is the same map key (in step both ways), same checks")
 e3 = page_env(); fly(e3, "UH-1H")
-e3.press("Ctrl+Shift+n"); e3.frames(0.3)
+e3.press("Ctrl+v"); e3.frames(0.3)
 if not e3.ev("WINDOW.SetBox.visible"): e3.run("WINDOW.Box.BtnSettings:click()"); e3.frames(0.2)
-check("EditHk3 shows the map key", e3.ev("WINDOW.SetBox.EditHk3.text") == "Ctrl+Shift+j")
+check("EditHk3 shows the map key", e3.ev("WINDOW.SetBox.EditHk3.text") == "Ctrl+Shift+v")
 e3.run("WINDOW.SetBox.EditHk3:setText('Ctrl+Shift+[')"); e3.run("WINDOW.SetBox.BtnApply:click()"); e3.frames(0.2)
 check("strip-map hotkey = Prev leg key refused", "already the strip-map Prev leg key" in e3.ev("WINDOW.SetBox.SetInfo.text")
-      and cfg(e3, ".stripMapHotkey") == "Ctrl+Shift+j")
+      and cfg(e3, ".stripMapHotkey") == "Ctrl+Shift+v")
 menu0 = e3.ev("WINDOW.SetBox.EditNavBack.text")
-e3.run("WINDOW.SetBox.EditHk3:setText('Ctrl+Shift+j')"); e3.run("WINDOW.SetBox.EditNavBack:setText('Ctrl+Shift+]')")
+e3.run("WINDOW.SetBox.EditHk3:setText('Ctrl+Shift+v')"); e3.run("WINDOW.SetBox.EditNavBack:setText('Ctrl+Shift+]')")
 e3.run("WINDOW.SetBox.BtnApply:click()"); e3.frames(0.2)
 check("menu key = Next leg key refused", "already the strip-map Next leg key" in e3.ev("WINDOW.SetBox.SetInfo.text"))
 e3.run(f"WINDOW.SetBox.EditNavBack:setText({menu0!r})"); e3.frames(0.1)
 e3.run("WINDOW.SetBox.EditHk3:setText('Ctrl+Alt+k')"); e3.run("WINDOW.SetBox.BtnApply:click()"); e3.frames(2.5)
-check("crew Settings sets the map key (shared)", cfg(e3, ".stripMapHotkey") == "Ctrl+Alt+k" and acts(e3, "Ctrl+Shift+j") is None
+check("crew Settings sets the map key (shared)", cfg(e3, ".stripMapHotkey") == "Ctrl+Alt+k" and acts(e3, "Ctrl+Shift+v") is None
       and acts(e3, "Ctrl+Alt+k") == "stripmap")
 check("... it goes to the Special page", e3.ev("PAGEV.kMapDefault") == "Ctrl+Alt+k")
 open_options(e3)
@@ -141,7 +141,7 @@ check("... and the strip-map panel shows it", opt(e3, "KeysInfo.text").startswit
 e3.run("SMWINDOW.MapBox.BtnOptions:click()"); e3.frames(0.1)
 e3.run('PAGEV.kMapDefault = "Ctrl+Alt+l"'); e3.frames(2.5)
 check("the page sets it -> the crew box shows it", e3.ev("WINDOW.SetBox.EditHk3.text") == "Ctrl+Alt+l" and acts(e3, "Ctrl+Alt+l") == "stripmap")
-e3.run("WINDOW.SetBox.EditHk3:setText('Ctrl+Shift+n')"); e3.run("WINDOW.SetBox.BtnApply:click()"); e3.frames(0.2)
+e3.run("WINDOW.SetBox.EditHk3:setText('Ctrl+v')"); e3.run("WINDOW.SetBox.BtnApply:click()"); e3.frames(0.2)
 check("map key = crew window hotkey refused in Settings", cfg(e3, ".stripMapHotkey") == "Ctrl+Alt+l")
 
 print("== 6. Keyboard lock (path box), a leg key goes back to the map")

@@ -72,7 +72,7 @@ check("height within 15 m throughout", worst < 15)
 hook.execute("fly(90)")
 print("    after 120 s: bank %.2f deg, alt err %.2f m, pitch %.2f deg" % (deg(ac("bank")), ac("h") - 2500, deg(ac("theta"))))
 check("settled: within 5 m and 0.5 deg (trim offsets found)", abs(ac("h") - 2500) < 5 and abs(deg(ac("bank"))) < 0.5)
-hook.execute("WINDOW.hot['Shift+q']() ; fly(0.2)") if hook.eval("WINDOW.hot['Shift+q'] ~= nil") else hook.execute("WINDOW.hot['Ctrl+Shift+n'](); fly(0.2)")
+hook.execute("WINDOW.hot['Shift+q']() ; fly(0.2)") if hook.eval("WINDOW.hot['Shift+q'] ~= nil") else hook.execute("WINDOW.hot['Ctrl+v'](); fly(0.2)")
 check("window line 'Navigator has control: holding 8,200 ft'", "Navigator has control: holding 8,200 ft" in hook.eval("WINDOW.NavText.text"))
 
 print("== 2. Gust: 60 m down and a wing drop")

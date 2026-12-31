@@ -144,10 +144,13 @@ end
 -- v1.38 d (Toni, 17 Dec; NOT TESTED IN DCS): the F10-map route tool's saved routes,
 -- <Saved Games>\Config\RouteToolPresets\<theatre>.lua: presets = { ["<name>"] = { { x, y (= DCS z), alt,
 -- ETA, name, type, ... }, ... } } (Toni's Caucasus.lua). A fallback after the aircraft's own route.
--- Which preset (Toni, 17 Dec: all saved routes share one file, in no fixed order): one named exactly like the
--- group or unit; else one whose name contains the aircraft type (e.g. "UH-1H Batumi"); else one containing
--- "DCSCrew"; else the first by name (any case; ties: the first by name). g.presetWhy says which rule.
+-- Which preset: only "New route" (v1.56, below). g.presetWhy says so.
 -- Speed from the ETAs (m/s), 0 if none. Returns a group like R.exportGroup, or nil + why.
+-- v1.56 (Toni, 30 Dec: "this is getting too complicated. Let's keep it simple. Use the route saved as
+-- 'New route' and that's all."): only the preset named "New route" (any case) is used - the route tool's own
+-- name for a new route. The other presets are ignored. (The name rules of v1.38 d and the "newest saved" try
+-- are gone.)
+R.PRESET_NAME = "New route"
 function R.presetGroup(env, theatre, prefer, typeName)
     env = env or _G
     local L = rawget(env, "lfs") or rawget(_G, "lfs")
@@ -177,19 +180,13 @@ function R.presetGroup(env, theatre, prefer, typeName)
     if #names == 0 then return nil, "no saved route in the route tool presets for " .. tostring(theatre) end
     table.sort(names)
     local pick, how
-    for _, want in ipairs(type(prefer) == "table" and prefer or { prefer }) do
-        for _, n in ipairs(names) do
-            if not pick and want and n:lower() == tostring(want):lower() then pick, how = n, "named like your group / unit" end
-        end
+    for _, n in ipairs(names) do
+        if not pick and n:lower() == R.PRESET_NAME:lower() then pick, how = n, "the route saved as \"New route\"" end
     end
-    for _, key in ipairs({ typeName or false, "dcscrew" }) do
-        for _, n in ipairs(names) do
-            if not pick and key and key ~= "" and n:lower():find(tostring(key):lower(), 1, true) then
-                pick, how = n, (key == "dcscrew") and "name contains DCSCrew" or ("name contains " .. tostring(typeName))
-            end
-        end
+    if not pick then
+        return nil, "no route saved as \"" .. R.PRESET_NAME .. "\" in the route tool presets for " .. tostring(theatre)
+            .. " (" .. #names .. " other(s))"
     end
-    if not pick then pick, how = names[1], (#names == 1) and "the only one" or "first by name" end
     local list, pts = presets[pick], {}
     for i = 1, #list do
         local p = list[i]
@@ -236,6 +233,18 @@ function R.routeText(m, who, toLatLon, fallback)
         g, src, cat = eg, eg.fromPreset and "preset" or "aircraft", who.category or "helicopter"
     end
     local pts = type(g.route) == "table" and type(g.route.points) == "table" and g.route.points or {}
+    -- v1.57 (Toni, 30 Dec: "if there is a route for that unit in the mission, use that first. If not, then use
+    -- 'New route'"): a group in the mission without a route (fewer than 2 waypoints) also takes the fallback
+    if #pts < 2 and src == "mission" and fallback then
+        local eg, ewhy = fallback(mis)
+        if eg then
+            g, src = eg, eg.fromPreset and "preset" or "aircraft"
+            pts = type(g.route) == "table" and type(g.route.points) == "table" and g.route.points or {}
+        else
+            return nil, "Your group " .. clean(g.name) .. " has no route in the mission (fewer than 2 waypoints), and no " ..
+                "saved route either (" .. tostring(ewhy) .. ")"
+        end
+    end
     if #pts < 2 then
         return nil, "Your group " .. clean(g.name) .. " has no route in the mission (fewer than 2 waypoints)"
     end

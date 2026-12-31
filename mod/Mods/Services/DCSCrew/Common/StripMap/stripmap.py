@@ -580,10 +580,18 @@ def build(args):
         return 3
 
     relief_note = ""
-    if getattr(args, "charts", "") and getattr(args, "charts_geo", ""):   # v1.54: DCS's raster charts (charts.py)
+    clog = []                                          # v1.55: charts.py notes (scales left out) for the tiles note
+
+    def make_charts():
+        import charts
+        return charts.build_mbtiles(args.charts, args.charts_geo, log=clog.append)
+
+    fallback = getattr(args, "charts_fallback", False) and getattr(args, "charts", "") and getattr(args, "charts_geo", "")
+    if fallback:
+        pass                                           # v1.55: only when no tile file covers the route (below)
+    elif getattr(args, "charts", "") and getattr(args, "charts_geo", ""):   # v1.54: DCS's raster charts (charts.py)
         try:
-            import charts
-            args.mbtiles_force = charts.build_mbtiles(args.charts, args.charts_geo)
+            args.mbtiles_force = make_charts()
             args.maps_index = ""
             relief_note = "DCS charts (from the map's RasterCharts)"
         except Exception as e:
@@ -597,6 +605,17 @@ def build(args):
         except Exception as e:                       # the tile files as usual
             relief_note = "relief map failed: %s" % e
     mbtiles, tiles_note, forced = pick_tiles(args, wps)
+    if fallback and mbtiles is None:                   # v1.55 (Toni, Falklands): Automatic - no tile file covers it
+        try:
+            args.mbtiles_force = make_charts()
+            args.maps_index = ""
+            mbtiles, tiles_note, forced = pick_tiles(args, wps)
+            relief_note = "DCS charts (no tile file covers the route)"
+        except Exception as e:
+            relief_note = "DCS charts failed: %s" % e
+    left_out = [m for m in clog if "left out" in m]
+    if left_out and relief_note.startswith("DCS charts"):
+        relief_note += " - " + "; ".join(m.replace("charts: ", "") for m in left_out)
     if relief_note:
         ok_note = relief_note.startswith("Terrain") or relief_note.startswith("DCS charts (")
         tiles_note = relief_note if ok_note else (relief_note + "; " + tiles_note)
@@ -696,6 +715,8 @@ def main(argv=None):
     p.add_argument("--relief", default="", help="v1.53: terrain samples (relief_*.bin) - draw a relief map from them")
     p.add_argument("--charts", default="", help="v1.54: the map's RasterCharts folder - tiles from DCS's raster charts")
     p.add_argument("--charts-geo", default="", help="v1.54: charts_*.geo from the hook (lat / lon -> DCS metres grid)")
+    p.add_argument("--charts-fallback", action="store_true",
+                   help="v1.55: use --charts only when no .mbtiles file covers the route (Automatic)")
     p.add_argument("--maps-index", default="", help="write the candidate files with bounds / coverage here (v0.40)")
     p.add_argument("--index-only", action="store_true", help="only write --maps-index (v0.40)")
     p.add_argument("--theatre", default="", help="DCS map name, e.g. Caucasus (helps pick the tile file)")

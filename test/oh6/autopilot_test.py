@@ -125,7 +125,7 @@ def level(V=45):
       AC.torque = 60; AC.tot = 650; AC.n1 = 95; AC.nr = 480""")
 def engaged(): return "Copilot has control" in window()
 def window():
-    if hook.eval("WINDOW.Box.visible") is not True: hook.execute("WINDOW.hot['Ctrl+Shift+n'](); fly(0.2)")
+    if hook.eval("WINDOW.Box.visible") is not True: hook.execute("WINDOW.hot['Ctrl+v'](); fly(0.2)")
     else: hook.execute("fly(0.2)")
     return hook.eval("WINDOW.NavText.text")
 def off():

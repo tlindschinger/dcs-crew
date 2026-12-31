@@ -169,7 +169,7 @@ F = mission.eval("FLAGS")
 print("    flags 10722/10723/10725/10726 =", F["10722"], F["10723"], F["10725"], F["10726"])
 check("MIST loaded by mod", F["10722"] == 1 and mission.eval("mist ~= nil"))
 check("Copilot v0.10 loaded by mod", F["10723"] == 1 and mission.eval("OH6_COPILOT_LOADED") == "0.10")
-hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
+hook.execute("WINDOW.hot['Ctrl+v']()")
 txt = hook.eval("WINDOW.NavText.text"); print("   window:\n     " + txt.replace("\n", "\n     "))
 check("window shows Copilot status", "Copilot: v0.10 loaded by mod, MIST loaded by mod" in txt)
 check("Copilot menu built in the mission", mission.eval("find(nil, 'Copilot') ~= nil"))
@@ -238,7 +238,7 @@ check("clear log line, no crash", any("allows \"mission\"" in l for l in hook.ev
 
 print("== 9. Messages stay on the DCS screen only (v2.8 / v0.6)")
 hook, mission = setup(root)
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(3); WINDOW.hot['Ctrl+Shift+n'](); frames(1)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(3); WINDOW.hot['Ctrl+v'](); frames(1)")
 mission.execute("MSG = {}"); mission.execute(TURN_SETUP); hook.execute("frames(20)")
 check("window size 480x610 (v1.24: waypoint rows) (v1.23: always the wheel; v1.18: menu without the status box)", hook.eval("WINDOW.w") == 480 and hook.eval("WINDOW.h") == 610)
 check("no message box in the window", hook.eval("WINDOW.MsgText") is None)
@@ -255,7 +255,7 @@ check("no text flags written without the mod", m3.eval("FLAGS['10730']") in (Non
 
 print("== 10. Copilot menu in the window (v2.7 / v0.5)")
 hook, mission = setup(root)
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(3); WINDOW.hot['Ctrl+Shift+n'](); frames(3)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(3); WINDOW.hot['Ctrl+v'](); frames(3)")
 def buttons():
     return [hook.eval(f"WINDOW.MenuBox.Menu{i}.text") for i in range(1, 10) if hook.eval(f"WINDOW.MenuBox.Menu{i}.visible")]
 def press(label):   # v1.23: the wheel's 9 slots
@@ -321,7 +321,7 @@ check("flags in the OH-6 range (UH-1H + 2000), none left at 77xx/87xx/97xx", use
 print("== 11. Copilot started before the mod: menu is requested")
 hook, mission = setup(root, preload_nav=HERE + "/../../mission/OH6_CopilotAI.lua")
 mission.execute("runUntil(5)")
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(6); WINDOW.hot['Ctrl+Shift+n'](); frames(1)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(6); WINDOW.hot['Ctrl+v'](); frames(1)")
 check("menu arrives after resend request", "Nav Updates" in buttons() and "Radio >" in buttons() and title() == "Copilot")
 
 # ---------------------------------------------------------------- v0.6 / v2.8
@@ -348,7 +348,7 @@ check("no drop cue played, flag left alone", not any(p.name in ("drop_now_short.
 
 print("== 13. Spoken readouts: word pieces back to back")
 hook, mission = setup(root2)
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(3); WINDOW.hot['Ctrl+Shift+n'](); frames(1)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(3); WINDOW.hot['Ctrl+v'](); frames(1)")
 press("DCT Waypoint"); press("WP2 Target"); hook.execute("WINDOW.MenuBox.BtnBack:click()")
 hook.execute("PLAYED = {}; frames(0.2)"); press("Status"); press("Say BRG")
 hook.execute("frames(8)")
@@ -389,26 +389,26 @@ check("back up to 100 %, stops there", hook.eval("SAVED_CONFIG.volume") == 100)
 
 print("== 15. Hotkeys typed into Settings")
 e1 = "WINDOW.SetBox.EditHk1"
-check("boxes show the current keys", hook.eval(e1 + ".text") == "Ctrl+Shift+n" and hook.eval("WINDOW.SetBox.EditHk3.text") == "Ctrl+Shift+j"
+check("boxes show the current keys", hook.eval(e1 + ".text") == "Ctrl+v" and hook.eval("WINDOW.SetBox.EditHk3.text") == "Ctrl+Shift+v"
       and hook.eval("WINDOW.SetBox.EditHk2") is None)   # v1.18: no sound-test box
 hook.execute(e1 + ":setFocused(true)")
 check("typing in the box locks the keyboard (no aircraft inputs)", hook.eval("LOCKED") == True)
 hook.execute(e1 + ":setText('Ctrl+Foo+k'); WINDOW.SetBox.BtnApply:click()")
 check("bad modifier rejected with a reason", "not Ctrl" in hook.eval("WINDOW.SetBox.SetInfo.text") and hook.eval("SAVED_CONFIG.hotkey") != "Ctrl+Foo+k")
-hook.execute(e1 + ":setText('Ctrl+Shift+j'); WINDOW.SetBox.BtnApply:click()")
+hook.execute(e1 + ":setText('Ctrl+Shift+v'); WINDOW.SetBox.BtnApply:click()")
 check("same key twice rejected", "different" in hook.eval("WINDOW.SetBox.SetInfo.text"))
 hook.execute(e1 + ".keycb(WINDOW.SetBox.EditHk1, 'escape')")
-check("Esc reverts the box and unlocks", hook.eval(e1 + ".text") == "Ctrl+Shift+n" and hook.eval("LOCKED") == False)
+check("Esc reverts the box and unlocks", hook.eval(e1 + ".text") == "Ctrl+v" and hook.eval("LOCKED") == False)
 hook.execute(e1 + ":setFocused(true); " + e1 + ":setText('Ctrl+Alt+k'); " + e1 + ".keycb(WINDOW.SetBox.EditHk1, 'return')")
 check("Enter applies and saves", hook.eval("SAVED_CONFIG.hotkey") == "Ctrl+Alt+k" and hook.eval("LOCKED") == False
       and "saved and active" in hook.eval("WINDOW.SetBox.SetInfo.text"))
 v0 = hook.eval("WINDOW.Box.visible")
-hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
+hook.execute("WINDOW.hot['Ctrl+v']()")
 check("old key now does nothing", hook.eval("WINDOW.Box.visible") == v0)
 hook.execute("WINDOW.hot['Ctrl+Alt+k']()")
 check("new key toggles the window at once", hook.eval("WINDOW.Box.visible") != v0)
 hook.execute("WINDOW.hot['Ctrl+Alt+k'](); WINDOW.SetBox.BtnDefaults:click()")
-check("Defaults restores Ctrl+Shift+n / j, no sound-test key", hook.eval("SAVED_CONFIG.hotkey") == "Ctrl+Shift+n" and hook.eval("SAVED_CONFIG.stripMapHotkey") == "Ctrl+Shift+j"
+check("Defaults restores Ctrl+v / j, no sound-test key", hook.eval("SAVED_CONFIG.hotkey") == "Ctrl+v" and hook.eval("SAVED_CONFIG.stripMapHotkey") == "Ctrl+Shift+v"
       and hook.eval("SAVED_CONFIG.hotkeySoundTest") is None)
 v0 = hook.eval("WINDOW.Box.visible"); hook.execute("WINDOW.hot['Ctrl+Alt+k']()")
 check("Ctrl+Alt+k inert again", hook.eval("WINDOW.Box.visible") == v0)
@@ -419,7 +419,7 @@ print("== 16. MagVar hook built in (replaces MosquitoAuto)")
 hook, mission = setup(root2)
 hook.execute("frames(0.2)")
 check("OH6MagVar.lua loaded once", hook.eval("MAGVAR_LOADED") == 1 and logs(hook, "OH6MagVar hook: loaded"))
-hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
+hook.execute("WINDOW.hot['Ctrl+v']()")
 check("status line: Mag var: loaded, no Bomb panel", "Mag var: loaded" in hook.eval("WINDOW.NavText.text") and "Bomb panel" not in hook.eval("WINDOW.NavText.text"))
 hook, mission = setup(root2, config_lua="{config={loadMagVar=false}}")
 hook.execute("frames(0.2)")
@@ -436,7 +436,7 @@ check("real OH6MagVar.lua loads without error", logs(hook, "OH6MagVar hook: load
 
 print("== 18. No F10 radio menu (DCSCrew v1.28): the wheel is the only Copilot menu")
 hook, mission = setup(root)
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(3); WINDOW.hot['Ctrl+Shift+n'](); frames(3)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'OH-6A'; frames(3); WINDOW.hot['Ctrl+v'](); frames(3)")
 check("v1.28: no missionCommands call at all (no F10 entries)", mission.eval("MC_CALLS") == 0)
 check("v1.28: the wheel has the full Copilot menu", title() == "Copilot" and [b.replace(" >", "") for b in buttons()] == f10())
 check("v1.28: 'menu ready (crew window)', no 'F10 menu ready'", any("Copilot: menu ready (crew window)" in x for x in mission.eval("MSG").values())

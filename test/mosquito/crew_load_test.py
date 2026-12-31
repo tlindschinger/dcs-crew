@@ -158,7 +158,7 @@ F = mission.eval("FLAGS")
 print("    flags 7722/7723/7725/7726 =", F["7722"], F["7723"], F["7725"], F["7726"])
 check("MIST loaded by mod", F["7722"] == 1 and mission.eval("mist ~= nil"))
 check("Navigator v3.30 loaded by mod", F["7723"] == 1 and mission.eval("MOSQUITO_NAVIGATOR_LOADED") == "3.30")
-hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
+hook.execute("WINDOW.hot['Ctrl+v']()")
 txt = hook.eval("WINDOW.NavText.text"); print("   window:\n     " + txt.replace("\n", "\n     "))
 check("window shows Navigator status", "Navigator: v3.30 loaded by mod, MIST loaded by mod" in txt)
 check("Navigator menu built in the mission", mission.eval("find(nil, 'Navigator') ~= nil"))
@@ -220,7 +220,7 @@ check("clear log line, no crash", any("allows \"mission\"" in l for l in hook.ev
 
 print("== 9. Messages stay on the DCS screen only (v2.8 / v0.6)")
 hook, mission = setup(root)
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(3); WINDOW.hot['Ctrl+Shift+n'](); frames(20)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(3); WINDOW.hot['Ctrl+v'](); frames(20)")
 check("window size 480x610 (v1.24: waypoint rows) (v1.23: always the wheel; v1.18: menu without the status box)", hook.eval("WINDOW.w") == 480 and hook.eval("WINDOW.h") == 610)
 check("no message box in the window", hook.eval("WINDOW.MsgText") is None)
 check("on-screen text still sent", any("pedal" in m for m in mission.eval("MSG").values()))
@@ -236,7 +236,7 @@ check("no text flags written without the mod", m3.eval("FLAGS['7730']") in (None
 
 print("== 10. Navigator menu in the window (v2.7 / v0.5)")
 hook, mission = setup(root)
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(3); WINDOW.hot['Ctrl+Shift+n'](); frames(3)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(3); WINDOW.hot['Ctrl+v'](); frames(3)")
 def buttons():
     return [hook.eval(f"WINDOW.MenuBox.Menu{i}.text") for i in range(1, 10) if hook.eval(f"WINDOW.MenuBox.Menu{i}.visible")]
 def press(label):   # v1.23: the wheel's 9 slots
@@ -300,7 +300,7 @@ check("no flag inside the text block 7732-8531", not any(7732 <= f <= 8531 for f
 print("== 11. Navigator started before the mod: menu is requested")
 hook, mission = setup(root, preload_nav=HERE + "/../../mission/Mosquito_NavigatorAI.lua")
 mission.execute("runUntil(5)")
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(6); WINDOW.hot['Ctrl+Shift+n'](); frames(1)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(6); WINDOW.hot['Ctrl+v'](); frames(1)")
 check("menu arrives after resend request", "Bomb Run" in buttons() and title() == "Navigator")
 
 # ---------------------------------------------------------------- v0.6 / v2.8
@@ -357,7 +357,7 @@ os.remove(snd2 + "prepare_to_drop.ogg.cue")
 
 print("== 13. Spoken readouts: word pieces back to back")
 hook, mission = setup(root2)
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(3); WINDOW.hot['Ctrl+Shift+n'](); frames(1)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(3); WINDOW.hot['Ctrl+v'](); frames(1)")
 press("DCT Waypoint"); press("WP2 Target"); hook.execute("WINDOW.MenuBox.BtnBack:click()")
 hook.execute("PLAYED = {}; frames(0.2)"); press("Status"); press("Say BRG")
 hook.execute("frames(8)")
@@ -397,26 +397,26 @@ check("back up to 100 %, stops there", hook.eval("SAVED_CONFIG.volume") == 100)
 
 print("== 15. Hotkeys typed into Settings")
 e1 = "WINDOW.SetBox.EditHk1"
-check("boxes show the current keys", hook.eval(e1 + ".text") == "Ctrl+Shift+n" and hook.eval("WINDOW.SetBox.EditHk3.text") == "Ctrl+Shift+j"
+check("boxes show the current keys", hook.eval(e1 + ".text") == "Ctrl+v" and hook.eval("WINDOW.SetBox.EditHk3.text") == "Ctrl+Shift+v"
       and hook.eval("WINDOW.SetBox.EditHk2") is None)   # v1.18: no sound-test box
 hook.execute(e1 + ":setFocused(true)")
 check("typing in the box locks the keyboard (no aircraft inputs)", hook.eval("LOCKED") == True)
 hook.execute(e1 + ":setText('Ctrl+Foo+k'); WINDOW.SetBox.BtnApply:click()")
 check("bad modifier rejected with a reason", "not Ctrl" in hook.eval("WINDOW.SetBox.SetInfo.text") and hook.eval("SAVED_CONFIG.hotkey") != "Ctrl+Foo+k")
-hook.execute(e1 + ":setText('Ctrl+Shift+j'); WINDOW.SetBox.BtnApply:click()")
+hook.execute(e1 + ":setText('Ctrl+Shift+v'); WINDOW.SetBox.BtnApply:click()")
 check("same key twice rejected", "different" in hook.eval("WINDOW.SetBox.SetInfo.text"))
 hook.execute(e1 + ".keycb(WINDOW.SetBox.EditHk1, 'escape')")
-check("Esc reverts the box and unlocks", hook.eval(e1 + ".text") == "Ctrl+Shift+n" and hook.eval("LOCKED") == False)
+check("Esc reverts the box and unlocks", hook.eval(e1 + ".text") == "Ctrl+v" and hook.eval("LOCKED") == False)
 hook.execute(e1 + ":setFocused(true); " + e1 + ":setText('Ctrl+Alt+k'); " + e1 + ".keycb(WINDOW.SetBox.EditHk1, 'return')")
 check("Enter applies and saves", hook.eval("SAVED_CONFIG.hotkey") == "Ctrl+Alt+k" and hook.eval("LOCKED") == False
       and "saved and active" in hook.eval("WINDOW.SetBox.SetInfo.text"))
 v0 = hook.eval("WINDOW.Box.visible")
-hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
+hook.execute("WINDOW.hot['Ctrl+v']()")
 check("old key now does nothing", hook.eval("WINDOW.Box.visible") == v0)
 hook.execute("WINDOW.hot['Ctrl+Alt+k']()")
 check("new key toggles the window at once", hook.eval("WINDOW.Box.visible") != v0)
 hook.execute("WINDOW.hot['Ctrl+Alt+k'](); WINDOW.SetBox.BtnDefaults:click()")
-check("Defaults restores Ctrl+Shift+n / j, no sound-test key", hook.eval("SAVED_CONFIG.hotkey") == "Ctrl+Shift+n" and hook.eval("SAVED_CONFIG.stripMapHotkey") == "Ctrl+Shift+j"
+check("Defaults restores Ctrl+v / j, no sound-test key", hook.eval("SAVED_CONFIG.hotkey") == "Ctrl+v" and hook.eval("SAVED_CONFIG.stripMapHotkey") == "Ctrl+Shift+v"
       and hook.eval("SAVED_CONFIG.hotkeySoundTest") is None)
 v0 = hook.eval("WINDOW.Box.visible"); hook.execute("WINDOW.hot['Ctrl+Alt+k']()")
 check("Ctrl+Alt+k inert again", hook.eval("WINDOW.Box.visible") == v0)
@@ -428,11 +428,11 @@ hook, mission = setup(root2)
 hook.execute("frames(0.2)")
 check("MosquitoAuto.lua and MosquitoMagVar.lua loaded once", hook.eval("AUTO_LOADED") == 1 and logs(hook, "loaded MosquitoMagVar.lua"))
 check("MagVar callbacks registered alongside the mod's", len(list(hook.eval("EXTRA_HOOKS").values())) >= 1)
-hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
+hook.execute("WINDOW.hot['Ctrl+v']()")
 check("status line: Bomb panel: built in", "Bomb panel: built in" in hook.eval("WINDOW.NavText.text"))
 open(root2 + "/Scripts/Hooks/MosquitoAuto_Loader.lua", "w").write("-- old loader\n")
 hook, mission = setup(root2)
-hook.execute("frames(0.2); WINDOW.hot['Ctrl+Shift+n']()")
+hook.execute("frames(0.2); WINDOW.hot['Ctrl+v']()")
 check("old MosquitoAuto_Loader.lua present: built-in copy not loaded", hook.eval("AUTO_LOADED") is None and "old MosquitoAuto hook" in hook.eval("WINDOW.NavText.text"))
 os.remove(root2 + "/Scripts/Hooks/MosquitoAuto_Loader.lua")
 hook, mission = setup(root2, config_lua="{config={loadMosquitoAuto=false}}")
@@ -470,12 +470,12 @@ clicks = list(mission.eval("CLICKS").values()); print("    clicks:", clicks)
 check("v1.45 stop: bomb doors lever release, up, release, up, release (17/3001), flag consumed",
       clicks == ["17/3001/0", "17/3001/1", "17/3001/0", "17/3001/1", "17/3001/0"] and mission.eval("FLAGS['7701']") == 0)
 check("v1.45 stop: logged", any("Bomb doors lever up - doors closing" in l for l in hook.eval("LOG").values()))
-hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
+hook.execute("WINDOW.hot['Ctrl+v']()")
 check("window: Bomb panel: built in", "Bomb panel: built in" in hook.eval("WINDOW.NavText.text"))
 
 print("== 18. No F10 radio menu (DCSCrew v1.28): the wheel is the only Navigator menu")
 hook, mission = setup(root)
-hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(3); WINDOW.hot['Ctrl+Shift+n'](); frames(3)")
+hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'; frames(3); WINDOW.hot['Ctrl+v'](); frames(3)")
 check("v1.28: no missionCommands call at all (no F10 entries)", mission.eval("MC_CALLS") == 0)
 check("v1.28: the wheel has the full Navigator menu", title() == "Navigator" and [b.replace(" >", "") for b in buttons()] == f10())
 check("v1.28: 'menu ready (crew window)', no 'F10 menu ready'", any("Navigator: menu ready (crew window)" in x for x in mission.eval("MSG").values())

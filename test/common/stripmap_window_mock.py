@@ -119,7 +119,7 @@ def env(type_="F-16C_50", maps=("caucasus_z12.mbtiles", "caucasus_z9.mbtiles"), 
     for n in maps: put(e.root + "/DCSCrew/Maps/" + n, "x")
     e.frames(2)
     e.run(f"HANDLER.onMissionLoadEnd(); TYPE = '{type_}'"); e.frames(2)
-    e.press("Ctrl+Shift+j"); e.frames(1)
+    e.press("Ctrl+Shift+v"); e.frames(1)
     return e
 
 

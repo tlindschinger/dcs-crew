@@ -89,7 +89,7 @@ def draw(state, path, note):
 e = Env(make_root(sounds={"UH-1H": ["greeting.ogg", "cp_pedal_left.ogg"]}))
 e.frames(1)
 e.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e.frames(6)
-e.press("Ctrl+Shift+n"); e.frames(1)
+e.press("Ctrl+v"); e.frames(1)
 # the stand-in mission sends no crew menu: the UH-1H top-level labels (as in huey/crew_load_test.py)
 # are written into the menu buttons for the drawing only
 for i, t in enumerate(["Nav Updates", "DCT Marker >", "DCT Waypoint >", "Divert >", "Radio >", "Status >", "Settings >"], 1):

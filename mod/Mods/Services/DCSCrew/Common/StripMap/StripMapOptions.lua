@@ -105,6 +105,8 @@ return function(ctx, M, box)
     end
     -- v1.23: what the Special page sets for this map (a file name, or automatic)
     local function specialName()
+        if M.specialCharts and M.specialCharts(theatre) then return "DCS charts" end
+        if M.specialRelief and M.specialRelief(theatre) then return "Terrain relief" end
         local sp = M.specialFor and M.specialFor(theatre)
         return sp and M.baseName(sp) or "Automatic"
     end
@@ -132,6 +134,12 @@ return function(ctx, M, box)
             return "Auto: ", "best cover", "", m
         end
         local e = list[i]
+        if e.special then                                  -- v1.56: DCS charts / Terrain relief
+            local tag = (e.path == M.CHARTS) and "charts_" or "relief_"
+            if used ~= "" and M.baseName(used):lower():sub(1, #tag) == tag then m[#m + 1] = "in use" end
+            if saved == e.path then m[#m + 1] = "saved" end
+            return "", e.special, (e.path == M.CHARTS) and " - the map's own charts" or " - drawn from DCS's terrain", m
+        end
         if M.samePath(used, e.path) then m[#m + 1] = "in use" end
         if type(saved) == "string" and M.samePath(saved, e.path) then m[#m + 1] = "saved" end
         return "", M.baseName(e.path), " - " .. covText(e) .. (e.zoom and e.zoom > 0 and (", z" .. e.zoom) or ""), m
@@ -185,8 +193,10 @@ return function(ctx, M, box)
         setText(box.KeysInfo, fit("Map on/off: " .. k(m) .. "   Prev leg: " .. k(p), 404) .. "\n" ..
             fit("Next leg: " .. k(n) .. "   (" .. from .. ")", 404) .. "\n" ..
             fit("Clock knob: " .. k(ck) .. " (all aircraft)", 404))
+        local nf = 0
+        for _, e in ipairs(list) do if not e.special then nf = nf + 1 end end
         setText(box.LblMaps, fit("Map tiles for " .. (theatre ~= "" and theatre or "this map") ..
-            (#list == 0 and " - no .mbtiles files found" or " - click a row"), 404))
+            (nf == 0 and " - no .mbtiles files found" or " - click a row"), 404))
         local used = M.tilesInUse()
         local _, how = M.forcedFor(theatre)
         local sv = ingame()
@@ -209,7 +219,7 @@ return function(ctx, M, box)
         if type(saved) == "string" then
             for i, e in ipairs(list) do if M.samePath(saved, e.path) then choice = i end end
         end
-        setText(box.EditMapPath, type(saved) == "string" and saved or "")
+        setText(box.EditMapPath, (type(saved) == "string" and saved ~= M.CHARTS and saved ~= M.RELIEF) and saved or "")
         showChoice()
         O.refresh()
     end
@@ -227,7 +237,8 @@ return function(ctx, M, box)
 
     -- v1.24: a click on map row r: choose that setting, or the next page (More...)
     local function what(i)
-        return (i == -1 and "Use Special page setting") or (i == 0 and "Automatic") or M.baseName(list[i] and list[i].path or "?")
+        return (i == -1 and "Use Special page setting") or (i == 0 and "Automatic")
+            or (list[i] and list[i].special) or M.baseName(list[i] and list[i].path or "?")
     end
     function O.mapRow(r)
         if multi() and r == MAP_ROWS then
@@ -252,7 +263,8 @@ return function(ctx, M, box)
     local function useForced(path, how)
         M.setForced(path)
         local what = (path == nil and ("Special page setting (" .. specialName() .. ")"))
-            or (path == M.AUTO_PICK and "automatic") or M.baseName(path)
+            or (path == M.AUTO_PICK and "automatic") or (path == M.CHARTS and "DCS charts")
+            or (path == M.RELIEF and "Terrain relief") or M.baseName(path)
         note = "Map tiles: " .. what .. (path and (" (saved for " .. (theatre ~= "" and theatre or "this map") .. ")") or "") ..
             (how or "") .. " - rebuilding"
         M.startBuild("map tiles chosen in Options", "route")

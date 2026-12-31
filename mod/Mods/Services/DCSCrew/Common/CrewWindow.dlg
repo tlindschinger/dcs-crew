@@ -3931,7 +3931,7 @@ dialog = {
                         ["tabOrder"] = 83,
                         ["text"] = "",
                         ["textWrapping"] = false,
-                        ["tooltip"] = "Show the crew window on its menu (keyboard highlight) / hide it, e.g. Ctrl+Shift+n",
+                        ["tooltip"] = "Show the crew window on its menu (keyboard highlight) / hide it, e.g. Ctrl+v",
                         ["visible"] = true,
                         ["zindex"] = 0
                     },
@@ -3989,7 +3989,7 @@ dialog = {
                         ["tabOrder"] = 85,
                         ["text"] = "",
                         ["textWrapping"] = false,
-                        ["tooltip"] = "Show/hide the strip-map window, e.g. Ctrl+Shift+n",
+                        ["tooltip"] = "Show/hide the strip-map window, e.g. Ctrl+Shift+v",
                         ["visible"] = true,
                         ["zindex"] = 0
                     },
@@ -4283,7 +4283,7 @@ dialog = {
                         ["enabled"] = true,
                         ["tabOrder"] = 0,
                         ["text"] = "Default keys",
-                        ["tooltip"] = "Ctrl+Shift+n / j and this aircraft's default menu keys (A D S W)",
+                        ["tooltip"] = "Ctrl+v / Ctrl+Shift+v and this aircraft's default menu keys (A D S W)",
                         ["visible"] = true,
                         ["zindex"] = 1
                     },

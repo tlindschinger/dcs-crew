@@ -30,7 +30,7 @@ def calls(e):
     sent = [c for c in e.scripts_sent() if "DCSCREW_CALLS" in c]
     m = re.search(r"DCSCREW_CALLS = \{[^}]*\}", sent[-1]) if sent else None
     return m.group(0) if m else None
-e = hook_env('config = { hotkey = "Ctrl+Shift+n", ["OH-6A"] = { ballThreshold = 0.12 } }\n')
+e = hook_env('config = { hotkey = "Ctrl+v", ["OH-6A"] = { ballThreshold = 0.12 } }\n')
 check("A: a config saved before v1.37 (no ballThresholdTime): DCSCREW_CALLS slip on, 4 s, turn cues on, 10 deg",
       calls(e) == "DCSCREW_CALLS = { slipOn = true, slipHold = 4, turnOn = true, turnDeg = 10 }")
 check("A: the settings are set before the crew script loads (prelude of the loader)",

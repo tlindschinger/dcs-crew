@@ -1174,12 +1174,14 @@ return function(ctx)
             majorVersion = 4, minorVersion = 5, build = 127, client = true,
             DBs = { humansByName = humans, humansById = {}, unitsByName = {}, groupsByName = {} },
             getGroupRoute = function(name)
-                if name == S.me.groupName and S.me.group and S.me.group.route then
+                if name == S.me.groupName and S.me.group and S.me.group.route
+                    and type(S.me.group.route.points) == "table" and #S.me.group.route.points >= 2 then
                     return copy(S.me.group.route.points)
                 end
                 -- v1.38 (Toni's MP log, 17 Dec; NOT TESTED IN DCS): a dynamic slot isn't in the mission table -
                 -- the route saved in the mission planner is the aircraft's own (Export.LoGetRoute)
-                if name == S.me.groupName and not S.me.inMissionTable then
+                -- v1.57 (Toni, 30 Dec): also a group in the mission with no route of its own - "New route" then
+                if name == S.me.groupName then
                     local pts = exportRoutePoints()
                     if pts then return copy(pts) end
                     -- v1.38 d: else the F10 route tool's saved route (Config\RouteToolPresets\<map>.lua)
@@ -1189,10 +1191,11 @@ return function(ctx)
                         local okP, g, why = pcall(ctx.presetRoute, th, { S.me.groupName, S.me.name }, S.me.type)
                         if not presetLogged then
                             presetLogged = true
-                            log(okP and g and ("dynamic slot: route from the F10 route tool's saved route \"" ..
+                            local tag = S.me.inMissionTable and "no route in the mission" or "dynamic slot"
+                            log(okP and g and (tag .. ": route from the F10 route tool's saved route \"" ..
                                 tostring(g.fromPreset) .. "\" (" .. #g.route.points .. " waypoints, " .. tostring(g.presetWhy) .. ", " ..
                                 tostring(g.presetCount) .. " saved for " .. tostring(th) .. ")")
-                                or ("dynamic slot: no route tool preset either: " .. tostring(okP and why or g)))
+                                or (tag .. ": no route tool preset either: " .. tostring(okP and why or g)))
                         end
                         if okP and g then return copy(g.route.points) end
                     end

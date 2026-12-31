@@ -222,7 +222,7 @@ def choose(label):
     return True
 def back(): key("s", 0.6); NAV["hl"] = NAV["stack"].pop() if NAV["stack"] else 0
 check("NADIR module loaded", e.logs("NADIR to Current loaded"))
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 check("Radio submenu opens", choose("Radio") and title() == "Copilot > Radio")
 rb = buttons()
 check(f"Radio has NADIR->Current: {rb}", "NADIR->Current" in rb)

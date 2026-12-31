@@ -101,7 +101,7 @@ print("== 4. The hook and the Special page (static)")
 src = open(os.path.join(SM, "StripMap.lua"), encoding="utf-8").read()
 check("StripMap.lua: reliefWanted (Special *relief*, Automatic with no tile file / none covering)",
       'M.RELIEF = "*relief*"' in src and "function M.reliefWanted" in src and "M.noTilesFor[th]" in src)
-check("StripMap.lua: --relief to the helper, no --maps-index then", '"--relief"' in src and "not divert and not build.reliefPath and not build.chartsGeo then" in src)
+check("StripMap.lua: --relief to the helper, no --maps-index then", '"--relief"' in src and "not divert and not build.reliefPath and (not build.chartsGeo or build.chartsFallback) then" in src)
 check("StripMap.lua: sampling 2 ms a frame, then launchBuild", 'build.reliefMod.step, build.reliefJob, 0.002' in src and "function M.launchBuild" in src)
 db = open(os.path.join(TOP, "mod/Mods/Services/DCSCrew/Options/optionsDb.lua"), encoding="utf-8").read()
 check("Special page: 'Terrain relief' (*relief*) after Automatic in each map's list", "Item(plain('Terrain relief')):Value(\"*relief*\")" in db)

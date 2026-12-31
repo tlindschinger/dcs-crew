@@ -168,7 +168,7 @@ import env as E
 e = E.Env(E.make_root(sounds={"UH-1H": ["greeting.ogg"]}))
 e.frames(1)
 e.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e.frames(6)
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 layout_ok("crew", e, ["BtnPrev", "BtnNext", "BtnFollow", "BtnRebuild", "BtnOptions", "BtnClose"], ["BtnDivert", "BtnClock"])
 
 print("== 3. any aircraft (F-16C_50, mission route)")
@@ -211,6 +211,19 @@ check("v1.24 keys: title points to the Special page, KeysInfo three lines (clock
       txt.get("OptBox.LblKeys") == "Strip-map keys: DCS Options > Special > DCSCrew" and len(ki) == 3
       and ki[2].startswith("Clock knob: ") and all(len(l) <= 56 for l in ki))
 check("long file name: row text shortened with ...", "..." in txt.get("OptBox.MapRow3", ""))
+# v1.56 (Toni, 30 Dec): Terrain relief (and DCS charts, when the map has them) are map rows too
+e3 = SM.env()
+SM.maps_ready(e3)
+e3.run("Terrain = { GetHeight = function() return 0 end, GetSurfaceType = function() return 'land' end, convertLatLonToMeters = function(a, b) return a, b end }")
+e3.run("SMWINDOW.MapBox.BtnOptions:click()"); e3.frames(0.2)
+shown = [e3.ev(f"SMWINDOW.OptBox.MapRow{r}.text") for r in range(1, 6)]
+print("    rows:", shown)
+check("v1.56 Options: a 'Terrain relief' row after Automatic, before the files", "Terrain relief" in shown[2] and "caucasus_z12" in shown[3])
+e3.run("SMWINDOW.OptBox.MapRow3:click()"); e3.frames(0.1)
+e3.run("SMWINDOW.OptBox.BtnMapUse:click()"); e3.frames(0.3)
+check("  Use and rebuild saves it for the map and logs 'Terrain relief (Options), saved'", len(e3.logs("Terrain relief (Options), saved")) >= 1)
+check("  and the build goes for the relief map ('Terrain relief chosen in the strip map Options')",
+      len(e3.logs("Terrain relief chosen in the strip map Options")) >= 1 or len(e3.logs("relief")) >= 1)
 
 print("== 4b. v1.28 Show/Hide Stopwatch: only the clock window goes, the strip map stays 424 x 758")
 e2.run("SMWINDOW.MapBox.BtnOptions:click()"); e2.frames(0.2)

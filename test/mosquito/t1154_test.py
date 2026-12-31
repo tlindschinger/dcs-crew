@@ -168,7 +168,7 @@ mission.execute("MSG = {}; sendText('radio\\1ttune|1200000|x')"); hook.execute("
 check("1.2 Mc/s refused", any("outside" in m for m in msgs(mission)))
 
 print("== 4. Window: selector cycles, typed box tunes the T1154, then Both")
-hook.execute("WINDOW.hot['Ctrl+Shift+n'](); frames(0.5)")
+hook.execute("WINDOW.hot['Ctrl+v'](); frames(0.5)")
 check("selector button shows R1155", hook.eval("WINDOW.MenuBox.BtnRadioSel.text") == "R1155")
 hook.execute("WINDOW.MenuBox.BtnRadioSel:click(); frames(0.2)")
 check("selector -> T1154", hook.eval("WINDOW.MenuBox.BtnRadioSel.text") == "T1154")

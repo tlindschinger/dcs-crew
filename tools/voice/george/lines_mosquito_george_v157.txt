@@ -1,0 +1,6 @@
+# DCSCrew Mosquito Navigator (George), v1.57 - NEW LINES. file name | text
+# Run (PowerShell, in C:\DCSCrewVoice):
+#   python voice\elevenlabs_tts.py voice\george\lines_mosquito_george_v157.txt --voice JBFqnCBsd6RMkjVDRZzb --out takes_george_v157
+
+port_engine_failure | Left engine failure. Emergency procedures, boss.    # new: the port engine drops below 500 RPM in flight
+starboard_engine_failure | Right engine failure. Emergency procedures, boss.    # new: the starboard engine drops below 500 RPM in flight

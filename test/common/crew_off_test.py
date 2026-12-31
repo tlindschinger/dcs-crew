@@ -39,7 +39,7 @@ check("index: kind crew", l.eval("D.index().crewMi8MT.kind") == "crew" and l.eva
 
 print("== B. SpecialPage")
 l.execute(r'''
-STORE = { hotkey = "Ctrl+Shift+n" }
+STORE = { hotkey = "Ctrl+v" }
 PAGEV, SETS, LOGS, SAVES = {}, {}, {}, 0
 OD = { getPlugin = function(p, k) return PAGEV[k] end, setPlugin = function(p, k, v) SETS[#SETS + 1] = { k, v }; PAGEV[k] = v end,
        saveChanges = function() end }
@@ -77,11 +77,11 @@ check("not logged as an aircraft without a profile", not e.logs("no DCSCrew prof
 check("no crew script or MIST sent to the mission", e.scripts_sent() == [])
 check("no greeting, no sound", len(e.played()) == p0 and not any(n == "greeting.ogg" for _, n, _ in e.played()))
 check("no cockpit reads (radio, RefAlt, crew calls)", e.export_calls() == x0)
-e.press("Ctrl+Shift+n"); e.frames(1)
-check("window key ignored: crew off", not e.shown() and e.logs("hotkey Ctrl+Shift+n ignored (crew off for UH-1H (Special page))"))
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+v"); e.frames(1)
+check("window key ignored: crew off", not e.shown() and e.logs("hotkey Ctrl+v ignored (crew off for UH-1H (Special page))"))
+e.press("Ctrl+Shift+v"); e.frames(1)
 check("the strip map still opens on its key", e.ev("SMWINDOW ~= nil and SMWINDOW.MapBox.visible") is True)
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 e.run("TYPE = 'Mi-8MT'"); e.frames(5)
 check("another aircraft (Mi-8, ticked) keeps its crew", e.crew_loads() == 1 and not e.logs("crew off for Mi-8MT"))
 e.run("PAGEV.crewUH1H = true"); e.frames(3)

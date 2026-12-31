@@ -201,13 +201,13 @@ return function(H)
     -- others to its own table.
     ------------------------------------------------------------
     local SHARED_DEFAULTS = {
-        hotkey          = "Ctrl+Shift+n",   -- show/hide the crew window
+        hotkey          = "Ctrl+v",         -- show/hide the crew window (v1.56: as Jester / George / Petrovich)
         windowPosition  = { x = 80, y = 200 },
         wheelCompact    = false,            -- v1.35: LESS = only the wheel (rows below it and the bottom bar hidden); MORE = full
         greetingSound   = "greeting.ogg",   -- played on entering the aircraft, if the file exists
         mistFile        = "mist_4_5_127.lua",          -- in the root's Common (Mods\Services\DCSCrew\Common)
         volume          = 100,              -- voice volume %, 0-100 in 20 % steps
-        stripMapHotkey   = "Ctrl+Shift+j",  -- show/hide the strip-map window
+        stripMapHotkey   = "Ctrl+Shift+v",  -- show/hide the strip-map window (v1.56)
         stripMapPython   = "pyw",           -- "pyw" = find Python automatically; or a full path, e.g. [[C:\Python312\pythonw.exe]]
         stripMapMbtiles  = "",              -- a tile file to try first on any map, e.g. [[E:\Maps\caucasus.mbtiles]]
         stripMapMapsFolder = "",            -- folder of .mbtiles files; the one covering your route is used
@@ -1420,7 +1420,7 @@ return function(H)
         if not setBox then return end
         setBox.LblVol:setText(volumeText())
         local I = inst()
-        local defaultInfo = "Keys: type e.g. Ctrl+Shift+n, or w / Ctrl+w for the menu keys (names: DCS World\\dxgui\\bind\\KeyNames.txt), " ..
+        local defaultInfo = "Keys: type e.g. Ctrl+v, or w / Ctrl+w for the menu keys (names: DCS World\\dxgui\\bind\\KeyNames.txt), " ..
             "then Apply or Enter. Esc leaves the box. Menu keys are saved for this aircraft." .. ((I and I.settingsInfo) and (" " .. I.settingsInfo()) or "")
         setBox.SetInfo:setText(setInfo ~= "" and setInfo or defaultInfo)
     end
@@ -1949,7 +1949,7 @@ return function(H)
         if text == "" then return nil, "empty" end
         local parts = {}
         for part in (text .. "+"):gmatch("([^+]*)%+") do parts[#parts + 1] = part end
-        if #parts < 2 then return nil, "needs a modifier, e.g. Ctrl+Shift+n" end
+        if #parts < 2 then return nil, "needs a modifier, e.g. Ctrl+v" end
         for k = 1, #parts - 1 do
             if not MODIFIERS[parts[k]:lower()] then return nil, "'" .. parts[k] .. "' is not Ctrl, Shift, Alt or Win" end
         end
@@ -2871,8 +2871,8 @@ return function(H)
             end)
             addClick(setBox.BtnApply, applyHotkeysFromBoxes)
             addClick(setBox.BtnDefaults, function()
-                setBox.EditHk1:setText("Ctrl+Shift+n")
-                if setBox.EditHk3 then setBox.EditHk3:setText("Ctrl+Shift+j") end
+                setBox.EditHk1:setText("Ctrl+v")
+                if setBox.EditHk3 then setBox.EditHk3:setText("Ctrl+Shift+v") end
                 for _, k in ipairs(NAV_KEYS) do         -- v1.10: this aircraft's default menu keys
                     local b = setBox[k.box]
                     if b then b:setText(tostring(NAV_KEYS.default(k.key) or "")) end

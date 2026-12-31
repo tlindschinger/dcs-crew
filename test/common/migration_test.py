@@ -84,7 +84,7 @@ r = make_root()
 e = Env(r); e.frames(1)
 c = cfg(e)
 check("no migration line", not e.logs("config: migrated"))
-check("defaults: hotkey Ctrl+Shift+n, both aircraft tables", c.hotkey == "Ctrl+Shift+n" and c.Mosquito.keysV25 is True
+check("defaults: hotkey Ctrl+v, both aircraft tables", c.hotkey == "Ctrl+v" and c.Mosquito.keysV25 is True
       and c["UH-1H"].onlyInHuey is True and c.Mosquito.onlyInMosquito is False)
 check("the old v0.25 / v0.11 fixes don't touch a fresh UH-1H", c["UH-1H"].keysV25 is None and c["UH-1H"].dfDivertFrequency == 350)
 

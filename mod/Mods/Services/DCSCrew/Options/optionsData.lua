@@ -2,7 +2,7 @@
 -- v1.36: plain strings, not run through DCS's gettext _() (it changes short words: Sandbox -> Bunker 1)
 cdata = {
 	TITLE = "DCSCrew",
-	KEYS_HELP = "Keys: Ctrl/Shift/Alt + key, e.g. Ctrl+Shift+n (names: DCS World\\dxgui\\bind\\KeyNames.txt). Window also opens the crew menu. Menu keys may be one key (w).",
+	KEYS_HELP = "Keys: Ctrl/Shift/Alt + key, e.g. Ctrl+v (names: DCS World\\dxgui\\bind\\KeyNames.txt). Window also opens the crew menu. Menu keys may be one key (w).",
 	KEYS_HELP2 = "Aircraft rows: empty = as All aircraft, none = no key; Control empty = Ctrl+Shift+a. Other aircraft: no DCSCrew crew.",
 	MAPS_FOLDER = "Second maps folder",
 	MAPS_HELP = "Searched with Saved Games\\DCS\\DCSCrew\\Maps for .mbtiles files. New files show in the lists after a DCS restart.",

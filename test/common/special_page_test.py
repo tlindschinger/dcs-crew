@@ -44,7 +44,7 @@ check("Autopilot only for Mosquito and OH-6A", [k for k in keys if k.startswith(
 check("mapsFolder + 15 tiles<map> options (v1.47: + Balkans)", "mapsFolder" in keys and len([k for k in keys if k.startswith("tiles")]) == 15)
 v = l.eval("D.values({})")
 check("empty config: All aircraft row = the defaults",
-      v.kWindowDefault == "Ctrl+Shift+n" and v.kMapDefault == "Ctrl+Shift+j" and v.kPrevDefault == "Ctrl+Shift+[" and v.kSelectDefault == "w"
+      v.kWindowDefault == "Ctrl+v" and v.kMapDefault == "Ctrl+Shift+v" and v.kPrevDefault == "Ctrl+Shift+[" and v.kSelectDefault == "w"
       and not [k for k in keys if k.startswith("kMenu")])
 check("units for aircraft without a crew: Imperial by default", l.eval("D.values({}).unitsOther") == "imperial"
       and l.eval("D.values({ units = 'metric' }).unitsOther") == "metric" and "unitsOther" in keys)
@@ -122,7 +122,7 @@ FAIL_SET = false
 OD = { getPlugin = function(p, k) assert(p == "DCSCrew"); return PAGEV[k] end,
        setPlugin = function(p, k, v) if FAIL_SET then error("no write") end; SETS[#SETS+1] = k .. "=" .. v; PAGEV[k] = v end,
        saveChanges = function() SAVES_OD = SAVES_OD + 1 end }
-STORE = { hotkey = "Ctrl+Shift+n", stripMapHotkey = "Ctrl+Alt+j",
+STORE = { hotkey = "Ctrl+v", stripMapHotkey = "Ctrl+Alt+j",
           stripMapKeysByAircraft = { ["F-16C_50"] = { prev = "Ctrl+Alt+1" }, MosquitoFBMkVI = { next = "Ctrl+Alt+2" } } }
 function mk() return dofile(PAGE_PATH)({ log = function(m) LOGS[#LOGS+1] = m end, defs = D, optionsData = OD,
     store = function() return STORE end, saveConfig = function() CFGSAVES = CFGSAVES + 1 end,
@@ -248,7 +248,7 @@ package.loaded["Options.Data"] = { getPlugin = function(p, k) return PAGEV[k] en
   setPlugin = function(p, k, v) SETS[#SETS+1] = k; PAGEV[k] = v end, saveChanges = function() SAVES_OD = SAVES_OD + 1 end }''')
 e.frames(2)
 check("first frames: the page is read, specialPage saved in DCSCrewConfig.lua",
-      e.ev("type(SAVED_CONFIG.specialPage) == 'table' and SAVED_CONFIG.specialPage.page.kWindowDefault") == "Ctrl+Shift+n")
+      e.ev("type(SAVED_CONFIG.specialPage) == 'table' and SAVED_CONFIG.specialPage.page.kWindowDefault") == "Ctrl+v")
 check("first run logged", len(e.logs("Special page: first run")) == 1)
 e.run("HANDLER.onMissionLoadEnd(); TYPE = 'F-16C_50'"); e.frames(2)
 e.run('PAGEV.kMapDefault = "Ctrl+Alt+m"'); e.frames(2.5)
@@ -259,7 +259,7 @@ def acts(e, key):  # what a key does now (as in stripmap_keys_test.py)
     e.press(key); e.frames(0.1)
     l = e.logs(f"hotkey {key} pressed")
     return l[-1].split("(")[-1].rstrip(")") if len(l) > n else None
-check("the new key works, the old map key goes quiet", acts(e, "Ctrl+Alt+m") is not None and acts(e, "Ctrl+Shift+j") is None)
+check("the new key works, the old map key goes quiet", acts(e, "Ctrl+Alt+m") is not None and acts(e, "Ctrl+Shift+v") is None)
 check("the crew window's Settings box shows the new key", e.ev("WINDOW.SetBox.EditHk3:getText()") == "Ctrl+Alt+m")
 e.run('WINDOW.SetBox.EditHk1:setText("Ctrl+Alt+n")')
 e.run("WINDOW.SetBox.BtnApply:click()"); e.frames(2.5)
@@ -267,7 +267,7 @@ check("a key set in the crew window (Apply) goes to the page", e.ev("SAVED_CONFI
       and "kWindowDefault" in list(e.ev("SETS").values()) and e.ev("PAGEV.kWindowDefault") == "Ctrl+Alt+n" and e.ev("SAVES_OD") >= 1)
 e2 = Env(make_root()); e2.frames(3)
 check("no Options.Data in the hooks state: logged once, the crew runs on DCSCrewConfig.lua",
-      len(e2.logs("Options.Data not available")) == 1 and e2.ev("SAVED_CONFIG.hotkey") == "Ctrl+Shift+n")
+      len(e2.logs("Options.Data not available")) == 1 and e2.ev("SAVED_CONFIG.hotkey") == "Ctrl+v")
 
 print("== D. entry.lua")
 entry = open(os.path.join(MOD, "entry.lua"), encoding="ascii").read()
@@ -323,7 +323,7 @@ o, db = run_db(INST)
 l = lua()
 dbkeys = sorted(k for k in db.keys() if k != "callbackOnShowDialog")
 check("optionsDb: one option per SpecialDefs key", dbkeys == sorted(keys))
-check("defaults from DCSCrewConfig.lua (migration)", db.kMapDefault.value == "Ctrl+Alt+j" and db.kBackMosquito.value == "x" and db.kWindowDefault.value == "Ctrl+Shift+n")
+check("defaults from DCSCrewConfig.lua (migration)", db.kMapDefault.value == "Ctrl+Alt+j" and db.kBackMosquito.value == "x" and db.kWindowDefault.value == "Ctrl+v")
 check("key and folder options are edit boxes", db.kMapDefault.kind == "editbox" and db.mapsFolder.kind == "editbox" and db.mapsFolder.value == WDIR + "Tiles2")
 cau = [(i.name, i.value) for i in db.tilesCaucasus["items"].values()]
 check("tile drop-down: Automatic (\"\") first, v1.54 DCS charts (*charts*), v1.53 Terrain relief (*relief*), then the files of both folders, the map's own first",
@@ -402,7 +402,7 @@ check("F: sideslipCalls / turnForTrackCalls false -> off boxes ticked",
 l.execute(r"""
 PAGEV, LOGS, CFGSAVES = {}, {}, 0
 OD = { getPlugin = function(p, k) return PAGEV[k] end, setPlugin = function(p, k, v) PAGEV[k] = v end, saveChanges = function() end }
-STORE = { hotkey = "Ctrl+Shift+n" }
+STORE = { hotkey = "Ctrl+v" }
 SP = dofile(PAGE_PATH)({ log = function(m) LOGS[#LOGS+1] = m end, defs = D, optionsData = OD,
     store = function() return STORE end, saveConfig = function() CFGSAVES = CFGSAVES + 1 end,
     checkHotkey = CHK.hotkey, checkNavKey = CHK.nav })

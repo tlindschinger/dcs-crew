@@ -107,7 +107,7 @@ def layout_ok(state):
 
 
 print("== 2. Menu (wheel, v1.23: the only layout): no status box, no gap")
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 check("window shown, status box hidden", e.shown() and e.ev("WINDOW.NavText.visible") is False)
 check("bottom button reads 'Options'", e.ev("WINDOW.Box.BtnSettings.text") == "Options")
 check(f"wheel: window 480 x 610 {b('WINDOW')[2:]}, menu panel y 0 h 558 {b('WINDOW.MenuBox')}, bar y 560 {b('WINDOW.Box')}",
@@ -132,7 +132,7 @@ check("Navigate: back to the wheel, status box hidden, 480 x 610 again", e.ev("W
       and b("WINDOW")[2:] == (480, 610) and e.ev("WINDOW.Box.BtnSettings.text") == "Options")
 e.run("WINDOW.Box.BtnSettings:click()"); e.frames(0.2); e.run("WINDOW.Box.BtnClose:click()"); e.frames(0.2)
 check("Close from Options hides everything", not e.shown() and e.ev("WINDOW.NavText.visible") is False and not e.ev("WINDOW.SetBox.visible"))
-e.press("Ctrl+Shift+n"); e.frames(0.2)
+e.press("Ctrl+v"); e.frames(0.2)
 check("v1.28: opens again on the wheel menu (the Window key always opens the menu), 480 x 610",
       e.ev("WINDOW.MenuBox.visible") and not e.ev("WINDOW.SetBox.visible") and e.ev("WINDOW.NavText.visible") is False
       and b("WINDOW")[2:] == (480, 610))
@@ -146,7 +146,7 @@ layout_ok("Options (from the wheel)")
 e.run("WINDOW.Box.BtnSettings:click()"); e.frames(0.2)
 check("back on the wheel: 480 x 610", b("WINDOW")[2:] == (480, 610))
 layout_ok("wheel again")
-e.run("WINDOW.Box.BtnClose:click()"); e.frames(0.2); e.press("Ctrl+Shift+n"); e.frames(0.3)
+e.run("WINDOW.Box.BtnClose:click()"); e.frames(0.2); e.press("Ctrl+v"); e.frames(0.3)
 check("Close and open again: the wheel, 480 x 610", b("WINDOW")[2:] == (480, 610) and e.ev("WINDOW.MenuBox.WheelPic.visible") is True)
 check("never a 480 x 256 window", not e.logs("window layout: 480x256"))
 
@@ -168,16 +168,16 @@ e.run("WINDOW.Box.BtnSettings:click()"); e.frames(0.2)
 
 print("== 6. Old hotkeySoundTest dropped")
 r = make_root(sounds={"UH-1H": ["greeting.ogg"]})
-put(r + "/Config/DCSCrewConfig.lua", 'config = { hotkey = "Ctrl+Shift+n", hotkeySoundTest = "Ctrl+Shift+m", volume = 80,\n'
+put(r + "/Config/DCSCrewConfig.lua", 'config = { hotkey = "Ctrl+v", hotkeySoundTest = "Ctrl+Shift+m", volume = 80,\n'
     '  ["UH-1H"] = { hotkeySoundTest = "Ctrl+Shift+x" } }\n')
 e2 = Env(r); e2.frames(1)
 e2.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e2.frames(3)
 check("Ctrl+Shift+m / Ctrl+Shift+x not bound", e2.ev("WINDOW.hot['Ctrl+Shift+m']") is None and e2.ev("WINDOW.hot['Ctrl+Shift+x']") is None)
-check("window and strip-map hotkeys still bound", e2.ev("WINDOW.hot['Ctrl+Shift+n']") is not None and e2.ev("WINDOW.hot['Ctrl+Shift+j']") is not None)
+check("window and strip-map hotkeys still bound", e2.ev("WINDOW.hot['Ctrl+v']") is not None and e2.ev("WINDOW.hot['Ctrl+Shift+v']") is not None)
 check("hotkeySoundTest dropped from the saved file, other settings kept",
       "hotkeySoundTest" not in (e2.config_file() or "x hotkeySoundTest") and e2.ev("SAVED_CONFIG.volume") == 80)
 check("logged once", len(e2.logs("hotkeySoundTest = Ctrl+Shift+m dropped")) == 1)
-check("hotkeys log line without a sound-test key", e2.logs("hotkeys: window Ctrl+Shift+n, strip map") and not e2.logs("sound test"))
+check("hotkeys log line without a sound-test key", e2.logs("hotkeys: window Ctrl+v, strip map") and not e2.logs("sound test"))
 
 print("== 7. v1.35: LESS / MORE - only the wheel, or the full window")
 def under_wheel(e):
@@ -215,7 +215,7 @@ r = make_root(sounds={"UH-1H": ["greeting.ogg"]})
 put(r + "/Config/DCSCrewConfig.lua", 'config = { windowPosition = { x = 300, y = 120 } }\n')   # where the user dragged it
 e = Env(r)
 e.frames(1); e.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e.frames(3)
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 check(f"default: wheelCompact off (saved: {e.ev('SAVED_CONFIG and SAVED_CONFIG.wheelCompact')!r})",
       e.ev("SAVED_CONFIG and SAVED_CONFIG.wheelCompact") in (None, False))
 full_ok(e, "default (full view)")
@@ -243,14 +243,14 @@ ref = e.ev("WINDOW.MenuBox.RefInfo.text")
 check(f"while LESS: the Ref ft reply still arrives (title bar {e.window().text!r}, hidden Ref box {ref!r})",
       e.window().text.startswith(cap0 + " - Reference altitude") and "200" in (ref or ""))
 e.run("WINDOW.MenuBox.WptInfo:setText('Direct to WPT 3 - sent to the Copilot')")
-e.press("Ctrl+Shift+n"); e.frames(0.2)
+e.press("Ctrl+v"); e.frames(0.2)
 check("  Window key: hidden", not e.shown())
-e.press("Ctrl+Shift+n"); e.frames(0.3)
+e.press("Ctrl+v"); e.frames(0.3)
 check("  Window key again: shown, still LESS", e.shown())
 compact_ok(e, "LESS after the Window key", xy)
 e.run("WINDOW.MenuBox.BtnBack:click()"); e.frames(0.2)
 check("while LESS: wheel hub Close hides the window", not e.shown())
-e.press("Ctrl+Shift+n"); e.frames(0.3)
+e.press("Ctrl+v"); e.frames(0.3)
 e.run("WINDOW.MenuBox.BtnLess:click()"); e.frames(0.2)
 full_ok(e, "MORE", xy)
 check("MORE: entry texts as before (Manual WP, frequency)", e.ev("WINDOW.MenuBox.WptEdit.text") == "N41 30 E041 50"
@@ -268,27 +268,27 @@ print("== 8. v1.35: LESS kept across missions and sessions")
 e.run("WINDOW.MenuBox.BtnLess:click()"); e.frames(0.2)
 saved = e.config_file()
 e.run("HANDLER.onSimulationStop()"); e.frames(1); e.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e.frames(3)
-if not e.shown(): e.press("Ctrl+Shift+n"); e.frames(0.3)
+if not e.shown(): e.press("Ctrl+v"); e.frames(0.3)
 compact_ok(e, "next mission", b("WINDOW")[:2])
 r = make_root(sounds={"UH-1H": ["greeting.ogg"]})
 put(r + "/Config/DCSCrewConfig.lua", saved)
 e2 = Env(r); e2.frames(1); e2.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e2.frames(3)
-e2.press("Ctrl+Shift+n"); e2.frames(0.3)
+e2.press("Ctrl+v"); e2.frames(0.3)
 e = e2
 compact_ok(e2, "new session (saved config with wheelCompact = true)", b("WINDOW")[:2])
 e2.run("WINDOW.MenuBox.BtnLess:click()"); e2.frames(0.2)
 full_ok(e2, "new session, MORE")
 r = make_root(sounds={"UH-1H": ["greeting.ogg"]})
-put(r + "/Config/DCSCrewConfig.lua", 'config = { hotkey = "Ctrl+Shift+n", volume = 80 }\n')
+put(r + "/Config/DCSCrewConfig.lua", 'config = { hotkey = "Ctrl+v", volume = 80 }\n')
 e = Env(r); e.frames(1); e.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e.frames(3)
-e.press("Ctrl+Shift+n"); e.frames(0.3)
+e.press("Ctrl+v"); e.frames(0.3)
 full_ok(e, "an existing user's config without wheelCompact: full view")
 
 print("== 9. v1.35: LESS / MORE in all five aircraft")
 for t, crew in [("UH-1H", "Copilot"), ("Mi-8MT", ""), ("OH-6A", ""), ("MosquitoFBMkVI", ""), ("SA342M", "")]:
     e = Env(make_root(sounds={}))
     e.frames(1); e.run(f"HANDLER.onMissionLoadEnd(); TYPE = '{t}'"); e.frames(3)
-    e.press("Ctrl+Shift+n"); e.frames(0.3)
+    e.press("Ctrl+v"); e.frames(0.3)
     n = len(under_wheel(e))
     ok0 = e.shown() and b("WINDOW")[2:] == (480, 610)
     xy = b("WINDOW")[:2]

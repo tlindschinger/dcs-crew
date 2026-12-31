@@ -152,12 +152,12 @@ for key, typ, crew, glob, uid in PROFILES:
     check(f"{key}: status says on this PC", e.logs("on this PC (multiplayer client)"))
     check(f"{key}: crew menu received through the flags", e.logs(f"{crew} menu received"))
     # v1.28: one key for the window and the menu on the client too
-    e.press("Ctrl+Shift+n"); e.frames(0.3)
+    e.press("Ctrl+v"); e.frames(0.3)
     check(f"{key}: v1.28 Window key shows the window on the menu with the keyboard highlight",
           e.shown() and e.ev("WINDOW.MenuBox.visible") and bool(e.ev("WINDOW.MenuBox.Menu1.text"))
           and e.ev("WINDOW.hot['d']") is not None and (e.press("d") or e.frames(0.2) or True)
           and e.logs("hotkey d pressed (navnext)") and e.ev("WINDOW.MenuBox.visible"))
-    e.press("Ctrl+Shift+n"); e.frames(0.3)
+    e.press("Ctrl+v"); e.frames(0.3)
     check(f"{key}: v1.28 pressed again it hides the window", not e.shown())
     check(f"{key}: world up, own unit = mission unit", e.ev("W().env.world.getPlayer():getName()") ==
           ("Own-1-1" if uid == "101" else "Heli-1-1"))
@@ -339,7 +339,7 @@ r = e.ev("(function() local w = W(); if not (w and w.env) then return nil end; l
 check("v1.38 d: mist.getGroupRoute(own group) = the preset's 5 waypoints",
       r is not None and len(list(r.values())) == 5 and r[1].x == -356145.90625 and r[1].y == 618158.1875 and r[1].alt == 2000)
 check("v1.38 d: logged once: route tool's saved route \"New route\", 5 waypoints, 1 saved for Caucasus",
-      len(e.logs("route from the F10 route tool's saved route \"New route\" (5 waypoints, the only one, 1 saved for Caucasus)")) == 1)
+      len(e.logs("route from the F10 route tool's saved route \"New route\" (5 waypoints, the route saved as \"New route\", 1 saved for Caucasus)")) == 1)
 check("v1.38 d: no errors", not errors(e))
 
 print("== 6. Single player unchanged")

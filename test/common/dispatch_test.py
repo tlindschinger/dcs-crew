@@ -49,7 +49,7 @@ check("OH-6A: device ids table (v1.35: the updated mod of Toni's 16 Dec 2026 dcs
 print("== 2. Hook load: profiles listed, callbacks registered once by the core")
 root = make_root(sounds=SND)
 e = Env(root)
-check("log: DCSCrew hook v1.55 loaded", e.logs("DCSCrew hook v1.55 loaded") == ["DCSCrew hook v1.55 loaded"])
+check("log: DCSCrew hook v1.57 loaded", e.logs("DCSCrew hook v1.57 loaded") == ["DCSCrew hook v1.57 loaded"])
 check("log: Mosquito profile: Navigator v3.30", "Mosquito profile: Navigator v3.30" in e.log())
 check("log: UH-1H profile: Copilot v0.14", "UH-1H profile: Copilot v0.14" in e.log())
 check("v1.08 log: Mi-8MT profile: Copilot v0.08", "Mi-8MT profile: Copilot v0.08" in e.log())
@@ -73,9 +73,9 @@ e.frames(2)
 check("one crew window created", [p for p in e.ev("SPAWNS").values() if "CrewWindow" in p] and
       len([p for p in e.ev("SPAWNS").values() if "CrewWindow" in p]) == 1)
 check("titled for the first profile (Mosquito: Navigator)", e.window().text == "Navigator")
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 check("hotkey opens it", e.shown())
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 
 print("== 4. Mosquito")
 e.run("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'"); e.frames(4)
@@ -84,7 +84,7 @@ check("greeting from Aircraft\\Mosquito\\Sounds", any(n == "greeting.ogg" and "A
 check("Navigator v3.30 loaded into the mission", e.mission.eval("MOSQUITO_NAVIGATOR_LOADED") is not None
       and len([c for c in e.scripts_sent() if "Mosquito_NavigatorAI.lua" in c]) == 1)
 check("autopilot hotkey bound", "Ctrl+Shift+a" in e.hot())
-e.press("Ctrl+Shift+n"); e.frames(1.2)
+e.press("Ctrl+v"); e.frames(1.2)
 txt = e.text(); print("    " + txt.replace("\n", "\n    "))
 check("window: Aircraft line, Navigator status, Bomb panel", "Aircraft: MosquitoFBMkVI (Mosquito)" in txt
       and "Navigator: v3.30 loaded by mod" in txt and "Bomb panel:" in txt and "Mag var" not in txt)
@@ -105,7 +105,7 @@ check("Copilot v0.14 loaded into the mission", e.mission.eval("HUEY_COPILOT_LOAD
 e.press("Ctrl+Shift+a"); e.frames(0.3)
 check("autopilot hotkey does nothing in the Huey", not e.logs("pressed (autopilot)") and "Ctrl+Shift+a" not in e.logs("hotkeys:")[-1])
 check("window closed by the switch (DCSCrew v1.00), hotkey opens it again", not e.shown())
-e.press("Ctrl+Shift+n"); e.frames(1.2)
+e.press("Ctrl+v"); e.frames(1.2)
 txt = e.text(); print("    " + txt.replace("\n", "\n    "))
 check("window: Huey line, Copilot status, Mag var, no bomb panel", "Aircraft: UH-1H (Huey)" in txt
       and "Copilot: v0.14 loaded by mod" in txt and "Mag var:" in txt and "Bomb panel" not in txt)
@@ -128,7 +128,7 @@ e.press("Ctrl+Shift+a"); e.frames(0.3)
 check("... and it works", e.logs("pressed (autopilot)") != [])
 check("Navigator not loaded a second time", len([c for c in e.scripts_sent() if "Mosquito_NavigatorAI.lua" in c]) == 1)
 check("Mosquito modules not loaded again", e.logs("T1154 tuning loaded") == ["T1154 tuning loaded"])
-e.press("Ctrl+Shift+n"); e.frames(1.2)
+e.press("Ctrl+v"); e.frames(1.2)
 check("window: Mosquito again", "Aircraft: MosquitoFBMkVI (Mosquito)" in e.text() and "Navigator: v3.30" in e.text())
 e.mission.execute("trigger.action.setUserFlag('7720', 2)"); e.frames(2.5)
 check("flag 7720 read again -> Turn Left for Track.ogg (Mosquito folder)",
@@ -150,7 +150,7 @@ check("greeting from Aircraft\\Mi-8MT\\Sounds",
       any(n == "greeting.ogg" and "Aircraft\\Mi-8MT\\Sounds" in p for _, n, p in e.played()[n_played:]))
 check("Mi-8 Copilot v0.08 loaded into the mission, next to the Huey's", e.mission.eval("MI8_COPILOT_LOADED") == "0.08"
       and len([c for c in e.scripts_sent() if "Mi8_CopilotAI.lua" in c]) == 1)
-e.press("Ctrl+Shift+n"); e.frames(1.2)
+e.press("Ctrl+v"); e.frames(1.2)
 txt = e.text(); print("    " + txt.replace("\n", "\n    "))
 check("window: Mi-8 line, Copilot status, Mag var, no bomb panel", "Aircraft: Mi-8MT (Mi-8)" in txt
       and "Copilot: v0.08 loaded by mod" in txt and "Mag var:" in txt and "Bomb panel" not in txt)
@@ -171,7 +171,7 @@ check("greeting from Aircraft\\OH-6A\\Sounds",
       any(n == "greeting.ogg" and "Aircraft\\OH-6A\\Sounds" in p for _, n, p in e.played()[n_played:]))
 check("OH-6 Copilot v0.10 loaded into the mission, next to the others", e.mission.eval("OH6_COPILOT_LOADED") == "0.10"
       and len([c for c in e.scripts_sent() if "OH6_CopilotAI.lua" in c]) == 1)
-e.press("Ctrl+Shift+n"); e.frames(1.2)
+e.press("Ctrl+v"); e.frames(1.2)
 txt = e.text(); print("    " + txt.replace("\n", "\n    "))
 check("window: OH-6 line, Copilot status, Mag var, no bomb panel", "Aircraft: OH-6A (OH-6)" in txt
       and "Copilot: v0.10 loaded by mod" in txt and "Mag var:" in txt and "Bomb panel" not in txt)

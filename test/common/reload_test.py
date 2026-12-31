@@ -12,7 +12,7 @@ from env import make_root, Env, check, done, put
 import env as _envmod; _envmod.MISSION_PATH = True   # v1.43: not moved to the Sandbox path yet (runs the crew in the stand-in mission state)
 
 SND = {"Mosquito": ["greeting.ogg"], "UH-1H": ["greeting.ogg"]}
-HOT = ["Ctrl+Shift+n", "Ctrl+Shift+j"]   # v1.18: no sound-test key
+HOT = ["Ctrl+v", "Ctrl+Shift+v"]   # v1.18: no sound-test key
 
 root = make_root(sounds=SND)
 e = Env(root)
@@ -27,7 +27,7 @@ def reload(why="test"):
 def hot_live(): return sorted(k for k in dict(live()[-1].hot).keys()) if live() else []
 
 print("== 1. Loader + core")
-check("loader exposes DCSCREW_LOADER v1.55", e.ev("DCSCREW_LOADER and DCSCREW_LOADER.version") == "1.55")
+check("loader exposes DCSCREW_LOADER v1.57", e.ev("DCSCREW_LOADER and DCSCREW_LOADER.version") == "1.57")
 check("one callback set: 7 handlers (dispatcher + MosquitoAuto + MosquitoMagVar + HueyMagVar + Mi8MagVar + OH6MagVar + SA342MagVar)", len(e.ev("CALLBACKS")) == 7)
 check("one window", len(windows()) == 1 and len(live()) == 1)
 hot0 = hot_live(); print("    hotkeys:", hot0)
@@ -35,16 +35,16 @@ check("window hotkeys set", all(k in hot0 for k in HOT))
 
 print("== 2. Reload three times in the main menu")
 for i in range(3): reload("main menu %d" % i)
-check("3 reloads, each logged 'DCSCrew v1.55 reloaded'", reloads() == 3 and len(e.logs("DCSCrew v1.55 reloaded")) >= 3)
+check("3 reloads, each logged 'DCSCrew v1.57 reloaded'", reloads() == 3 and len(e.logs("DCSCrew v1.57 reloaded")) >= 3)
 check("DCS.setUserCallbacks not called again (still 7)", len(e.ev("CALLBACKS")) == 7)
 print("    windows spawned:", len(windows()), "killed:", e.ev("KILLED"))
 check("exactly one live window, the old ones killed and hidden",
       len(live()) == 1 and all(w.killed and not w.visible for w in windows()[:-1]))
 check("old windows have no hotkeys left", all(not dict(w.hot) for w in windows()[:-1]))
 check("one hotkey set on the live window", hot_live() == hot0)
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 check("hotkey opens the new window", e.shown())
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 
 print("== 3. Reload in a mission (Mosquito)")
 e.run("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'"); e.frames(4)
@@ -56,7 +56,7 @@ check("Navigator not sent again after two reloads", len(e.scripts_sent()) == sen
 check("still one live window, callbacks 7", len(live()) == 1 and len(e.ev("CALLBACKS")) == 7)
 check("status keeps 'Navigator: v3.30 loaded by mod'", "Navigator: v3.30 loaded by mod" in e.text() or
       "Navigator: v3.30" in e.text())
-check("mission told 'DCSCrew v1.55 reloaded'", any("DCSCrew v1.55 reloaded" in x for x in e.out()))
+check("mission told 'DCSCrew v1.57 reloaded'", any("DCSCrew v1.57 reloaded" in x for x in e.out()))
 n_frame = len(e.logs("onSimulationFrame error"))
 e.frames(2)
 check("no frame errors after the reload", len(e.logs("onSimulationFrame error")) == n_frame == 0)
@@ -111,19 +111,19 @@ open(bad, "w", encoding="utf-8").write(good)
 print("== 6. Options panel button: two presses within 5 s")
 e.run("TYPE = 'MosquitoFBMkVI'"); e.frames(3)
 k = reloads()
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 e.run("WINDOW.Box.BtnSettings:click()"); e.frames(0.3)
 check("button in Settings: 'Reload DCSCrew'", e.ev("WINDOW.SetBox.BtnReload.text") == "Reload DCSCrew")
 e.run("WINDOW.SetBox.BtnReload:click()"); e.frames(1)
 check("first press: asks to confirm, no reload", reloads() == k and "again to confirm" in e.ev("WINDOW.SetBox.SetInfo.text"))
 e.run("WINDOW.SetBox.BtnReload:click()"); e.frames(1)
 check("second press within 5 s: reloaded", reloads() == k + 1 and any("Options button" in l for l in e.logs("reload (")))
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 e.run("WINDOW.Box.BtnSettings:click()"); e.frames(0.3)
 e.run("WINDOW.SetBox.BtnReload:click()"); e.frames(6)
 e.run("WINDOW.SetBox.BtnReload:click()"); e.frames(1)
 check("two presses 6 s apart: no reload (asks again)", reloads() == k + 1)
-e.run("WINDOW.Box.BtnSettings:click()"); e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.run("WINDOW.Box.BtnSettings:click()"); e.press("Ctrl+v"); e.frames(0.5)
 
 print("== 7. Crew menu: Settings > Reload DCSCrew (local item)")
 def buttons(): return [e.ev(f"WINDOW.MenuBox.Menu{i}.text") for i in range(1, 10)
@@ -134,7 +134,7 @@ def press(label):
         if b and b.visible and b.text.replace(" >", "").strip() == label:   # v1.23: wheel labels ("Settings >")
             e.run(f"WINDOW.MenuBox.Menu{i}:click()"); e.frames(0.3); return True
     return False
-if not e.shown(): e.press("Ctrl+Shift+n"); e.frames(0.5)
+if not e.shown(): e.press("Ctrl+v"); e.frames(0.5)
 k = reloads()
 check("open Settings", press("Settings"))
 sett = [b.replace("> ", "") for b in buttons()]; print("    Settings:", sett)

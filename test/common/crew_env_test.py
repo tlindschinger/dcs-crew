@@ -42,7 +42,7 @@ for f in ["optionsDb.lua", "options.dlg", "optionsData.lua"]:
 t = open(PAGE, encoding="utf-8").read()
 check("SpecialPage.lua: no crewenv kind", "crewenv" not in t)
 l.execute('''
-STORE = { hotkey = "Ctrl+Shift+n" }
+STORE = { hotkey = "Ctrl+v" }
 PAGEV, SETS, LOGS = {}, {}, {}
 OD = { getPlugin = function(p, k) return PAGEV[k] end, setPlugin = function(p, k, v) SETS[#SETS + 1] = { k, v }; PAGEV[k] = v end,
        saveChanges = function() end }
@@ -171,12 +171,12 @@ for key, typ, crew, glob, uid, label, bomb in AIRCRAFT:
     check(f"{key} sandbox: logged: what comes back through the bridge",
           e.logs("hit call, gunfire calls" + (", bomb reports" if bomb else "") + " work through the mission bridge)"))
     check(f"{key} sandbox: note logged once", len(e.logs(f"{label}: Sandbox mode - not available in single player here:")) == 1)
-    e.press("Ctrl+Shift+n"); e.frames(0.3)
+    e.press("Ctrl+v"); e.frames(0.3)
     txt = e.text() or ""
     check(f"{key} sandbox: crew window status line 'Sandbox mode - off here: captures'",
           "Sandbox mode - off here: captures" in txt and "F10 marks" not in txt and "hit call" not in txt)
     check(f"{key} sandbox: window and wheel menu show", e.shown() and e.ev("WINDOW.MenuBox.visible") and bool(e.ev("WINDOW.MenuBox.Menu1.text")))
-    e.press("Ctrl+Shift+n"); e.frames(0.3)
+    e.press("Ctrl+v"); e.frames(0.3)
     # a voice from the crew script: outSound in the world -> the hook's voice queue
     p0 = len(e.played()) + len(list(e.ev("CPLAYED").values()) if e.ev("CPLAYED ~= nil") else [])
     e.run("W().env.trigger.action.outSound('l10n/DEFAULT/a1.ogg')"); e.frames(2)
@@ -263,7 +263,7 @@ e.frames(8)
 note = " ".join(m for m in msgs(e) if "Sandbox mode - the " in m)
 check("object export on: no threat-calls line in the note", note and "missile and threat calls" not in note
       and "aircraft export is off" not in note)
-e.press("Ctrl+Shift+n"); e.frames(0.3)
+e.press("Ctrl+v"); e.frames(0.3)
 check("object export on: status line without 'threat calls'", "Sandbox mode - off here:" in (e.text() or "") and "threat calls" not in (e.text() or ""))
 e = make_env(["UH-1H"], "UH-1H", "102", "sandbox")
 e.run("Export.LoIsObjectExportAllowed = function() return false end")
@@ -272,7 +272,7 @@ note = " ".join(m for m in msgs(e) if "Sandbox mode - the " in m)
 check("object export off: note adds the missile/threat calls and moving ships", "missile and threat calls, and moving ships" in note
       and "object export is off in this mission" in note)
 check("object export off: logged too", e.logs("missile and threat calls, and moving ships in the divert list (object export is off"))
-e.press("Ctrl+Shift+n"); e.frames(0.3)
+e.press("Ctrl+v"); e.frames(0.3)
 check("object export off: status line ends with 'threat calls'", "threat calls" in (e.text() or ""))
 e = make_env(["Mi-8MT"], "Mi-8MT", "102", "sandbox", nobridge=True)
 e.run("Export.LoIsObjectExportAllowed = function() return true end; FL.allow = false")

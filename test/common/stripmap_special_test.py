@@ -33,7 +33,7 @@ rawset(Export, "LoCoordsToLatLong", function(x, z) local a, b = LL(x, z); return
     e.frames(2)
     e.run(f"HANDLER.onMissionLoadEnd(); TYPE = '{type_}'"); e.frames(3)
     if open_map:
-        k = e.ev("SAVED_CONFIG.stripMapHotkey") or "Ctrl+Shift+j"
+        k = e.ev("SAVED_CONFIG.stripMapHotkey") or "Ctrl+Shift+v"
         if k in e.hot(): e.press(k); e.frames(2)
     return e
 
@@ -63,7 +63,7 @@ e = strip_env('{ stripMapKeysOther = { prev = "Ctrl+Alt+1", map = "Ctrl+Alt+m" }
 check("F-16: Other row's map key opens the strip map, its prev key is bound",
       acts(e, "Ctrl+Alt+m") == "stripmap" and "Ctrl+Alt+1" in e.hot())
 check("... next not set in the row: the shared Ctrl+Shift+]", acts(e, "Ctrl+Shift+]") == "smnext")
-check("... the shared map key is quiet", acts(e, "Ctrl+Shift+j") is None)
+check("... the shared map key is quiet", acts(e, "Ctrl+Shift+v") is None)
 e = strip_env('{ stripMapKeysOther = { prev = "Ctrl+Alt+1" }, stripMapKeysByAircraft = { ["F-16C_50"] = { prev = "Ctrl+Alt+2" } } }', open_map=False)
 check("an own pair saved in-game for the F-16 wins over the Other row", "Ctrl+Alt+2" in e.hot() and acts(e, "Ctrl+Alt+1") is None)
 e = strip_env('{ stripMapKeysOther = { prev = "Ctrl+Alt+1" } }', type_="UH-1H", open_map=False)
@@ -85,7 +85,7 @@ check("the second maps folder comes before DCSCrew\\Maps", f.replace("\\", "/").
 e = strip_env('{ stripMapSpecialTiles = { Caucasus = "gone.mbtiles" } }')
 check("page file missing: automatic (no --mbtiles-force)", request(e) and arg(e, "--mbtiles-force") is None)
 check("... logged once", len(e.logs("(DCS Options > Special): gone.mbtiles not found")) == 1)
-e.run("HANDLER.onMissionLoadEnd()"); e.frames(2); e.press("Ctrl+Shift+j"); e.frames(1); e.press("Ctrl+Shift+j"); e.frames(2)
+e.run("HANDLER.onMissionLoadEnd()"); e.frames(2); e.press("Ctrl+Shift+v"); e.frames(1); e.press("Ctrl+Shift+v"); e.frames(2)
 check("... not again", len(e.logs("(DCS Options > Special): gone.mbtiles not found")) == 1)
 e = strip_env('{ stripMapSpecialTiles = { Caucasus = "cau.mbtiles" }, stripMapMbtilesForced = { Caucasus = "D:\\\\Other\\\\mine.mbtiles" } }',
               files=["DCSCrew/Maps/cau.mbtiles"])

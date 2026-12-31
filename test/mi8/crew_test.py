@@ -111,10 +111,10 @@ lua.execute("frames(4)")
 W = g.WINDOW
 check("window created from .dlg", W is not None)
 check("window starts hidden", W.skin == "hidden" and not W.NavText.visible)
-check("hotkey Ctrl+Shift+n registered", W.hot["Ctrl+Shift+n"] is not None)
+check("hotkey Ctrl+v registered", W.hot["Ctrl+v"] is not None)
 check("config file written", os.path.isfile(root + "/Config/DCSCrewConfig.lua"))
 # hotkey shows window
-lua.execute("WINDOW.hot['Ctrl+Shift+n']()")
+lua.execute("WINDOW.hot['Ctrl+v']()")
 check("hotkey opens window (v1.18: on the menu, status box hidden)", W.skin == "default" and W.Box.visible and not W.NavText.visible and W.cursor and W.visible)
 check("window 480x610 (v1.24: waypoint rows) on the menu (v1.23: always the wheel, no status box; 306 with Options)", W.w == 480 and W.h == 610)
 check("hotkey press logged", any("pressed (toggle)" in l for l in g.LOG.values()))
@@ -128,7 +128,7 @@ check("missing modules logged, hook keeps running (MagVar, strip map, radio, cre
       and any("radio load error" in l and "Mi8Radios.lua" in l for l in _L)
       and any("crew calls load error" in l and "CrewCalls.lua" in l for l in _L) and any("RefAlt load error" in l for l in _L))
 check("no removed modules loaded (MosquitoAuto, R1155, AltHold, Tanks)", not any(x in l for l in _L for x in ["MosquitoAuto", "R1155", "AltHold", "Tanks"]))
-check("hook v1.55, log names the Copilot window", "DCSCrew hook v1.55 loaded" in _L and any("Copilot window created" in l for l in _L))
+check("hook v1.57, log names the Copilot window", "DCSCrew hook v1.57 loaded" in _L and any("Copilot window created" in l for l in _L))
 # v1.18: no Sound test / Stop buttons, no sound-test hotkey
 check("no Sound test / Stop buttons, Ctrl+Shift+m not bound", W.Box.BtnSoundTest is None and W.Box.BtnStop is None and W.hot["Ctrl+Shift+m"] is None)
 # enter the Huey -> greeting
@@ -159,9 +159,9 @@ lua.execute("WINDOW:setPosition(5000, -50); WINDOW.poscb(WINDOW)")
 check("window kept on screen", W.x == 1920 - 480 and W.y == 0)
 lua.execute("WINDOW.Box.BtnClose.click()")
 check("Close hides window", W.skin == "hidden")
-lua.execute("WINDOW:setPosition(-900, 3000); WINDOW.hot['Ctrl+Shift+n']()")
+lua.execute("WINDOW:setPosition(-900, 3000); WINDOW.hot['Ctrl+v']()")
 check("reopened on screen", 0 <= W.x <= 1920-480 and 0 <= W.y <= 1080-306 and W.skin == "default")
-lua.execute("WINDOW.hot['Ctrl+Shift+n']()")
+lua.execute("WINDOW.hot['Ctrl+v']()")
 check("hotkey hides again", W.skin == "hidden")
 # leave aircraft / mission end
 lua.execute("TYPE='Spitfire'; frames(1.5); HANDLER.onSimulationStop()")

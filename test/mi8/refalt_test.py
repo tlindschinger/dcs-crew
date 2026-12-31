@@ -153,8 +153,8 @@ mission.execute("MSG = MSG or {}")
 hook.execute("HANDLER.onMissionLoadEnd(); TYPE = 'Mi-8MT'; frames(3)")
 def logs(s): return [l for l in hook.eval("LOG").values() if s in l]
 def played(): return [p.name for p in hook.eval("PLAYED").values()]
-check("hook v1.55, RefAlt loaded", logs("DCSCrew hook v1.55 loaded") and logs("reference altitude loaded"))
-hook.execute("WINDOW.hot['Ctrl+Shift+n']()")
+check("hook v1.57, RefAlt loaded", logs("DCSCrew hook v1.57 loaded") and logs("reference altitude loaded"))
+hook.execute("WINDOW.hot['Ctrl+v']()")
 mb = "WINDOW.MenuBox"
 check("row under the radio row: Ref ft, box, Set, Calls OFF, info",
       hook.eval(f"{mb}.EditRefAlt.y") == 480 and hook.eval(f"{mb}.RadioInfo.y") == 454   # v1.23: wheel rows
@@ -296,7 +296,7 @@ lua.execute("CFG.units = nil; M.set('off')")
 check("units unset: imperial", lua.eval("M.units()") == "imperial" and lua.eval("M.show(5000)") == "5,000 ft")
 
 # hook (from section 7): the mod's setting, the window row in metres, the metre clips played
-hook.execute("if not WINDOW.Box.visible then WINDOW.hot['Ctrl+Shift+n']() end")
+hook.execute("if not WINDOW.Box.visible then WINDOW.hot['Ctrl+v']() end")
 hook.execute(f"SAVED_CONFIG[{PKEY!r}].units = 'metric'; ALT_M = 3000 * 0.3048; frames(2)")
 print("    ", hook.eval(f"{mb}.LblRefAlt.text"), "|", hook.eval(f"{mb}.BtnRefCall.tip"), "|", hook.eval(f"{mb}.RefInfo.text"))
 check("window: 'Ref m', Calls tooltip '100 / 300 m'", hook.eval(f"{mb}.LblRefAlt.text") == "Ref m"

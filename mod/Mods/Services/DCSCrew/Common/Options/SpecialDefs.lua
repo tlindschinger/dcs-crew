@@ -60,7 +60,7 @@ D.ROWS = {
 }
 
 D.DEFAULTS = {
-    hotkey = "Ctrl+Shift+n", stripMapHotkey = "Ctrl+Shift+j", stripMapKeyPrev = "Ctrl+Shift+[",
+    hotkey = "Ctrl+v", stripMapHotkey = "Ctrl+Shift+v", stripMapKeyPrev = "Ctrl+Shift+[",
     stripMapKeyNext = "Ctrl+Shift+]", autopilotHotkey = "Ctrl+Shift+a",
     navKeyPrev = "a", navKeyNext = "d", navKeyBack = "s", navKeySelect = "w",
 }

@@ -22,7 +22,7 @@ check("route build started", len(cmds()) == 1)
 r = run_captured(cmds()[0]); hook.execute("frames(2)")
 check("route maps built", "state=ok" in open(work + "status.txt").read())
 route_maps = sorted(f for f in os.listdir(work) if f.startswith("win_leg"))
-MAIN = hook.eval("WINDOW"); MAIN.hot["Ctrl+Shift+j"](); W = hook.eval("WINDOW")
+MAIN = hook.eval("WINDOW"); MAIN.hot["Ctrl+Shift+v"](); W = hook.eval("WINDOW")
 
 print("== 1. Divert menu has Strip Map; window has a Divert button")
 nav = mission.eval("find(nil, 'Copilot')").id

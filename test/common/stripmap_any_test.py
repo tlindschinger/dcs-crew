@@ -141,6 +141,7 @@ PD = tempfile.mkdtemp() + "/"
 shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures_route_presets_caucasus.lua"),
             PD + "Config\\RouteToolPresets\\Caucasus.lua")   # the backslash path is one file name on Linux
 m.execute('ENVP = {lfs = {writedir = function() return "%s" end}}' % PD)
+
 g = m.eval("(R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}))")
 pp = g.route.points if g else None
 check("v1.38 d: Toni's Caucasus.lua: preset \"New route\", 5 waypoints, x / y, alt 2000 m, WP1..",
@@ -150,30 +151,33 @@ check("v1.38 d: leg speed from the ETAs (WP1-2: ~70 m/s)", g is not None and 60 
 t, why = rt("MIS, {unitId = 777, groupName = 'Player UH-1H'}, LL, function(mis) return R.presetGroup(ENVP, mis.theatre or 'Caucasus') end")
 check("v1.38 d: routeText from the preset: 5 waypoints, source preset",
       t is not None and len(wps(t)) == 5 and m.eval("select(3, R.routeText(MIS, {unitId = 777}, LL, function() return R.presetGroup(ENVP, 'Caucasus') end)).source") == "preset")
+# v1.57 (Toni, 30 Dec): the unit's mission route first; a group in the mission without one -> "New route"
+check("v1.57 a group in the mission with a route: the mission's, even with a saved New route",
+      m.eval("select(3, R.routeText(MIS, {unitId = 12}, LL, function(mis) return R.presetGroup(ENVP, 'Caucasus') end)).source") == "mission")
+m.execute("MIS1 = {mission = {theatre = 'Caucasus', coalition = {blue = {country = {{helicopter = {group = {{name = 'Rotary-6', groupId = 9, "
+          "units = {{unitId = 66, name = 'Rotary-6-1', type = 'UH-1H'}}, route = {points = {{x = 1, y = 2}}}}}}}}}}}}")
+t, why = rt("MIS1, {unitId = 66}, LL, function(mis) return R.presetGroup(ENVP, 'Caucasus') end")
+check("v1.57 a group in the mission with no route (1 waypoint, Toni's Rotary-6): the saved New route (5 waypoints, source preset)",
+      t is not None and len(wps(t)) == 5 and m.eval("select(3, R.routeText(MIS1, {unitId = 66}, LL, function(mis) return R.presetGroup(ENVP, 'Caucasus') end)).source") == "preset")
+t, why = rt("MIS1, {unitId = 66}, LL, function(mis) return nil, 'no route saved as New route' end")
+check("  and no saved route either: none, with both reasons", t is None and "fewer than 2 waypoints" in why and "no route saved as New route" in why)
 m.execute('ENVP2 = {lfs = {writedir = function() return "%s" end}}' % PD)
+# v1.56 (Toni, 30 Dec: "Use the route saved as 'New route' and that's all")
 with open(PD + "Config\\RouteToolPresets\\Caucasus.lua") as f: src = f.read()
 with open(PD + "Config\\RouteToolPresets\\Caucasus.lua", "w") as f:
-    f.write(src.replace('presets = \n{', 'presets = \n{\n\t["Alpha"] = { {x = 1, y = 2, alt = 100}, {x = 1000, y = 2000, alt = 100} },', 1))
-check("v1.38 d: two presets: the one named like the group wins, else the first by name",
-      m.eval("(R.presetGroup(ENVP, 'Caucasus', {'x', 'new ROUTE'})).fromPreset") == "New route"
-      and m.eval("(R.presetGroup(ENVP, 'Caucasus', {'x'})).fromPreset") == "Alpha")
-# Toni's second file (17 Dec): "New route" + "Gel route" in one file, no order
+    f.write(src.replace('presets = \n{', 'presets = \n{\n\t["Alpha"] = { {x = 1, y = 2, alt = 100}, {x = 1000, y = 2000, alt = 100} },\n\t["DCSCrew"] = { {x = 1, y = 2, alt = 100}, {x = 3000, y = 2000, alt = 100} },\n\t["UH-1H Batumi"] = { {x = 1, y = 2, alt = 100}, {x = 3000, y = 4000, alt = 100} },', 1))
+check("v1.56: several presets (Alpha, DCSCrew, UH-1H Batumi, New route): always \"New route\", and says so",
+      m.eval("(R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}, 'UH-1H')).fromPreset") == "New route"
+      and m.eval("(R.presetGroup(ENVP, 'Caucasus', {'DCSCrew'}, 'UH-1H')).presetWhy") == 'the route saved as "New route"')
 shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures_route_presets_caucasus2.lua"),
             PD + "Config\\RouteToolPresets\\Caucasus.lua")
-check("v1.38 d: Toni's two routes, no name rule matches -> the first by name (Gel route), and says so",
-      m.eval("(R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}, 'UH-1H')).fromPreset") == "Gel route"
-      and m.eval("(R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}, 'UH-1H')).presetWhy") == "first by name")
 with open(PD + "Config\\RouteToolPresets\\Caucasus.lua") as f: src = f.read()
-with open(PD + "Config\\RouteToolPresets\\Caucasus.lua", "w") as f: f.write(src.replace('["New route"]', '["uh-1h Batumi"]'))
-check("v1.38 d: a name containing the aircraft type wins (any case)",
-      m.eval("(R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}, 'UH-1H')).fromPreset") == "uh-1h Batumi"
-      and "contains UH-1H" in m.eval("(R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}, 'UH-1H')).presetWhy"))
-with open(PD + "Config\\RouteToolPresets\\Caucasus.lua", "w") as f: f.write(src.replace('["New route"]', '["My DCSCrew leg"]'))
-check("v1.38 d: else a name containing DCSCrew wins",
-      m.eval("(R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}, 'UH-1H')).fromPreset") == "My DCSCrew leg")
-with open(PD + "Config\\RouteToolPresets\\Caucasus.lua", "w") as f: f.write(src.replace('["New route"]', '["Player UH-1H"]').replace('["Gel route"]', '["UH-1H Gel"]'))
-check("v1.38 d: a name exactly like the group beats the type rule",
-      m.eval("(R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}, 'UH-1H')).fromPreset") == "Player UH-1H")
+with open(PD + "Config\\RouteToolPresets\\Caucasus.lua", "w") as f: f.write(src.replace('["New route"]', '["new ROUTE"]'))
+check("v1.56: any case (\"new ROUTE\")", m.eval("(R.presetGroup(ENVP, 'Caucasus')).fromPreset") == "new ROUTE")
+with open(PD + "Config\\RouteToolPresets\\Caucasus.lua", "w") as f: f.write(src.replace('["New route"]', '["Player UH-1H"]'))
+w = m.eval("select(2, R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}, 'UH-1H'))")
+check(f"v1.56: no \"New route\" (only 'Player UH-1H', 'Gel route'): none, and why ({w})",
+      m.eval("(R.presetGroup(ENVP, 'Caucasus', {'Player UH-1H'}, 'UH-1H'))") is None and 'no route saved as "New route"' in w and "2 other(s)" in w)
 check("v1.38 d: no file for the map -> nil + why", "no route tool presets for Syria" in m.eval("select(2, R.presetGroup(ENVP, 'Syria'))"))
 shutil.rmtree(PD)
 t, why = rt("nil, {unitId = 12}, LL")
@@ -279,11 +283,11 @@ def csv(e):
     p = e.root + "/DCSCrew/StripMap/route.csv"
     return open(p, encoding="utf-8").read().split("\n") if os.path.isfile(p) else []
 
-print("== 6. F-16 (no profile), single player: Ctrl+Shift+j opens the strip map with the mission route")
+print("== 6. F-16 (no profile), single player: Ctrl+Shift+v opens the strip map with the mission route")
 e = env_with("F-16C_50")
 check("nothing of the crew loaded (no crew script sent)", e.scripts_sent() == [])
 check("no crew-script flag polls in the F-16 (strip map only)", not e.logs("sound flag error"))
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 check("strip map window shown, crew window hidden", sm(e, "MapBox.visible") is True and not e.shown())
 check("log: route read from the mission via DCS.getPlayerUnit", e.logs("strip map: route read from the mission (window opened, player via DCS.getPlayerUnit)"))
 check("route.csv: 5 waypoints of Viper-1 with the planned speeds",
@@ -319,7 +323,7 @@ e.press("Ctrl+Shift+]"); e.press("Ctrl+Shift+]"); e.frames(1)
 check("Next key twice -> leg 3", "Leg 3/4" in sm(e, "MapInfo.text"))
 e.press("Ctrl+Shift+["); e.frames(1)
 check("Prev key -> leg 2", "Leg 2/4" in sm(e, "MapInfo.text"))
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 check("hidden again", sm(e, "MapBox.visible") is False)
 e.press("Ctrl+Shift+]"); e.frames(1)
 check("a leg key with the window hidden opens it (no step)", sm(e, "MapBox.visible") is True and "Leg 2/4" in sm(e, "MapInfo.text"))
@@ -332,16 +336,16 @@ check("new group Hornet-1, late activation noted", any("Hornet-1," in l for l in
 
 print("== 9. Ka-50 (no profile, helicopter; was the Gazelle before it got its profile, v1.30): 90 kt default; no route -> message; export position -> Follow")
 e = env_with("Ka-50", unit=34, export_pos=True)
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 check("helicopter: --speed 90", arg(e, "--speed") == "90")
 check("Follow shown (own position allowed), Divert shown (v1.21)", sm(e, "MapBox.BtnFollow.visible") is True and sm(e, "MapBox.BtnDivert.visible") is True)
 e.run("SMWINDOW.MapBox.BtnClose:click()")
 e = env_with("Ka-50", unit=35)
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 check("no route: the reason in the window", "has no route in the mission" in sm(e, "MapInfo.text"))
 check("no route resend flag for a crew script", not e.logs("asking the"))
 e = env_with("Ka-50", unit=None)
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 check("spectator / no unit: says so", "No player unit" in sm(e, "MapInfo.text") or "isn't in the mission" in sm(e, "MapInfo.text"))
 e.run("TYPE = 'Ka-50'; DCS.getPlayerUnit = function() return 34 end"); e.frames(2)
 check("unit appears (slot taken), window open: route read", e.logs("strip map: route read from the mission (slot change"))
@@ -351,7 +355,7 @@ e = env_with("UH-1H", unit=34, mp=True, server=False, export_off=True)
 check("v1.23: Copilot stood down (export off), nothing sent to the server",
       e.logs("crew stood down - this server doesn't allow own-aircraft export") and e.scripts_sent() == []
       and not e.logs("into this client's world"))
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 check("strip map from the mission in the Huey", e.logs("strip map: route read from the mission"))
 check("v1.21: someone else's server - Divert / vectors hidden, the label says why",
       sm(e, "MapBox.BtnDivert.visible") is False and sm(e, "MapBox.BtnVectors.visible") is False
@@ -368,7 +372,7 @@ print("== 11. UH-1H single player with the Copilot running: crew behaviour uncha
 e = env_with("UH-1H", unit=34)
 e.frames(3)
 check("Copilot loaded", e.crew_loads() == 1)
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 check("no mission route read (crew mode)", not e.logs("route read from the mission"))
 check("Divert shown (row 2), Follow shown", sm(e, "MapBox.BtnDivert.visible") is True and sm(e, "MapBox.BtnFollow.visible") is True
       and sm(e, "MapBox.BtnDivert.y") == 30)
@@ -386,7 +390,7 @@ def items(e):
 
 print("== 12. v1.21 Divert in the F-16: the list in place of the map, pick -> diversion strip map")
 e = env_with("F-16C_50", fake=True)
-e.press("Ctrl+Shift+j"); e.frames(1)
+e.press("Ctrl+Shift+v"); e.frames(1)
 e.run("SMWINDOW.MapBox.BtnDivert:click()"); e.frames(0.2)
 check("list shown, map hidden", sm(e, "DestBox.visible") is True and sm(e, "MapPic.visible") is False)
 check("engine asked for 36", e.ev("FV.calls[#FV.calls]") == "destinations 36")
@@ -483,7 +487,7 @@ e.run("SMWINDOW.MapBox.BtnDivert:click()"); e.frames(0.1)
 check("empty list: says so", items(e) == [] and sm(e, "DestBox.DestInfo.text").startswith("Nothing found nearby"))
 e.run("SMWINDOW.MapBox.BtnClose:click()")
 check("Close hides the list too", sm(e, "DestBox.visible") is False and sm(e, "MapBox.visible") is False)
-e.press("Ctrl+Shift+j"); e.frames(0.1)
+e.press("Ctrl+Shift+v"); e.frames(0.1)
 check("reopened on the map, not the list", sm(e, "DestBox.visible") is False and sm(e, "MapPic.visible") is True)
 check("the core passed the stand-in the hook ctx (atcContact, inServer)", e.ev("type(VCTX.atcContact)") == "function"
       and e.ev("type(VCTX.inServer)") == "function")
@@ -493,7 +497,7 @@ e = env_with("F-16C_50", pythonw=True)
 e.run('MTIME_FOR = "helper_alive"')                 # real heartbeat age (env.py v1.36)
 ALIVE = e.root + "/DCSCrew/StripMap/helper_alive.txt"
 n0 = len(e.ev("CMDS"))
-e.press("Ctrl+Shift+j"); e.frames(0.5)
+e.press("Ctrl+Shift+v"); e.frames(0.5)
 cm = list(e.ev("CMDS").values())
 check("build start, no heartbeat: helper start command sent (bundled pythonw + StripMap helper.pyw)",
       any(c.startswith('start "" /MIN "') and c.endswith('StripMap helper.pyw"') for c in cm[n0:]))

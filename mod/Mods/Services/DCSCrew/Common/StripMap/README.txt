@@ -118,7 +118,7 @@ DCSCrew v1.21 (not yet tested in DCS)
     mission API and world.getPlayer() in the server state), l.238 (magvar),
     l.393 (carrier types); ATCContact.lua l.19-21 / l.256 (landing), l.39 /
     l.156 (carrier = nearest ship); StripMap.lua l.1101 (row-2 text width).
-  Options: Map on/off key (stripMapHotkey, default Ctrl+Shift+j) beside
+  Options: Map on/off key (stripMapHotkey, default Ctrl+Shift+v) beside
     Prev / Next; the crew Settings "Strip map" box shows the same key.
     "Apply: All Aircraft" / "Apply: This Aircraft" (own keys: { prev, next,
     map }). Defaults fills the boxes; Apply saves.
@@ -130,7 +130,7 @@ DCSCrew v1.21 (not yet tested in DCS)
 
 DCSCrew v1.20 (not yet tested in DCS)
   Any aircraft: without a DCSCrew profile (F-16C, A-10C, Gazelle, ...),
-    Ctrl+Shift+j opens the strip map on its own. The route is read from the
+    Ctrl+Shift+v opens the strip map on its own. The route is read from the
     mission: the group of the unit you sit in (MissionRoute.lua). Same in the
     UH-1H / Mi-8 / OH-6A when the crew script can't run (someone else's
     server). No Divert button (back in v1.21) and no automatic diversion map
@@ -160,7 +160,7 @@ Needs (on the DCS PC)
             (check:  py -c "import PIL; print(PIL.__version__)")
 
 Use
-  Ctrl+Shift+j (or the Map button in the Navigator window) shows/hides it.
+  Ctrl+Shift+v (or the Map button in the Navigator window) shows/hides it.
   The window follows the leg ending at the waypoint picked in
   Navigator > DCT Waypoint; with none picked, the leg nearest your aircraft.
   Prev Leg / Next Leg page through the legs and, with a crew, set the leg's
@@ -198,7 +198,7 @@ Map tiles (v0.8: picked automatically)
   show which file was used.
 
 Settings (Saved Games\DCS\Config\DCSCrewConfig.lua)
-  stripMapHotkey     "Ctrl+Shift+j" (also in the crew window's Options and, since
+  stripMapHotkey     "Ctrl+Shift+v" (also in the crew window's Options and, since
                      v1.21, in the strip map's Options)
   stripMapPython     "pyw" = find Python automatically (see below); or a full
                      path, e.g. [[C:\Python312\pythonw.exe]] (tried first)

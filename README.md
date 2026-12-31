@@ -9,6 +9,21 @@ v1.08 adds a Mi-8MTV2 copilot and flight engineer (new, ported from the UH-1H). 
 
 It runs one hook with a shared core and a profile for each aircraft. Each aircraft should behave as it did in its old mod. Nothing here has been tested in DCS yet; the offline tests in `test/` pass, but they use stand-ins for DCS functions.
 
+## v1.57 (built 30 Dec; not yet tested in DCS)
+
+- Mosquito: engine failure call - an engine dropping below 500 RPM in flight: "Left / Right engine failure. Emergency procedures, boss." (George), and the oil pressure call when the oil goes as the engine stops. The stop is logged with the engine's readings.
+- Strip map routes: your unit's route in the mission first; a dynamic slot, or a mission group with no route, uses the route saved as "New route".
+- Manual: route order.
+
+## v1.56 (built 30 Dec; not yet tested in DCS)
+
+- Default keys: crew window / wheel Ctrl+V (as Jester, George and Petrovich), strip map Ctrl+Shift+V. Keys you have already set stay.
+- Strip map: on Automatic, a map with no tile file covering the route now uses DCS charts for route and diversion maps alike (e.g. South Atlantic).
+- Strip map Options: DCS charts and Terrain relief can be chosen in the map list.
+- Strip map route from the F10 route tool: only the route saved as "New route" is used. Make it in the planner on the slot selection page before you spawn.
+- Voices: quiet clips levelled (Mi-8 Copilot "1", "2", "4", "fourteen", "mile"; some shared, UH-1H, OH-6A and Gazelle clips).
+- Manual: new keys, route on spawn, DCS charts / Terrain relief in the strip map Options.
+
 ## v1.55 (built 27 Dec; not yet tested in DCS)
 
 - Radar vectors: a ship or carrier contact is never chosen by distance. It is the ship the call names, else the ship chosen in Refold/Divert; when you call first, the first ship you pick afterwards in Refold/Divert or Request vectors becomes the contact, and another ship in the fleet is not taken after that.

@@ -5,6 +5,21 @@ shared core; each aircraft has a profile with its own crew script, modules and
 sounds. The behaviour in each aircraft is the same as in the old mod.
 Not yet tested in DCS (the offline tests in the repository pass).
 
+## v1.57 (built 30 Dec; not yet tested in DCS)
+
+- Mosquito: engine failure call - an engine dropping below 500 RPM in flight: "Left / Right engine failure. Emergency procedures, boss." (George), and the oil pressure call when the oil goes as the engine stops. The stop is logged with the engine's readings.
+- Strip map routes: your unit's route in the mission first; a dynamic slot, or a mission group with no route, uses the route saved as "New route".
+- Manual: route order.
+
+## v1.56 (built 30 Dec; not yet tested in DCS)
+
+- Default keys: crew window / wheel Ctrl+V (as Jester, George and Petrovich), strip map Ctrl+Shift+V. Keys you have already set stay.
+- Strip map: on Automatic, a map with no tile file covering the route now uses DCS charts for route and diversion maps alike (e.g. South Atlantic).
+- Strip map Options: DCS charts and Terrain relief can be chosen in the map list.
+- Strip map route from the F10 route tool: only the route saved as "New route" is used. Make it in the planner on the slot selection page before you spawn.
+- Voices: quiet clips levelled (Mi-8 Copilot "1", "2", "4", "fourteen", "mile"; some shared, UH-1H, OH-6A and Gazelle clips).
+- Manual: new keys, route on spawn, DCS charts / Terrain relief in the strip map Options.
+
 ## v1.55 (built 27 Dec; not yet tested in DCS)
 
 - Radar vectors: a ship or carrier contact is never chosen by distance. It is the ship the call names, else the ship chosen in Refold/Divert; when you call first, the first ship you pick afterwards in Refold/Divert or Request vectors becomes the contact, and another ship in the fleet is not taken after that.
@@ -359,11 +374,11 @@ Not yet tested in DCS (the offline tests in the repository pass).
 ## v1.28 (not yet tested in DCS)
 - No F10 radio menu any more (Other > Navigator / Copilot) in all four aircraft:
   Mosquito Navigator, UH-1H, Mi-8 and OH-6A copilot. Use the crew window's menu
-  wheel (Ctrl+Shift+n): same items, same commands, and DCT Marker / DCT Waypoint /
+  wheel (Ctrl+v): same items, same commands, and DCT Marker / DCT Waypoint /
   divert lists rebuild there as before. Single player, multiplayer host and
   client alike. A crew script started from a mission without the DCSCrew mod
   now has no menu.
-- One key for the crew window and its menu: the window key (Ctrl+Shift+n, or
+- One key for the crew window and its menu: the window key (Ctrl+v, or
   yours) shows the window on the wheel with the keyboard highlight, as the
   Menu key (W) did; pressed again it hides the window. The Menu key is gone
   (Options box, Special page column, navKeyMenu). A / D / W / S move, select
@@ -615,7 +630,7 @@ v1.21 changes (not yet tested in DCS)
 
 v1.20 changes (not yet tested in DCS)
 - Strip maps for any aircraft: in an aircraft without a DCSCrew profile,
-  Ctrl+Shift+j opens the strip map alone (no crew window). The route comes
+  Ctrl+Shift+v opens the strip map alone (no crew window). The route comes
   from the mission (your unit's group), single player or multiplayer
   client; also in the UH-1H / Mi-8 / OH-6A when the crew script can't run.
   Divert is hidden (no automatic diversion map); Follow only if the mission
@@ -1064,8 +1079,8 @@ WHICH AIRCRAFT
   hotkeys and sound folder change with it.
 
 KEYS (change them on DCS Options > Special > DCSCrew, v1.23, or in the window's Options)
-  Ctrl+Shift+n   show the crew window on its menu (keyboard highlight) / hide it (v1.28)
-  Ctrl+Shift+j   show/hide the strip map
+  Ctrl+v         show the crew window on its menu (keyboard highlight) / hide it (v1.28)
+  Ctrl+Shift+v   show/hide the strip map (v1.56 defaults; were Ctrl+Shift+n / j)
   Ctrl+Shift+a   Mosquito: autopilot on/off; OH-6A: copilot takes / gives back control (v1.11)
   A / D / W / S  menu: previous / next / select / back (S at the top closes)
 

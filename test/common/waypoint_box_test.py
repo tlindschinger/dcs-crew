@@ -281,7 +281,7 @@ e.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e.frames(8)
 check("waypoint module loaded, F10 point key logged", e.logs("waypoint box loaded (F10 point key Ctrl+Shift+F)"))
 check("crew window box attached", e.logs("waypoint: box in the crew window"))
 check("Copilot loaded in the mission", e.mission.eval("type(DCSCREW_WPT and DCSCREW_WPT['UH-1H'])") == "function")
-e.press("Ctrl+Shift+n"); e.frames(0.3)
+e.press("Ctrl+v"); e.frames(0.3)
 mb = "WINDOW.MenuBox"
 check("rows at y 506 / 532 in the 558 px menu panel",
       e.ev(f"{mb}.WptEdit.y") == 506 and e.ev(f"{mb}.WptUse.y") == 506 and e.ev(f"{mb}.WptInfo.y") == 532 and e.ev(f"{mb}.h") == 558)

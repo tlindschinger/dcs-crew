@@ -65,7 +65,7 @@ root = make_root(sounds=SND)
 # like Toni's old file: the shared select key "q" at the top level, the Huey keeps its own "w"
 # (and the old Menu keys, dropped at load: plain letters can't be the Window key)
 put(root + "/Config/DCSCrewConfig.lua",
-    'config = { hotkey = "Ctrl+Shift+n", navKeyMenu = "q", navKeySelect = "q", '
+    'config = { hotkey = "Ctrl+v", navKeyMenu = "q", navKeySelect = "q", '
     '["UH-1H"] = { navKeyMenu = "w", navKeySelect = "w" } }\n')
 e = Env(root); e.frames(1)
 e.run("HANDLER.onMissionLoadEnd(); TYPE = 'MosquitoFBMkVI'"); e.frames(3)
@@ -73,15 +73,15 @@ S = "WINDOW.SetBox."
 def box(n): return e.ev(S + f"EditNav{n}.text")
 def info(): return e.ev(S + "SetInfo.text")
 def settings():
-    if not e.shown(): e.press("Ctrl+Shift+n"); e.frames(0.3)
+    if not e.shown(): e.press("Ctrl+v"); e.frames(0.3)
     if not e.ev("WINDOW.SetBox.visible"): e.run(S.replace("SetBox.", "Box.") + "BtnSettings:click()"); e.frames(0.2)
 def close():
-    if e.shown(): e.press("Ctrl+Shift+n"); e.frames(0.3)
+    if e.shown(): e.press("Ctrl+v"); e.frames(0.3)
 def menu_open(): return e.shown() and bool(e.ev("WINDOW.MenuBox.visible"))
 def pressed(k):      # the key is bound to a DCSCrew action now (runHotkey logs it)
     n = len(e.logs(f"hotkey {k} pressed (")); e.press(k); e.frames(0.2); return len(e.logs(f"hotkey {k} pressed (")) > n
 def acts(k, action):
-    close(); e.press("Ctrl+Shift+n"); e.frames(0.3)
+    close(); e.press("Ctrl+v"); e.frames(0.3)
     n = len(e.logs(f"hotkey {k} pressed ({action})")); e.press(k); e.frames(0.2)
     r = len(e.logs(f"hotkey {k} pressed ({action})")) > n; close(); return r
 def apply(**kw):
@@ -90,15 +90,15 @@ def apply(**kw):
 cfg = lambda expr: e.ev("SAVED_CONFIG" + expr)
 check("v1.28: the old Menu keys q / w dropped, logged (plain letters: not a Window key)",
       cfg(".navKeyMenu") is None and cfg("['UH-1H'].navKeyMenu") is None
-      and e.logs("config [all aircraft]: the Menu key q is gone (v1.28) - the Window key Ctrl+Shift+n now shows the window and the menu")
+      and e.logs("config [all aircraft]: the Menu key q is gone (v1.28) - the Window key Ctrl+v now shows the window and the menu")
       and e.logs("config [UH-1H]: the Menu key w is gone (v1.28) - not a Window key"))
 check("v1.28: no key bound to the old Menu action", not any("(navmenu)" in x for x in e.log())
       and "navKeyMenu" not in str(e.logs("hotkeys:")))
-close(); e.press("Ctrl+Shift+n"); e.frames(0.3)
+close(); e.press("Ctrl+v"); e.frames(0.3)
 check("v1.28: the Window key shows the window on the menu, keyboard highlight on",
-      menu_open() and ("Menu keys: a / d move, q select, s back (at the top: close), Ctrl+Shift+n close" in e.text()
+      menu_open() and ("Menu keys: a / d move, q select, s back (at the top: close), Ctrl+v close" in e.text()
                        or "Sandbox mode - off here" in e.text()))   # v1.43: Sandbox path - its status line stays
-e.press("Ctrl+Shift+n"); e.frames(0.3)
+e.press("Ctrl+v"); e.frames(0.3)
 check("v1.28: pressed again it hides the window (and leaves the menu)", not e.shown())
 settings()
 check("Mosquito (no own value): boxes show the top-level a / d / s / q", [box(n) for n in NAV] == ["a", "d", "s", "q"])
@@ -122,9 +122,9 @@ for vals, want, what in [
         (dict(Prev="Foo+a"), "'Foo' is not Ctrl, Shift, Alt or Win", "bad modifier"),
         (dict(Prev="Ctrl+"), "no key after the modifiers", "modifier only"),
         (dict(Prev="a$"), "is not a DCS key name", "bad key name"),
-        (dict(Next="Ctrl+Shift+n"), "Menu key Next: Ctrl+Shift+n is already the window hotkey", "window hotkey"),
-        (dict(Select="Ctrl+Shift+n"), "Menu key Select: Ctrl+Shift+n is already the window hotkey", "v1.28: Select = Window key"),
-        (dict(Back="Ctrl+Shift+j"), "is already the strip-map hotkey", "strip-map hotkey"),
+        (dict(Next="Ctrl+v"), "Menu key Next: Ctrl+v is already the window hotkey", "window hotkey"),
+        (dict(Select="Ctrl+v"), "Menu key Select: Ctrl+v is already the window hotkey", "v1.28: Select = Window key"),
+        (dict(Back="Ctrl+Shift+v"), "is already the strip-map hotkey", "strip-map hotkey"),
         (dict(Back="a"), "Menu key Back: a is already the Prev menu key", "another menu key"),
         (dict(Select="d"), "is already the Next menu key", "Select = Next")]:
     settings()
@@ -148,7 +148,7 @@ check("saved in [Mosquito]: navKeySelect e, navKeyPrev Ctrl+a; d / s not copied 
       and cfg(".Mosquito.navKeyNext") is None and cfg(".Mosquito.navKeyBack") is None and cfg(".Mosquito.navKeyMenu") is None)
 check("top level and [UH-1H] unchanged", cfg(".navKeySelect") == "q" and cfg("['UH-1H'].navKeySelect") == "w")
 check("the old key q goes quiet, e selects at once", not acts("q", "navselect") and acts("e", "navselect"))
-close(); e.press("Ctrl+Shift+n"); e.frames(0.2)
+close(); e.press("Ctrl+v"); e.frames(0.2)
 check("Ctrl+a (Prev) is bound and acts in the open menu", e.ev("WINDOW.hot['Ctrl+a']") is not None and pressed("Ctrl+a"))
 close()
 check("log: menu keys [Mosquito] ... (Options), saved", e.logs("menu keys [Mosquito]: Ctrl+a/d/s/e (Options), saved"))
@@ -166,7 +166,7 @@ e.run(S + "BtnNavKeys:click()"); e.frames(0.2)
 check("UH-1H off: button 'Keyboard menu: Off', saved in [UH-1H], top level still on",
       e.ev(S + "BtnNavKeys.text") == "Keyboard menu: Off" and cfg("['UH-1H'].navKeys") is False and cfg(".navKeys") is True
       and "Keyboard menu off for the" in info())
-close(); e.press("Ctrl+Shift+n"); e.frames(0.3)
+close(); e.press("Ctrl+v"); e.frames(0.3)
 check("off: the Window key still shows the wheel (menu panel), without the keyboard highlight",
       menu_open() and "Menu keys:" not in (e.text() or "") and not pressed("w"))
 close()
@@ -181,8 +181,8 @@ e.run(S + "BtnDefaults:click()"); e.frames(0.2)
 check("Default keys in the Mosquito: a / d / s / w, saved in [Mosquito] (overrides the top-level q)",
       [box(n) for n in NAV] == ["a", "d", "s", "w"] and cfg(".Mosquito.navKeySelect") == "w"
       and cfg(".Mosquito.navKeyPrev") == "a" and cfg(".navKeySelect") == "q" and acts("w", "navselect") and not acts("e", "navselect"))
-check("Default keys: window hotkey back to Ctrl+Shift+n, strip map Ctrl+Shift+j, no sound-test key (v1.18)",
-      cfg(".hotkey") == "Ctrl+Shift+n" and cfg(".stripMapHotkey") == "Ctrl+Shift+j" and cfg(".hotkeySoundTest") is None)
+check("Default keys: window hotkey back to Ctrl+v, strip map Ctrl+Shift+v, no sound-test key (v1.18)",
+      cfg(".hotkey") == "Ctrl+v" and cfg(".stripMapHotkey") == "Ctrl+Shift+v" and cfg(".hotkeySoundTest") is None)
 
 print("== 7. Key refused by DCS, focus lock, Esc, restart")
 e.run("local add = WINDOW.addHotKeyCallback; WINDOW.addHotKeyCallback = function(self, k, f) "
@@ -212,28 +212,28 @@ print("== v1.42: Wheel Menu locks key presses locks only the menu keys")
 _r2 = make_root(sounds=SND); put(_r2 + "/Config/DCSCrewConfig.lua", "config = { navKeysLockDCS = true, headLog = true, headSelectHotkey = 'Ctrl+Shift+h' }\n")
 e2 = Env(_r2); e2.frames(1)
 e2.run("TYPE = 'MosquitoFBMkVI'"); e2.frames(3)
-e2.press("Ctrl+Shift+n"); e2.frames(0.3)
+e2.press("Ctrl+v"); e2.frames(0.3)
 lk = sorted(list(e2.ev("LOCKED_KEYS").values())) if e2.ev("LOCKED_KEYS") else None
 check(f"wheel opened with the Window key: only the menu keys locked for DCS ({lk})", e2.ev("LOCKED") is True and lk == ["a", "d", "s", "w"])
 check("  logged", e2.logs("wheel menu: locked for DCS while open: "))
 _r3 = make_root(sounds=SND); put(_r3 + "/Config/DCSCrewConfig.lua", "config = { navKeysLockDCS = true }\n")
 e3 = Env(_r3); e3.run("Input.getDeviceKeys = function() return { 1, 2, 17, 30, 31, 32 } end"); e3.frames(1)
-e3.run("TYPE = 'MosquitoFBMkVI'"); e3.frames(3); e3.press("Ctrl+Shift+n"); e3.frames(0.3)
+e3.run("TYPE = 'MosquitoFBMkVI'"); e3.frames(3); e3.press("Ctrl+v"); e3.frames(0.3)
 check("v1.43: DCS key list without names (Toni's v1.42 log): nothing locked (Toni), list sample logged once",
       e3.ev("LOCKED") is not True and e3.logs("wheel menu: DCS key list (6 keys, first 6): 1(number) 2(number) 17(number)")
       and e3.logs("menu keys not found in DCS's key list - no key locked"))
-e3.press("Ctrl+Shift+n"); e3.frames(0.3); e3.press("Ctrl+Shift+n"); e3.frames(0.3)
+e3.press("Ctrl+v"); e3.frames(0.3); e3.press("Ctrl+v"); e3.frames(0.3)
 check("  opened again: the list is logged only once", len(e3.logs("wheel menu: DCS key list")) == 1)
 print("== v1.42: head tracking probe - where the view points vs the nose, while the wheel shows")
 e2.run("""local h = 1.5 + math.rad(30); local p = math.rad(-10)
 Export.LoGetCameraPosition = function() return { x = { x = math.cos(h) * math.cos(p), y = math.sin(p), z = math.sin(h) * math.cos(p) },
   y = { x = 0, y = 1, z = 0 }, z = { x = 0, y = 0, z = 1 }, p = { x = 0, y = 0, z = 0 } } end""")
 e2.run("HANDLER.onMissionLoadEnd()"); e2.frames(1)
-if not e2.shown(): e2.press("Ctrl+Shift+n"); e2.frames(0.3)
+if not e2.shown(): e2.press("Ctrl+v"); e2.frames(0.3)
 e2.frames(2.5)
 hl = e2.logs("head: view ")
 check(f"head: '30.0 deg right, 10.0 deg down' about once a second ({len(hl)} lines)", hl and "head: view 30.0 deg right, 10.0 deg down of the nose" in hl[-1] and 2 <= len(hl) <= 4)
-e2.press("Ctrl+Shift+n"); e2.frames(0.3); n0 = len(e2.logs("head: view ")); e2.frames(3)
+e2.press("Ctrl+v"); e2.frames(0.3); n0 = len(e2.logs("head: view ")); e2.frames(3)
 check("head: nothing while the wheel is hidden", len(e2.logs("head: view ")) == n0)
 print("== v1.43: head select - the key, turn the head toward a slice, Select")
 e2.run("""HY, HP = 0, 0
@@ -280,33 +280,33 @@ def env_with(text):
 x = env_with('config = { navKeyMenu = "Shift+q", navKeySelect = "w" }\n')
 check("only a Menu key Shift+q saved (no Window key): it becomes the Window key, logged",
       x.ev("SAVED_CONFIG.hotkey") == "Shift+q" and x.ev("SAVED_CONFIG.navKeyMenu") is None
-      and x.logs("config [all aircraft]: the Menu key Shift+q is gone (v1.28) - it is now the Window key (was Ctrl+Shift+n)"))
+      and x.logs("config [all aircraft]: the Menu key Shift+q is gone (v1.28) - it is now the Window key (was Ctrl+v)"))
 x.press("Shift+q"); x.frames(0.3)
 check("  Shift+q shows the window on the menu with the highlight", x.shown() and bool(x.ev("WINDOW.MenuBox.visible"))
       and ("Shift+q close" in (x.ev("WINDOW.NavText.text") or "") or "Sandbox mode - off here" in (x.ev("WINDOW.NavText.text") or "")))   # v1.43 Sandbox path
 x.press("Shift+q"); x.frames(0.3)
 check("  Shift+q again hides it", not x.shown())
-check("  Ctrl+Shift+n is not a DCSCrew key any more", x.ev("WINDOW.hot['Ctrl+Shift+n']") is None)
-x = env_with('config = { hotkey = "Ctrl+Shift+n", navKeyMenu = "Shift+q" }\n')
+check("  Ctrl+v is not a DCSCrew key any more", x.ev("WINDOW.hot['Ctrl+v']") is None)
+x = env_with('config = { hotkey = "Ctrl+v", navKeyMenu = "Shift+q" }\n')
 check("Window key and a different Menu key saved: the Window key stays, the Menu key is dropped, logged",
-      x.ev("SAVED_CONFIG.hotkey") == "Ctrl+Shift+n" and x.ev("SAVED_CONFIG.navKeyMenu") is None
-      and x.logs("the Menu key Shift+q is gone (v1.28) - the Window key Ctrl+Shift+n now shows the window and the menu"))
-x = env_with('config = { hotkey = "Ctrl+Shift+n", Mosquito = { navKeyMenu = "Alt+m" }, ["UH-1H"] = { navKeyMenu = "Alt+u", hotkey = "Ctrl+Shift+h" } }\n')
-check("per aircraft: Mosquito's own Menu key Alt+m becomes the Mosquito's Window key; the top level keeps Ctrl+Shift+n",
-      x.ev("SAVED_CONFIG.Mosquito.hotkey") == "Alt+m" and x.ev("SAVED_CONFIG.hotkey") == "Ctrl+Shift+n"
+      x.ev("SAVED_CONFIG.hotkey") == "Ctrl+v" and x.ev("SAVED_CONFIG.navKeyMenu") is None
+      and x.logs("the Menu key Shift+q is gone (v1.28) - the Window key Ctrl+v now shows the window and the menu"))
+x = env_with('config = { hotkey = "Ctrl+v", Mosquito = { navKeyMenu = "Alt+m" }, ["UH-1H"] = { navKeyMenu = "Alt+u", hotkey = "Ctrl+Shift+h" } }\n')
+check("per aircraft: Mosquito's own Menu key Alt+m becomes the Mosquito's Window key; the top level keeps Ctrl+v",
+      x.ev("SAVED_CONFIG.Mosquito.hotkey") == "Alt+m" and x.ev("SAVED_CONFIG.hotkey") == "Ctrl+v"
       and x.ev("SAVED_CONFIG.Mosquito.navKeyMenu") is None
-      and x.logs("config [Mosquito]: the Menu key Alt+m is gone (v1.28) - it is now the Window key of the Mosquito (was Ctrl+Shift+n)"))
+      and x.logs("config [Mosquito]: the Menu key Alt+m is gone (v1.28) - it is now the Window key of the Mosquito (was Ctrl+v)"))
 check("  the UH-1H had its own Window key: kept, Alt+u dropped",
       x.ev("SAVED_CONFIG['UH-1H'].hotkey") == "Ctrl+Shift+h" and x.ev("SAVED_CONFIG['UH-1H'].navKeyMenu") is None)
 x.press("Alt+m"); x.frames(0.3)
 check("  in the Mosquito Alt+m opens the window", x.shown())
-x = env_with('config = { navKeyMenu = "Ctrl+Shift+j" }\n')
-check("a Menu key that is another DCSCrew key (strip map Ctrl+Shift+j): dropped, Window key the default",
-      x.ev("SAVED_CONFIG.hotkey") == "Ctrl+Shift+n" and x.ev("SAVED_CONFIG.navKeyMenu") is None
-      and x.logs("the Menu key Ctrl+Shift+j is gone (v1.28) - already stripMapHotkey"))
-x = env_with('config = { hotkey = "Ctrl+Shift+n", navKeyMenu = "w", specialPage = { page = { kMenuDefault = "w", kWindowDefault = "Ctrl+Shift+n" },'
-             ' cfg = { kMenuDefault = "w", kMenuMosquito = "", kWindowDefault = "Ctrl+Shift+n" } } }\n')
+x = env_with('config = { navKeyMenu = "Ctrl+Shift+v" }\n')
+check("a Menu key that is another DCSCrew key (strip map Ctrl+Shift+v): dropped, Window key the default",
+      x.ev("SAVED_CONFIG.hotkey") == "Ctrl+v" and x.ev("SAVED_CONFIG.navKeyMenu") is None
+      and x.logs("the Menu key Ctrl+Shift+v is gone (v1.28) - already stripMapHotkey"))
+x = env_with('config = { hotkey = "Ctrl+v", navKeyMenu = "w", specialPage = { page = { kMenuDefault = "w", kWindowDefault = "Ctrl+v" },'
+             ' cfg = { kMenuDefault = "w", kMenuMosquito = "", kWindowDefault = "Ctrl+v" } } }\n')
 check("Special page memory of the Menu column (kMenu*) dropped, the rest kept",
       x.ev("SAVED_CONFIG.specialPage.page.kMenuDefault") is None and x.ev("SAVED_CONFIG.specialPage.cfg.kMenuMosquito") is None
-      and x.ev("SAVED_CONFIG.specialPage.cfg.kWindowDefault") == "Ctrl+Shift+n")
+      and x.ev("SAVED_CONFIG.specialPage.cfg.kWindowDefault") == "Ctrl+v")
 done()

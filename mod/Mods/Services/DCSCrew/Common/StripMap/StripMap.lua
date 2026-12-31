@@ -64,7 +64,7 @@
 -- 3. We start stripmap.py with Python (pyw, no console) in the background.
 --    It draws one track-up map per leg and writes status.txt last.
 -- 4. We read status.txt once a second and show the leg you are flying in
---    the map window (hotkey Ctrl+Shift+j by default). Prev/Next page
+--    the map window (hotkey Ctrl+Shift+v by default). Prev/Next page
 --    through the legs; Follow goes back to the leg you are flying.
 --
 -- DCS has no documented call for "show this picture file in a window", so
@@ -164,7 +164,7 @@ return function(ctx)
     local vec = { was = false, note = nil, nextRow2 = 0 }   -- v1.21: vectors state seen last frame, last message
     local DEST_ROWS, DEST_MAX = 12, 36
     local MAPS_INDEX     = WORK_DIR .. "maps_index.txt"
-    M.KEY_DEFAULTS = { prev = "Ctrl+Shift+[", next = "Ctrl+Shift+]", map = "Ctrl+Shift+j" }   -- v1.21: map = show / hide
+    M.KEY_DEFAULTS = { prev = "Ctrl+Shift+[", next = "Ctrl+Shift+]", map = "Ctrl+Shift+v" }   -- v1.21: map = show / hide
 
     ------------------------------------------------------------
     -- helpers
@@ -561,13 +561,20 @@ return function(ctx)
     M.specialMissing = {}
     M.RELIEF = "*relief*"                    -- v1.53: "Terrain relief" on the Special page
     M.CHARTS = "*charts*"                    -- v1.54: "DCS charts" on the Special page
-    function M.specialRelief(th)
+    -- v1.56: "Automatic" chosen in the strip map Options overrides the Special page here too
+    local function specialRaw(th)
+        th = th or M.theatre()
+        if M.ingameFor and M.ingameFor(th) == M.AUTO_PICK then return nil end
         local t = ctx.sharedValue and ctx.sharedValue("stripMapSpecialTiles")
-        return type(t) == "table" and t[th or M.theatre()] == M.RELIEF
+        return type(t) == "table" and t[th] or nil
     end
-    function M.specialCharts(th)
-        local t = ctx.sharedValue and ctx.sharedValue("stripMapSpecialTiles")
-        return type(t) == "table" and t[th or M.theatre()] == M.CHARTS
+    function M.specialRelief(th) return specialRaw(th) == M.RELIEF end
+    function M.specialCharts(th) return specialRaw(th) == M.CHARTS end
+    -- v1.56 (Toni, 30 Dec): DCS charts / Terrain relief can be chosen in the strip map Options too
+    local function fileCount(list)
+        local n = 0
+        for _, e in ipairs(type(list) == "table" and list or {}) do if not e.special then n = n + 1 end end
+        return n
     end
     -- v1.54 (Toni, 27 Dec): DCS's own raster charts (the F10 map's Map-mode artwork on Normandy and Caucasus):
     -- the map's RasterCharts folder, found as the R1155 finds Radio.lua (rasterCharts.sup5 is in every one)
@@ -580,9 +587,21 @@ return function(ctx)
         M.chartsDirCache[th] = d or false
         return d
     end
+    -- v1.55: Automatic (nothing chosen for this map) with the map's charts there -> passed as a fallback
+    function M.chartsAutoFallback(th)
+        th = th or M.theatre()
+        local ig = M.ingameFor(th)
+        if ig and ig ~= M.AUTO_PICK then return false end                 -- a file, DCS charts or relief chosen in Options
+        if M.specialCharts(th) or M.specialRelief(th) or M.forcedFor(th) or M.noChartsFor[th] then return false end
+        return M.chartsDir(th) ~= nil
+    end
     function M.chartsWanted(th)
         th = th or M.theatre()
         local ig = M.ingameFor(th)
+        if ig == M.CHARTS then
+            if M.chartsDir(th) and not M.noChartsFor[th] then return true, "DCS charts chosen in the strip map Options" end
+            return false
+        end
         if ig and ig ~= M.AUTO_PICK then return false end
         if M.specialCharts(th) then
             if M.chartsDir(th) and not M.noChartsFor[th] then return true, "DCS charts chosen on the Special page" end
@@ -592,7 +611,7 @@ return function(ctx)
         if not M.chartsDir(th) then return false end
         if M.noTilesFor[th] then return true, "no map tiles cover the route" end
         local ok, list = pcall(M.mapChoices)
-        if ok and type(list) == "table" and #list == 0 then return true, "no map tiles for this map" end
+        if ok and type(list) == "table" and fileCount(list) == 0 then return true, "no map tiles for this map" end
         return false
     end
     -- v1.53 (Toni, 27 Dec): draw the relief map from the terrain? "Terrain relief" chosen for this map
@@ -609,6 +628,14 @@ return function(ctx)
     function M.reliefWanted(th)
         th = th or M.theatre()
         local ig = M.ingameFor(th)
+        if ig == M.RELIEF then
+            if M.reliefPossible() then return true, "Terrain relief chosen in the strip map Options" end
+            return false
+        end
+        if ig == M.CHARTS then                                   -- relief only when the charts failed
+            if M.noChartsFor[th] and M.reliefPossible() then return true, "DCS charts failed" end
+            return false
+        end
         if ig and ig ~= M.AUTO_PICK then return false end
         if M.specialRelief(th) then return true, "Terrain relief chosen on the Special page" end
         if M.forcedFor(th) then return false end
@@ -617,7 +644,7 @@ return function(ctx)
         if M.specialCharts(th) and M.chartsDir(th) and not M.noChartsFor[th] then return false end
         if M.noTilesFor[th] then return true, "no map tiles cover the route" end
         local ok, list = pcall(M.mapChoices)
-        if ok and type(list) == "table" and #list == 0 then return true, "no map tiles for this map" end
+        if ok and type(list) == "table" and fileCount(list) == 0 then return true, "no map tiles for this map" end
         return false
     end
     function M.specialFor(th)
@@ -657,7 +684,7 @@ return function(ctx)
     function M.forcedFor(th)
         th = th or M.theatre()
         local v = M.ingameFor(th)
-        if v == M.AUTO_PICK then return nil, "ingame" end
+        if v == M.AUTO_PICK or v == M.CHARTS or v == M.RELIEF then return nil, "ingame" end   -- v1.56: charts / relief
         if v then return v, "ingame" end
         local sp = M.specialFor(th)
         if sp then return sp, "special" end
@@ -670,7 +697,8 @@ return function(ctx)
         t[th] = (path and path ~= "") and path or nil
         ctx.saveConfig()
         log("strip map: map tiles for " .. (th ~= "" and th or "this map") .. ": " ..
-            ((t[th] == nil and "the Special page setting") or (t[th] == M.AUTO_PICK and "automatic") or t[th]) .. " (Options), saved")
+            ((t[th] == nil and "the Special page setting") or (t[th] == M.AUTO_PICK and "automatic")
+             or (t[th] == M.CHARTS and "DCS charts") or (t[th] == M.RELIEF and "Terrain relief") or t[th]) .. " (Options), saved")
     end
     -- the file the last build used ("" = none) and whether it was the chosen one
     function M.tilesInUse() return build.tilesPath or "", build.tilesForced == true end
@@ -732,7 +760,12 @@ return function(ctx)
         local hasForced = false
         for _, e in ipairs(list) do if forced and key(e.path) == key(forced) then hasForced = true end end
         if forced and not hasForced then list[#list + 1] = { path = forced, bounds = "", missing = not (lfs.attributes(forced, "mode") == "file") } end
+        -- v1.56 (Toni, 30 Dec): DCS charts (when the map has them) and Terrain relief (when the terrain can be read)
+        if M.chartsDir(th) then list[#list + 1] = { path = M.CHARTS, special = "DCS charts", order = 1, bounds = "" } end
+        local okR, canR = pcall(M.reliefPossible)
+        if okR and canR then list[#list + 1] = { path = M.RELIEF, special = "Terrain relief", order = 2, bounds = "" } end
         table.sort(list, function(a, b)
+            if (a.order or 9) ~= (b.order or 9) then return (a.order or 9) < (b.order or 9) end
             local ca, cb = a.cov or -1, b.cov or -1
             if ca ~= cb then return ca > cb end
             return baseName(a.path):lower() < baseName(b.path):lower()
@@ -753,10 +786,11 @@ return function(ctx)
         if build.chartsGeo then                              -- v1.54: DCS's raster charts
             a[#a + 1] = "--charts"; a[#a + 1] = build.chartsDir
             a[#a + 1] = "--charts-geo"; a[#a + 1] = build.chartsGeo
+            if build.chartsFallback then a[#a + 1] = "--charts-fallback" end     -- v1.55
         elseif build.reliefPath then                         -- v1.53: relief map from the terrain samples
             a[#a + 1] = "--relief"; a[#a + 1] = build.reliefPath
         elseif forced then a[#a + 1] = "--mbtiles-force"; a[#a + 1] = forced end
-        if not divert and not build.reliefPath and not build.chartsGeo then    -- v1.53: not for relief / charts
+        if not divert and not build.reliefPath and (not build.chartsGeo or build.chartsFallback) then   -- v1.53: not for relief / charts
             a[#a + 1] = "--maps-index"; a[#a + 1] = MAPS_INDEX
         end
         if divert then
@@ -940,9 +974,13 @@ return function(ctx)
             log("strip map: building (" .. tostring(reason) .. "), " .. #route.wps .. " waypoints, group " .. tostring(route.group))
         end
         -- v1.53 (Toni, 27 Dec): relief map - read the terrain first (a few frames), then start the helper
-        build.reliefPath, build.reliefJob, build.chartsGeo, build.chartsDir = nil, nil, nil, nil
+        build.reliefPath, build.reliefJob, build.chartsGeo, build.chartsDir, build.chartsFallback = nil, nil, nil, nil, nil
         local th = M.theatre()
         local wantC, whyC = M.chartsWanted(th)                -- v1.54: DCS charts first (a grid of 576 points, instant)
+        -- v1.55 (Toni, 27 Dec, Falklands: "no map tiles" with 19 files for other maps): on Automatic the charts go
+        -- along as a fallback - the helper uses them only when no tile file covers the route (route and divert)
+        local fallbackC = false
+        if not wantC and M.chartsAutoFallback(th) then wantC, whyC, fallbackC = true, "fallback when no tile file covers the route", true end
         if wantC then
             local Rf = loadModule("Relief.lua")
             local Rm = Rf and Rf({ log = log })
@@ -956,7 +994,7 @@ return function(ctx)
                 if ok then geo, err = a, b else err = tostring(a) end
             end
             if geo then
-                build.chartsGeo, build.chartsDir = geo, M.chartsDir(th)
+                build.chartsGeo, build.chartsDir, build.chartsFallback = geo, M.chartsDir(th), fallbackC
                 log("strip map: DCS charts for " .. (th ~= "" and th or "this map") .. " (" .. tostring(whyC) .. ") from " .. tostring(build.chartsDir))
                 M.launchBuild(kind)
                 return
@@ -1111,11 +1149,11 @@ return function(ctx)
                 build.message = "Maps ready: " .. tostring(s.message or "")
                 build.tiles = s.tilesnote
                 build.tilesPath, build.tilesForced = s.tiles or "", s.tilesforced == "1"   -- v1.20 (Options)
-                if build.chartsGeo and not tostring(s.tilesnote or ""):find("^DCS charts") then
+                if build.chartsGeo and not build.chartsFallback and not tostring(s.tilesnote or ""):find("^DCS charts") then
                     M.noChartsFor[M.theatre()] = true                     -- v1.54: charts failed -> relief / tiles next
                     log("strip map: DCS charts failed (" .. tostring(s.tilesnote) .. ") - the next build goes without them")
                     buildDueAt = buildDueAt or (now() + 1)
-                elseif (s.tiles or "") == "" and not build.reliefPath and not build.chartsGeo and not M.noTilesFor[M.theatre()]
+                elseif (s.tiles or "") == "" and not build.reliefPath and (not build.chartsGeo or build.chartsFallback) and not M.noTilesFor[M.theatre()]
                     and (M.reliefPossible() or M.chartsDir(M.theatre())) then
                     M.noTilesFor[M.theatre()] = true                      -- v1.53: Automatic -> relief next time
                     log("strip map: no map tiles covered the route - the next build uses DCS charts or the relief map")

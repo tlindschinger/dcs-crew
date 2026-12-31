@@ -58,7 +58,7 @@ e3.frames(6)
 check("... not again in the same mission", len(warned(e3)) == 1)
 e3.run("HANDLER.onMissionLoadEnd()"); e3.frames(4)
 check("... once more in the next mission", len(warned(e3)) == 2)
-e3.press("Ctrl+Shift+n"); e3.frames(1.2)
+e3.press("Ctrl+v"); e3.frames(1.2)
 check("crew window line", "Old Scripts\\DCSCrew folder found - delete it" in e3.text())
 
 print("== 4. Change check skips Python\\")
@@ -89,7 +89,7 @@ DCS.getPlayerUnit = function() return 12 end
 rawset(Export, "LoCoordsToLatLong", function(x, z) local a, b = LL(x, z); return {latitude = a, longitude = b} end)''')
     e.frames(2)
     e.run("HANDLER.onMissionLoadEnd(); TYPE = 'F-16C_50'"); e.frames(2)
-    e.press("Ctrl+Shift+j"); e.frames(2)
+    e.press("Ctrl+Shift+v"); e.frames(2)
     # v1.36: with the bundled Python the build first goes to the helper (re)started at build start;
     # after its 20 s start time-out the hook launches Python itself with the list below
     e.frames(22)

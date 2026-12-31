@@ -129,7 +129,7 @@ def choose(label):
     else: NAV["hl"] = k
     return True
 def back(): key("s", 0.6); NAV["hl"] = NAV["stack"].pop() if NAV["stack"] else 0
-e.press("Ctrl+Shift+n"); e.frames(0.5)
+e.press("Ctrl+v"); e.frames(0.5)
 top = buttons()
 # v1.32: "Control - Level Flt" is 19 characters - the wheel (15) shows "Control Lvl Flt" (CREW_TEXT.wheelName)
 check(f"top level: {top}", top == ["Nav Updates", "DCT Marker", "DCT Waypoint", "Hover", "Control Lvl Flt", "Nearest", "Radio", "Status", "Settings"])

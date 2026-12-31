@@ -157,7 +157,7 @@ def build():
     cols = [D.COLS[i] for i in range(1, len(D.COLS) + 1)]
     terrains = [D.TERRAINS[i] for i in range(1, len(D.TERRAINS) + 1)]
     cdata = [("TITLE", "DCSCrew"),
-             ("KEYS_HELP", "Keys: Ctrl/Shift/Alt + key, e.g. Ctrl+Shift+n (names: DCS World\\dxgui\\bind\\KeyNames.txt). "
+             ("KEYS_HELP", "Keys: Ctrl/Shift/Alt + key, e.g. Ctrl+v (names: DCS World\\dxgui\\bind\\KeyNames.txt). "
                            "Window also opens the crew menu. Menu keys may be one key (w)."),
              ("KEYS_HELP2", "Aircraft rows: empty = as All aircraft, none = no key; Control empty = Ctrl+Shift+a. "
                             "Other aircraft: no DCSCrew crew."),

@@ -120,6 +120,8 @@ lua.execute("Terrain = nil")
 p2, why = Rm.writeGeo(pts, "Other", work)
 check("no terrain module: nil and a reason", p2 is None and "terrain" in str(why))
 
+import shutil
+src_pre = open(os.path.join(SM, "StripMap.lua"), encoding="utf-8").read()
 print("== 5. stripmap.py --charts")
 csv = work + "route.csv"
 open(csv, "w").write("GroupName,WaypointNumber,DCS_X,DCS_Z,Latitude,Longitude,Name,Speed_kts,Alt_m,MagVar\n"
@@ -133,7 +135,7 @@ st = open(os.path.join(out, "status.txt")).read()
 print("    " + [l for l in st.splitlines() if l.startswith("message=")][0])
 check("state ok, ', DCS charts', tilesnote DCS charts", "state=ok" in st and ", DCS charts" in st and "tilesnote=DCS charts" in st)
 check("no maps index for a charts build", not os.path.exists(idx))
-import shutil; shutil.copy(work + "charts_t.geo", work + "charts_u.geo")
+shutil.copy(work + "charts_t.geo", work + "charts_u.geo")
 r = subprocess.run([sys.executable, os.path.join(SM, "stripmap.py"), "--csv", csv, "--out", out + "2", "--build", "4",
                     "--theatre", "Test", "--charts", work + "nothing", "--charts-geo", work + "charts_u.geo"],
                    capture_output=True, text=True, timeout=120, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
@@ -141,7 +143,32 @@ st2 = open(os.path.join(out + "2", "status.txt")).read()
 print("    " + " | ".join(l for l in st2.splitlines() if l.startswith(("state=", "message=", "tilesnote="))))
 check("no chart tiles: 'DCS charts failed' in the tiles note, the build still made", "state=ok" in st2 and "DCS charts failed" in st2)
 
+print("== 5b. v1.55 Automatic: --charts-fallback - charts only when no tile file covers the route (Toni, Falklands)")
+shutil.copy(work + "charts_t.geo", work + "charts_v.geo")
+emptyd = work + "nomaps"; os.makedirs(emptyd, exist_ok=True)
+r = subprocess.run([sys.executable, os.path.join(SM, "stripmap.py"), "--csv", csv, "--out", out + "3", "--build", "5",
+                    "--theatre", "Test", "--mbtiles-dir", emptyd, "--charts", rc, "--charts-geo", work + "charts_v.geo",
+                    "--charts-fallback", "--kind", "divert"],
+                   capture_output=True, text=True, timeout=120, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+st3 = open(os.path.join(out + "3", "status.txt")).read()
+print("    " + " | ".join(l for l in st3.splitlines() if l.startswith(("state=", "tilesnote="))) + (r.stderr[-300:] if "state=ok" not in st3 else ""))
+check("no tile file covers it (a divert map): the charts, tiles note 'DCS charts (no tile file covers the route)', the 32 m 'ag' left out noted",
+      "state=ok" in st3 and "tilesnote=DCS charts (no tile file covers the route)" in st3 and "32 m tiles left out" in st3)
+# a tile file that covers the route: the charts are not used (and not made)
+import charts as C2
+cover = emptyd + "/cover.mbtiles"
+shutil.copy(charts.build_mbtiles(rc, work + "charts_t.geo"), cover)
+shutil.copy(work + "charts_t.geo", work + "charts_w.geo")
+r = subprocess.run([sys.executable, os.path.join(SM, "stripmap.py"), "--csv", csv, "--out", out + "4", "--build", "6",
+                    "--theatre", "Test", "--mbtiles-dir", emptyd, "--charts", rc, "--charts-geo", work + "charts_w.geo", "--charts-fallback"],
+                   capture_output=True, text=True, timeout=120, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+st4 = open(os.path.join(out + "4", "status.txt")).read()
+check("a tile file covers it: that file, no charts made", "state=ok" in st4 and "cover.mbtiles" in st4 and "DCS charts" not in st4
+      and not os.path.exists(work + "charts_w.mbtiles"))
+
 print("== 6. The hook and the Special page (static)")
+check("v1.55 StripMap.lua: Automatic passes the charts as a fallback (--charts-fallback), maps index kept",
+      "function M.chartsAutoFallback" in src_pre and '"--charts-fallback"' in src_pre and "(not build.chartsGeo or build.chartsFallback)" in src_pre)
 src = open(os.path.join(SM, "StripMap.lua"), encoding="utf-8").read()
 check("StripMap.lua: *charts*, chartsWanted (Special page; Automatic with no tile file, before relief)",
       'M.CHARTS = "*charts*"' in src and "function M.chartsWanted" in src and "if M.chartsWanted(th) then return false end" in src)

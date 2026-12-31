@@ -85,7 +85,7 @@ for t in ["30", "abc", "25 mc", "550 kc", "", "4250 xx"]:
     check(f"'{t}' rejected ({r[1]})", r[0] is None and r[1])
 
 print("== 2. Window box: type 4250, Enter -> band switch + coarse/fine, back in pilot seat")
-hook.execute("WINDOW.hot['Ctrl+Shift+n'](); frames(0.5)")
+hook.execute("WINDOW.hot['Ctrl+v'](); frames(0.5)")
 check("R1155 row in the window", hook.eval("WINDOW.MenuBox.EditFreq ~= nil and WINDOW.MenuBox.BtnTune.text == 'Tune'"))
 hook.execute("WINDOW.MenuBox.EditFreq:setFocused(true)")
 check("box locks the keyboard while typing", hook.eval("LOCKED") == True)
