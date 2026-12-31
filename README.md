@@ -1,52 +1,13 @@
 # DCSCrew
 
-**AI crew members and strip maps for DCS World.**
+One DCS World mod with AI crews for several aircraft. Version 1.00 merges two mods:
 
-DCSCrew is a free mod that gives selected DCS aircraft a voiced AI navigator or copilot, and gives every aircraft a pre-GPS style strip map. The crew does what a navigator or copilot did before moving maps: steering calls along your route, tuning the radios, watching the engine and flight limits, and working out a diversion when plans change. You give orders through a radial wheel, as with Jester or George.
+- DH.98 Mosquito navigator, from MosquitoCrew v0.44
+- UH-1H copilot and crew chief, from HueyCrew v0.02
 
-## Aircraft and crews
+v1.08 adds a Mi-8MTV2 copilot and flight engineer (new, ported from the UH-1H). v1.10 adds an OH-6A Cayuse copilot (community mod, ported from the UH-1H). In v1.11 the OH-6A copilot can take control (altitude, wings level, yaw damper); v1.12 smooths that autopilot, in v1.13 it is faster and holds the collective too, v1.14 puts that collective hold on the OH-6A's own collective axis, v1.15 trims its texts and adds a "level it out" clip, and v1.16 adds a "too slow" clip. v1.16 also makes the Mosquito Bomb Run stay on the target you're steering to, and in v1.17 the Mosquito navigator says "Radio is warming up, stand-by." while the T1154 warms up. v1.18 tidies the crew window for all aircraft. v1.19 lets Mosquito F10 marks count as targets with the word inside and picks the best-named target mark first; the helicopter LZ brief gives QNH in mmHg too. v1.20 brings strip maps to any aircraft, with leg keys and an Options panel, and adds a Mi-8 "270 litres" fuel call. In v1.21 radar vectors need an ATC contact instead of a radio on the field's frequency, in every aircraft, and the strip map gets Divert and Request vectors for any aircraft. v1.22 fixes the ATC contact for fields that DCS names by their radio callsign. v1.23 moves the mod to `Mods\Services\DCSCrew` (DCS Options > Special page, bundled Python), runs the crew on a multiplayer client, makes the wheel the only crew menu, adds QFE in mmHg to radar vectors and cumulative times to the strip map.
 
-| Aircraft | Crew | Highlights |
-| --- | --- | --- |
-| Mosquito FB Mk VI | Navigator | Navigation calls, R1155 / T1154 radios, bomb run with corrections and a "bombs away" call when the bombs actually drop, impact report, engine limit and engine failure calls, altitude and wings-level hold, fuel and tank reports |
-| UH-1H Huey | Copilot and crew chief | Navigation, radios, approach and hover calls, limit calls, drift calls from the crew chief, LZ brief |
-| Mi-8MTV2 | Copilot and flight engineer | Navigation, R-863 / R-828 / Jadro / ARK-9 / ARK-UD radios, approach and hover calls, limit calls, fuel readouts |
-| OH-6A Cayuse (community mod) | Copilot | Navigation, UHF / FM / ADF radios, limit calls, altitude and wings-level hold |
-| SA342 Gazelle (M, L, Mistral, Minigun) | Copilot | Navigation, radios, NADIR entry, hover hold, level-flight hold, Follow Viviane / Athos |
-| Any other aircraft | No crew | Strip map with your route, Refold/Divert maps, stopwatch, radar vectors |
-
-Every crew speaks its calls aloud and shows them as text. The crew can be switched off per aircraft on the DCS Options > Special > DCSCrew page.
-
-## Features
-
-- **Strip maps for any aircraft**: a per-leg, track-up strip map with minute marks for watch-map-ground navigation, built from your mission route (or the F10 route tool's "New route" in a dynamic slot). Map choices: your own MBTiles files, the map's own DCS charts (the F10 map's artwork, no download needed), or a terrain relief map with contours, towns and airfields drawn from DCS's terrain.
-- **Diversions**: Refold/Divert draws a new strip map from your position to the nearest airfields or ships; in crew aircraft the crew handles it.
-- **Radar vectors**: call ATC (or a ship with a helideck) on the radio, then request vectors; a simulated controller brings you to a 3-mile final with headings, distances and QFE.
-- **Crew calls**: steering and turn cues, limits (torque, temperatures, overboost, overspeed), drift and hover calls, LZ briefs, fuel states.
-- **Taking control**: in the Mosquito, OH-6A and Gazelle the crew can hold altitude and wings level; the Gazelle copilot will hover for you.
-- **Mission bridge**: in single player and on your own server, F10 map marks, flares, DF beacons and hit / gunfire calls.
-- **Multiplayer**: the crew and strip map also run as a client on other servers (without the mission bridge).
-
-## Installation
-
-1. Download the latest zip from [Releases](../../releases).
-2. Copy its two folders, `Mods` and `Scripts`, into `Saved Games\DCS\` (merge with the folders already there). Nothing in the DCS game folder is changed.
-3. Double-click `Mods\Services\DCSCrew\Set up autoexec.cfg for DCSCrew.bat` once. It adds the two entries the mission bridge needs to `Config\autoexec.cfg`, keeps your own entries and makes a backup first.
-4. Start DCS. Settings are on DCS Options > Special > DCSCrew.
-
-Default keys: **Ctrl+V** opens the crew window and wheel, **Ctrl+Shift+V** opens the strip map. Both can be changed.
-
-The strip map uses the Python that comes with DCSCrew. Only if it doesn't run on your PC, use `Install Python for DCSCrew.bat` in the same folder.
-
-## Manual
-
-The full manual (`DCSCrew_Manual_1.0.docx`) covers every menu, call and setting per aircraft, plus troubleshooting. `Saved Games\DCS\Logs\DCSCrew.log` shows what DCSCrew is doing; please attach it when you report a problem.
-
-## Licence
-
-DCSCrew is free for personal, non-commercial use with DCS World. Do not sell it or include it with paid products. It is not affiliated with Eagle Dynamics or with the developers of the aircraft modules. Third-party parts keep their own licences: the MIST scripting library, the crew voices made with ElevenLabs text to speech, and a portable Python 3.12 with Pillow. Map tile files you add are subject to the terms of their source.
-
-## Version history
+It runs one hook with a shared core and a profile for each aircraft. Each aircraft should behave as it did in its old mod. Nothing here has been tested in DCS yet; the offline tests in `test/` pass, but they use stand-ins for DCS functions.
 
 ## v1.57 (built 30 Dec; not yet tested in DCS)
 
