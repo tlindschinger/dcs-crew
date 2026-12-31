@@ -63,6 +63,7 @@ D.DEFAULTS = {
     hotkey = "Ctrl+v", stripMapHotkey = "Ctrl+Shift+v", stripMapKeyPrev = "Ctrl+Shift+[",
     stripMapKeyNext = "Ctrl+Shift+]", autopilotHotkey = "Ctrl+Shift+a",
     navKeyPrev = "a", navKeyNext = "d", navKeyBack = "s", navKeySelect = "w",
+    crosshairHotkey = "Alt+v",   -- v1.58 (Toni, 31 Dec): nil = this default, "" = off
 }
 
 -- does the page have this cell?
@@ -498,9 +499,13 @@ function D.setTile(store, id, text)
 end
 
 -- v1.24: the F10 crosshair key (Common\Waypoint; one for all aircraft, top-level
--- crosshairHotkey, default none). A hotkey like the window key (needs a modifier); "" = off
+-- crosshairHotkey, default Alt+v since v1.58). A hotkey like the window key (needs a modifier); "" = off
 D.XHAIR_KEY = "xhairKey"
-function D.xhair(store) return tostring((store or {}).crosshairHotkey or "") end
+function D.xhair(store)
+    local v = (store or {}).crosshairHotkey
+    if v == nil then v = D.DEFAULTS.crosshairHotkey end
+    return tostring(v)
+end
 function D.setXhair(store, text, chk)
     local v = trim(text)
     if v == "" or v:lower() == "none" then store.crosshairHotkey = ""; return true end

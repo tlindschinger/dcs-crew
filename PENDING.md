@@ -2199,3 +2199,22 @@ only, from the v1.43 key-list log.  4. OH-6A ADF: documented; copilot bearing ca
   waypoints, e.g. Toni's Rotary-6) stopped there with "no route". MissionRoute.lua routeText: such a group now
   takes the fallback too (the aircraft's own route if Export gives one, else the saved "New route");
   ClientWorld mist.getGroupRoute (crew scripts) likewise. Manual 5.6. Test: stripmap_any (v1.57).
+
+## v1.58 (BUILT 31 Dec)
+
+- F10 point key: default Alt+v (Toni, 31 Dec). No crosshairHotkey in DCSCrewConfig.lua = Alt+v;
+  an empty value ("") = off. Special page shows Alt+v. Manual 4.5 / 5.4 / key table.
+  Tests: special_page, waypoint_box (v1.58).
+- README.md: description only; the version history is in CHANGELOG.md (release notes go there now).
+- Strip map destination list (Divert / Request vectors): clicks were missed or needed several tries.
+  The list was refreshed once a second (Follow) and every refresh set each row's text and visibility
+  again, which resets the button's hover / pressed state. Rows are now set only when they change, and
+  the Follow refresh pauses while the list is open. Test: stripmap_any (v1.58).
+- Windows Defender removed the GitHub zip as a trojan (Toni, 31 Dec). Cause: the two .bat files ran
+  PowerShell with -ExecutionPolicy Bypass (autoexec: Invoke-Expression of its own text; Install Python:
+  Invoke-WebRequest of an .exe). Now no PowerShell at all:
+  - "Set up autoexec.cfg for DCSCrew.bat" runs Common\Tools\setup_autoexec.py (new) with the bundled
+    Python (-I -B), else py -3, else shows the lines to add by hand. Same logic as before (registry Saved
+    Games folder, DCS + DCS.openbeta, .bak / .bakN, adds only what is missing, keeps line ends, no BOM).
+  - "Install Python for DCSCrew.bat": winget only; without winget it opens the python.org download page.
+  Tests: layout (runs setup_autoexec.py on sample files), python_bundle (v1.58).

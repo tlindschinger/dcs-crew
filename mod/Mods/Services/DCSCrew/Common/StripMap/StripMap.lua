@@ -2083,15 +2083,26 @@ return function(ctx)
             local b = destBox["DestItem" .. r]
             local e = rows[(dv.page - 1) * DEST_ROWS + r]
             if b then
-                if e then
-                    b:setText(dv.step == "runway" and runwayLine(e) or destLine(e)); b:setVisible(true)
-                else b:setVisible(false) end
+                -- v1.58 (Toni, 31 Dec: clicks missed in the list): only touch a row whose text or
+                -- visibility changed. setText / setVisible on every refresh (once a second with Follow)
+                -- reset the button's hover / pressed state, so a click across a refresh was lost.
+                local text = e and (dv.step == "runway" and runwayLine(e) or destLine(e)) or false
+                dv.shown = dv.shown or {}
+                if dv.shown[r] ~= text then
+                    dv.shown[r] = text
+                    if text then b:setText(text); b:setVisible(true) else b:setVisible(false) end
+                end
             end
         end
         if destBox.BtnDestMore then
             local more = destPages(dv) > 1
-            destBox.BtnDestMore:setVisible(more)
-            if more then destBox.BtnDestMore:setText(string.format("More... (page %d/%d)", dv.page, destPages(dv))) end
+            local text = more and string.format("More... (page %d/%d)", dv.page, destPages(dv)) or false
+            dv.shown = dv.shown or {}
+            if dv.shown.more ~= text then
+                dv.shown.more = text
+                destBox.BtnDestMore:setVisible(more)
+                if more then destBox.BtnDestMore:setText(text) end
+            end
         end
         if destBox.DestInfo then
             local lines = {}
@@ -2335,7 +2346,8 @@ return function(ctx)
             lastPoll = t
             pollBuild()
         end
-        if not hidden and view.follow and t - lastFollow >= FOLLOW_S then
+        -- v1.58: not while the destination list is open (nothing in it follows the aircraft; see refreshDest)
+        if not hidden and view.follow and not destView and t - lastFollow >= FOLLOW_S then
             lastFollow = t
             M.refresh()
         end

@@ -403,6 +403,12 @@ check("title / info", sm(e, "DestBox.LblDest.text").startswith("Divert:") and "f
 check("row 1: only Back + Close; row 2 hidden", sm(e, "MapBox.BtnOptions.text") == "Back" and sm(e, "MapBox.BtnPrev.visible") is False
       and sm(e, "MapBox.BtnDivert.visible") is False and sm(e, "MapBox.BtnVectors.visible") is False and sm(e, "MapBox.LblRow2.visible") is False)
 check("More... page 1/2", sm(e, "DestBox.BtnDestMore.visible") is True and sm(e, "DestBox.BtnDestMore.text") == "More... (page 1/2)")
+# v1.58: rows are not set again while the list stays open (a refresh reset the button's pressed state)
+e.run("""SETS = 0; local b = SMWINDOW.DestBox.DestItem1; local o1, o2 = b.setText, b.setVisible
+  b.setText = function(...) SETS = SETS + 1; return o1(...) end
+  b.setVisible = function(...) SETS = SETS + 1; return o2(...) end""")
+e.frames(5)
+check("v1.58: list open 5 s: row 1 not set again", e.ev("SETS") == 0 and items(e)[0].startswith("Kobuleti"))
 e.run("SMWINDOW.DestBox.BtnDestMore:click()"); e.frames(0.1)
 check("page 2: rows 13, 14", len(items(e)) == 2 and items(e)[0].startswith("Site 13") and sm(e, "DestBox.BtnDestMore.text") == "More... (page 2/2)")
 e.run("SMWINDOW.DestBox.BtnDestMore:click()"); e.frames(0.1)

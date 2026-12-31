@@ -57,60 +57,72 @@ _hook = open(os.path.join(HOOKS, "DCSCrew_hook.lua"), encoding="utf-8").read()
 check("v1.23: the hook is a small loader (< 200 lines, runs Common\\DCSCrew_loader.lua)",
       _hook.count("\n") < 200 and "DCSCrew_loader.lua" in _hook and "setUserCallbacks(" not in _hook.split("----------------------------------------------------------------")[-1])
 
-# v1.39 (Toni, 18 Dec): the autoexec.cfg set-up .bat (static checks; it runs on Windows only)
+import re as _re
+_re_bad = _re.compile(r"powershell|invoke-|downloadfile|bitsadmin|certutil|-encodedcommand", _re.I)
+# v1.39 (Toni, 18 Dec): the autoexec.cfg set-up .bat. v1.58 (Toni, 31 Dec: Defender removed the GitHub zip as a
+# trojan): no PowerShell any more; the .bat runs Common\Tools\setup_autoexec.py with the bundled Python
 _bat = open(os.path.join(S, "Set up autoexec.cfg for DCSCrew.bat"), "rb").read()
 _bt = _bat.decode("ascii")
-_ps = _bt[_bt.rindex("#== PowerShell =="):]
 check("v1.39: autoexec .bat: ASCII, CRLF only", b"\r\n" in _bat and _bat.count(b"\n") == _bat.count(b"\r\n"))
-check("v1.39: autoexec .bat: the PowerShell part starts at its marker (the cmd line builds it from two halves)",
-      _bt.count("#== PowerShell ==") == 1 and "'#== Power' + 'Shell =='" in _bt)
-check("v1.39: autoexec .bat: Saved Games known folder (shell:SavedGames, then the registry), DCS and DCS.openbeta",
-      "shell:SavedGames" in _ps and "4C5C32FF-BB9D-43B0-B5B4-2D72E54EAAA4" in _ps and "'DCS', 'DCS.openbeta'" in _ps)
-check("v1.40: autoexec .bat: needs userhooks in allow_unsafe_api and server in allow_dostring_in (no mission), "
-      "adds with table.insert, backs up to .bak (numbered if taken), no BOM, waits for a key",
-      "list = 'allow_unsafe_api';  value = 'userhooks'" in _ps and "list = 'allow_dostring_in'; value = 'server'" in _ps
-      and "'mission'" not in _ps and "table.insert(net." in _ps and '"$file.bak"' in _ps and "UTF8Encoding($false)" in _ps
-      and "pause >nul" in _bt and "Restart DCS" in _ps)
-# v1.40: the .bat's reader (PowerShell regexes, run here with Python's re: same syntax) and the Lua it appends
-import re as _re
-def _allowed(text):
-    code = "\n".join(_re.sub(r"--.*$", "", l) for l in _re.split(r"\r?\n", text))
-    f = set()
-    for l in ("allow_unsafe_api", "allow_dostring_in"):
-        for b in _re.finditer(l + r"\s*=\s*\{([^}]*)\}", code):
-            for v in _re.finditer(r"[\"']([A-Za-z0-9_]+)[\"']", b.group(1)): f.add(l + "/" + v.group(1).lower())
-        for v in _re.finditer(r"table\.insert\s*\(\s*net\." + l + r"\s*,\s*[\"']([A-Za-z0-9_]+)[\"']", code):
-            f.add(l + "/" + v.group(1).lower())
-    return f
-for _pat in ("$code = (($text -split \"`r?`n\") | ForEach-Object { $_ -replace '--.*$', '' }) -join \"`n\"",
-             "$l + '\\s*=\\s*\\{([^}]*)\\}'", "'[\"'']([A-Za-z0-9_]+)[\"'']'",
-             "'table\\.insert\\s*\\(\\s*net\\.' + $l + '\\s*,\\s*[\"'']([A-Za-z0-9_]+)[\"'']'"):
-    check("v1.40: autoexec .bat reader as mirrored here: " + _pat[:40], _pat in _ps)
-TONI = 'if not net then net = {} end\nnet.allow_unsafe_api = { "userhooks", }\nnet.allow_dostring_in = { "server", }\n'
-check("v1.40: Toni's autoexec.cfg (both lists) -> nothing missing",
-      _allowed(TONI) >= {"allow_unsafe_api/userhooks", "allow_dostring_in/server"})
-check("v1.40: commented-out server, old call form -> server missing",
-      "allow_dostring_in/server" not in _allowed('net.allow_dostring_in = { -- "server",\n}\nnet.allow_dostring_in("server")'))
+check("v1.58: no .bat in the mod uses PowerShell, Invoke-* or a download",
+      not [f for f in os.listdir(S) if f.lower().endswith(".bat") and
+           _re_bad.search(open(os.path.join(S, f), encoding="ascii").read())])
+check("v1.58: autoexec .bat runs setup_autoexec.py with the bundled Python (isolated), then py -3, else shows the lines; waits for a key",
+      r'set "SCRIPT=%HERE%Common\Tools\setup_autoexec.py"' in _bt and r'set "PY=%HERE%Python\python.exe"' in _bt
+      and '"%PY%" -I -B "%SCRIPT%" --from "%HERE%."' in _bt and 'py -3 -I -B "%SCRIPT%"' in _bt
+      and 'table.insert(net.allow_dostring_in, "server")' in _bt and "pause >nul" in _bt)
+_labels = set(_re.findall(r"^:(\w+)", _bt, _re.M)); _gotos = set(_re.findall(r"goto :?(\w+)", _bt, _re.I)) - {"eof"}
+check("v1.58: autoexec .bat: every goto has its label, parentheses balanced",
+      _gotos <= _labels and _bt.count("(") == _bt.count(")"))
+import subprocess as _sp, tempfile as _tf, shutil as _sh
 import lupa.lua51 as _L
-def _append(text, missing):     # what the .bat writes (its $add lines)
-    add = "-- added by DCSCrew (Set up autoexec.cfg for DCSCrew.bat)\nif not net then net = {} end\n"
-    for l, v in missing:
-        add += 'if type(net.' + l + ') ~= "table" then net.' + l + ' = {} end\ntable.insert(net.' + l + ', "' + v + '")\n'
-    return text + add
-check("v1.40: the .bat's added lines are what the PowerShell writes",
-      "'-- added by DCSCrew (Set up autoexec.cfg for DCSCrew.bat)' + $nl" in _ps and "'if not net then net = {} end' + $nl" in _ps
-      and "'if type(net.' + $m.list + ') ~= \"table\" then net.' + $m.list + ' = {} end' + $nl" in _ps
-      and "'table.insert(net.' + $m.list + ', \"' + $m.value + '\")' + $nl" in _ps)
-for _name, _text in (("empty file", ""), ("only export allowed", 'net = { allow_dostring_in = { "export" } }\n'),
-                     ("Toni's file without server", 'if not net then net = {} end\nnet.allow_unsafe_api = { "userhooks", }\nnet.allow_dostring_in = { "mission", }\n')):
-    _miss = [(l, v) for l, v in (("allow_unsafe_api", "userhooks"), ("allow_dostring_in", "server")) if l + "/" + v not in _allowed(_text)]
-    _new = _append(_text, _miss)
-    _lr = _L.LuaRuntime(); _lr.execute(_new)
-    _vals = lambda l: list(_lr.eval("net." + l + " or {}").values())
-    check("v1.40: .bat on " + _name + ": runs as Lua, both lists hold their value, others kept, reader then happy",
-          "userhooks" in _vals("allow_unsafe_api") and "server" in _vals("allow_dostring_in")
-          and ("export" not in _text or "export" in _vals("allow_dostring_in")) and ("mission" not in _text or "mission" in _vals("allow_dostring_in"))
-          and _allowed(_new) >= {"allow_unsafe_api/userhooks", "allow_dostring_in/server"})
+_SCR = os.path.join(S, "Common", "Tools", "setup_autoexec.py")
+check("v1.58: setup_autoexec.py is there", os.path.isfile(_SCR))
+def _run(sg):
+    return _sp.run([sys.executable, "-I", "-B", _SCR, "--saved-games", sg], capture_output=True, text=True, timeout=60)
+def _vals(text, l):
+    lr = _L.LuaRuntime(); lr.execute(text); return list(lr.eval("net." + l + " or {}").values())
+TONI = 'if not net then net = {} end\nnet.allow_unsafe_api = { "userhooks", }\nnet.allow_dostring_in = { "server", }\n'
+for _name, _text, _changed in (
+        ("missing file", None, True), ("empty file", "", True),
+        ("only export allowed", 'net = { allow_dostring_in = { "export" } }\n', True),
+        ("Toni's file without server", 'if not net then net = {} end\r\nnet.allow_unsafe_api = { "userhooks", }\r\nnet.allow_dostring_in = { "mission", }\r\n', True),
+        ("commented-out server, old call form", 'net.allow_unsafe_api = { "userhooks" }\nnet.allow_dostring_in = { -- "server",\n}\nnet.allow_dostring_in("server")\n', None),
+        ("Toni's autoexec.cfg (both lists)", TONI, False)):
+    _sg = _tf.mkdtemp(); os.makedirs(os.path.join(_sg, "DCS", "Config"))
+    _f = os.path.join(_sg, "DCS", "Config", "autoexec.cfg")
+    if _text is not None: open(_f, "wb").write(_text.encode())
+    if _name.startswith("commented"):   # not valid Lua: only the reader is checked
+        sys.dont_write_bytecode = True      # no __pycache__ in the mod tree
+        _sys = __import__("importlib.util").util
+        _spec = _sys.spec_from_file_location("sa", _SCR); _m = _sys.module_from_spec(_spec); _spec.loader.exec_module(_m)
+        check("v1.58: " + _name + " -> server missing", "allow_dostring_in/server" not in _m.allowed(_text))
+        _sh.rmtree(_sg); continue
+    _r = _run(_sg); _new = open(_f, "rb").read().decode()
+    _bak = os.path.isfile(_f + ".bak")
+    ok = _r.returncode == 0 and "userhooks" in _vals(_new, "allow_unsafe_api") and "server" in _vals(_new, "allow_dostring_in")
+    ok = ok and ("export" not in (_text or "") or "export" in _vals(_new, "allow_dostring_in"))
+    ok = ok and ("mission" not in (_text or "") or "mission" in _vals(_new, "allow_dostring_in"))
+    if _changed:
+        ok = ok and _new.startswith(_text or "") and _bak == (_text is not None) and not _new.startswith("\ufeff")
+        ok = ok and ("\r\n" in _new) == ("\r\n" in (_text or "\r\n"))     # keeps the file's line ends (new: CRLF)
+    else:
+        ok = ok and _new == _text and not _bak and "nothing changed" in _r.stdout
+    _r2 = _run(_sg)
+    ok = ok and open(_f, "rb").read().decode() == _new and "nothing changed" in _r2.stdout   # safe to run twice
+    check("v1.58: setup_autoexec.py on " + _name + ": valid Lua, both values, others kept, backup, run twice = no change", ok)
+    if not ok: print(_r.stdout, _r.stderr, repr(_new))
+    _sh.rmtree(_sg)
+_sg = _tf.mkdtemp(); os.makedirs(os.path.join(_sg, "DCS", "Config")); os.makedirs(os.path.join(_sg, "DCS.openbeta"))
+_f = os.path.join(_sg, "DCS", "Config", "autoexec.cfg"); open(_f, "w").write("x = 1\n"); open(_f + ".bak", "w").write("old")
+_r = _run(_sg)
+check("v1.58: DCS and DCS.openbeta both done; .bak taken -> .bak1",
+      os.path.isfile(_f + ".bak1") and open(_f + ".bak").read() == "old"
+      and os.path.isfile(os.path.join(_sg, "DCS.openbeta", "Config", "autoexec.cfg")))
+_sh.rmtree(_sg)
+_sg = _tf.mkdtemp(); _r = _run(_sg)
+check("v1.58: no DCS folder -> says so, exit 1", _r.returncode == 1 and "No DCS folder found" in _r.stdout)
+_sh.rmtree(_sg)
 
 check("v1.23: no __pycache__ in the mod tree", not [d for d, ds, _ in os.walk(MODTOP) if "__pycache__" in ds])
 

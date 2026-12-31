@@ -5,6 +5,14 @@ shared core; each aircraft has a profile with its own crew script, modules and
 sounds. The behaviour in each aircraft is the same as in the old mod.
 Not yet tested in DCS (the offline tests in the repository pass).
 
+## v1.58 (built 31 Dec; not yet tested in DCS)
+
+- Windows Defender: the two .bat files no longer use PowerShell (Defender removed the download as a trojan). "Set up autoexec.cfg for DCSCrew.bat" now runs Common\Tools\setup_autoexec.py with the Python that comes with DCSCrew (same job: backup, adds only what is missing; without Python it shows the lines to add). "Install Python for DCSCrew.bat" installs with winget, or opens the python.org download page.
+- F10 point key: default Alt+V. Set it empty on the Special page to turn it off.
+- Strip map Divert / Request vectors list: clicks were sometimes missed or needed several tries; the list no longer redraws while it is open.
+- README: a description of the mod for GitHub; the version history is in CHANGELOG.md.
+- Manual: Toni's edits; Alt+V.
+
 ## v1.57 (built 30 Dec; not yet tested in DCS)
 
 - Mosquito: engine failure call - an engine dropping below 500 RPM in flight: "Left / Right engine failure. Emergency procedures, boss." (George), and the oil pressure call when the oil goes as the engine stops. The stop is logged with the engine's readings.
@@ -493,7 +501,7 @@ Not yet tested in DCS (the offline tests in the repository pass).
   lat/long, elevation and bearing/distance from you, Use = Direct to / divert.
   A tag makes it an F10 mark for the crew (Bomb Run TGT/IP, LZ brief).
   Name "WPT n" or your label. SP, host and MP client; no Export needed.
-- F10 point key (Options > Special > DCSCrew, crosshairHotkey, default none):
+- F10 point key (Options > Special > DCSCrew, crosshairHotkey, default Alt+v since v1.58):
   a crosshair in the F10 view centre; Capture fills the box as "MARK n".
   Needs Export allowed for your aircraft.
 - Strip map clock: elapsed-time clock in a strip above the map. Knob (lower

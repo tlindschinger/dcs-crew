@@ -331,4 +331,10 @@ e.run("XHWIN.XhCapture:click()")
 check("  Capture does nothing", e.ev(f"{mb}.WptEdit.text").startswith("MARK 1 ") and "export" in e.ev(f"{mb}.WptInfo.text"))
 e.run("HANDLER.onSimulationStop()")
 check("mission stop: crosshair hidden", e.ev("XHWIN.visible") is False)
+# v1.58: no crosshairHotkey in the config -> the default Alt+v; "" -> off
+for cfg, want in (("config = { }\n", "Alt+v"), ('config = { crosshairHotkey = "" }\n', "none")):
+    r2 = make_root(); put(r2 + "/Config/DCSCrewConfig.lua", cfg)
+    e2 = Env(r2); e2.mission.execute("PLAYER_TYPE = 'UH-1H'"); e2.frames(1)
+    e2.run("HANDLER.onMissionLoadEnd(); TYPE = 'UH-1H'"); e2.frames(8)
+    check(f"v1.58: {cfg.strip()} -> F10 point key {want}", e2.logs(f"waypoint box loaded (F10 point key {want})"))
 done()

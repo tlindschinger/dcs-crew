@@ -90,8 +90,9 @@ check(".bat exists, ASCII", raw and all(b < 128 for b in raw))
 check(".bat is CRLF", raw.count(b"\n") == raw.count(b"\r\n"))
 bat = raw.decode("ascii")
 check("winget: Python.Python.3.12 for this user, silent override", "winget install -e --id Python.Python.3.12 --scope user" in bat)
-check("python.org installer fallback (3.12.10 amd64)", "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe" in bat)
-check("per user, PrependPath, py launcher, quiet",
+check("v1.58: no download in the .bat (Defender): no PowerShell, no installer URL; opens the python.org page",
+      not re.search(r"powershell|invoke-|ftp/python", bat, re.I) and 'start "" "https://www.python.org/downloads/windows/"' in bat)
+check("per user, PrependPath, py launcher, quiet (winget override)",
       all(s in bat for s in ["/quiet", "InstallAllUsers=0", "PrependPath=1", "Include_launcher=1"]))
 check("pip install --user --upgrade pillow", "-m pip install --user --upgrade pillow" in bat)
 check("self-test with the installed and the bundled Python", '"%PY%" %PYSEL% "%SELFTEST%"' in bat and '"%BUNDLED%" "%SELFTEST%"' in bat)

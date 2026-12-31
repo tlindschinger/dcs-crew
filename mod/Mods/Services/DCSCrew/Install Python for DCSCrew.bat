@@ -2,8 +2,8 @@
 rem DCSCrew v1.23: installs Python 3 and Pillow for the strip map (the system Python).
 rem DCSCrew also comes with its own Python (Python\ next to this file, used first);
 rem this file is for when that one doesn't work on your PC, or you want your own.
-rem   1. Python 3.12 for this user, with winget (Windows 10/11), else the python.org
-rem      installer, silently (per user, added to PATH, with the py launcher)
+rem   1. Python 3.12 for this user, with winget (Windows 10/11); without winget it opens
+rem      the python.org download page (v1.58: this file downloads nothing itself)
 rem   2. py -3 -m pip install --user --upgrade pillow
 rem   3. the strip-map self-test (Common\StripMap\selftest.py) with that Python and with
 rem      the Python that comes with DCSCrew
@@ -16,7 +16,6 @@ if not exist "%SELFTEST%" set "SELFTEST=%USERPROFILE%\Saved Games\DCS\Mods\Servi
 set "BUNDLED=%HERE%Python\python.exe"
 if not exist "%BUNDLED%" set "BUNDLED=%USERPROFILE%\Saved Games\DCS\Mods\Services\DCSCrew\Python\python.exe"
 set "PYVER=3.12.10"
-set "PYURL=https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe"
 set "PYOPTS=/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1 InstallLauncherAllUsers=0 Include_pip=1"
 echo.
 echo DCSCrew: Python and Pillow for the strip map
@@ -34,20 +33,12 @@ call :findpy
 if defined PY goto havepy
 
 :download
-echo Downloading the Python %PYVER% installer from python.org ...
-set "PYEXE=%TEMP%\python-%PYVER%-amd64.exe"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri '%PYURL%' -OutFile '%PYEXE%'"
-if not exist "%PYEXE%" (
-    echo The download did not work. Get Python 3 from https://www.python.org/downloads/ and run this file again.
-    goto bundled
-)
-echo Installing Python %PYVER% (for this user, quietly) ...
-"%PYEXE%" %PYOPTS%
-call :findpy
-if not defined PY (
-    echo Python is not found after the install. Restart Windows and run this file again.
-    goto bundled
-)
+rem v1.58: no download from this file any more (Windows Defender took that for a trojan)
+echo winget is not available on this PC. Your browser now opens the python.org download page:
+echo get Python 3.12 for Windows (64-bit), tick "Add python.exe to PATH" in the installer,
+echo then run this file again for Pillow and the self-test.
+start "" "https://www.python.org/downloads/windows/"
+goto bundled
 
 :havepy
 echo Python: %PY% %PYSEL%

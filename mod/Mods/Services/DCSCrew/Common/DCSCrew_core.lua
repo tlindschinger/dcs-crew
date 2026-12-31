@@ -253,6 +253,13 @@ return function(H)
 
     local store                -- the whole saved table
     local prof = PROFILES[1]   -- current profile
+    -- v1.58 (Toni, 31 Dec): the F10 point key defaults to Alt+v (nil = default, "" = off; as SpecialDefs)
+    local XHAIR_DEFAULT = "Alt+v"
+    local function xhairKey()
+        local v = store and store.crosshairHotkey
+        if v == nil then v = XHAIR_DEFAULT end
+        return tostring(v)
+    end
     local function ownTable(P)
         if not store then return {} end
         if type(store[P.key]) ~= "table" then store[P.key] = {} end
@@ -2126,8 +2133,8 @@ return function(H)
             if not okH then log("hotkey " .. hk .. " not accepted by DCS: " .. errH); refused[#refused + 1] = hk .. " (" .. errH .. ")" end
             extra = extra .. ", head select " .. hk
         end
-        -- v1.24: the F10 crosshair key (Special page, default none; every aircraft)
-        local xk = tostring(store and store.crosshairHotkey or "")   -- top level of DCSCrewConfig.lua
+        -- v1.24: the F10 crosshair key (Special page; every aircraft). v1.58: default Alt+v (nil), "" = off
+        local xk = xhairKey()   -- top level of DCSCrewConfig.lua
         if xk ~= "" and hotkeyAction[xk] then
             refused[#refused + 1] = xk .. " (already a DCSCrew key)"
         elseif xk ~= "" then
@@ -3192,7 +3199,7 @@ return function(H)
             status = function(text) statusLine = text or ""; if updateWindow then updateWindow() end end,
         })
         if menuBox then RL.wpt.attach(menuBox, "crew") end
-        log("waypoint box loaded (F10 point key " .. (tostring(store and store.crosshairHotkey or "") ~= "" and store.crosshairHotkey or "none") .. ")")
+        log("waypoint box loaded (F10 point key " .. (xhairKey() ~= "" and xhairKey() or "none") .. ")")
     end
 
     ------------------------------------------------------------

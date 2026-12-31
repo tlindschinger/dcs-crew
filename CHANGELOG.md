@@ -1,5 +1,13 @@
 # DCSCrew version history
 
+## v1.58 (built 31 Dec; not yet tested in DCS)
+
+- Windows Defender: the two .bat files no longer use PowerShell (Defender removed the download as a trojan). "Set up autoexec.cfg for DCSCrew.bat" now runs Common\Tools\setup_autoexec.py with the Python that comes with DCSCrew (same job: backup, adds only what is missing; without Python it shows the lines to add). "Install Python for DCSCrew.bat" installs with winget, or opens the python.org download page.
+- F10 point key: default Alt+V. Set it empty on the Special page to turn it off.
+- Strip map Divert / Request vectors list: clicks were sometimes missed or needed several tries; the list no longer redraws while it is open.
+- README: a description of the mod for GitHub; the version history is in CHANGELOG.md.
+- Manual: Toni's edits; Alt+V.
+
 ## v1.57 (built 30 Dec; not yet tested in DCS)
 
 - Mosquito: engine failure call - an engine dropping below 500 RPM in flight: "Left / Right engine failure. Emergency procedures, boss." (George), and the oil pressure call when the oil goes as the engine stops. The stop is logged with the engine's readings.

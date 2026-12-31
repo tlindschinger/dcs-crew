@@ -155,8 +155,8 @@ l.execute('STORE.units = nil')
 r = l.eval("SP.sync()")
 check("units reset in the config (nil = imperial) -> Imperial written to the page", l.eval("PAGEV.unitsOther") == "imperial")
 # v1.24: the F10 point key (Common/Waypoint crosshair), top-level crosshairHotkey, default none
-check("v1.24: F10 point key on the page, empty by default", "xhairKey" in list(l.eval("D.keys()").values())
-      and l.eval("D.values({}).xhairKey") == "" and l.eval("D.values({ crosshairHotkey = 'Ctrl+Alt+x' }).xhairKey") == "Ctrl+Alt+x")
+check("v1.58: F10 point key on the page, Alt+v by default, empty = off", "xhairKey" in list(l.eval("D.keys()").values())
+      and l.eval("D.values({}).xhairKey") == "Alt+v" and l.eval("D.values({ crosshairHotkey = '' }).xhairKey") == "" and l.eval("D.values({ crosshairHotkey = 'Ctrl+Alt+x' }).xhairKey") == "Ctrl+Alt+x")
 l.execute('PAGEV.xhairKey = "Ctrl+Shift+F"')
 r = l.eval("SP.sync()")
 check("v1.24: page F10 point key -> crosshairHotkey, counts as a key change (bound at once)",
