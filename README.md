@@ -40,7 +40,7 @@ The strip map uses the Python that comes with DCSCrew. Only if it doesn't run on
 
 ## Manual
 
-The full manual (`DCSCrew_Manual_1.0.docx`) covers every menu, call and setting per aircraft, plus troubleshooting. `Saved Games\DCS\Logs\DCSCrew.log` shows what DCSCrew is doing; please attach it when you report a problem.
+The full manual comes in the download as `DCSCrew\DCSCrew_Manual.pdf` (after installing: `Saved Games\DCS\DCSCrew\DCSCrew_Manual.pdf`). It covers every menu, call and setting per aircraft, plus troubleshooting. `Saved Games\DCS\Logs\DCSCrew.log` shows what DCSCrew is doing; please attach it when you report a problem.
 
 ## Licence
 

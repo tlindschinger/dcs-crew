@@ -2227,3 +2227,10 @@ only, from the v1.43 key-list log.  4. OH-6A ADF: documented; copilot bearing ca
   - StripMap.lua makes DCSCrew, DCSCrew\Maps and DCSCrew\StripMap at DCS start (was: first build).
   - README.md, README.txt, manual 2.1 / 2.2: copy the three folders.
   Tests: layout, stripmap_any (v1.58 checks).
+
+## v1.60 (BUILT 1 Jan)
+
+- Manual PDF in the release zip (Toni, 1 Jan): tools/make_manual_pdf.sh (LibreOffice) makes
+  mod/DCSCrew/DCSCrew_Manual.pdf from manual/DCSCrew_Manual_1.0.docx. BUILD STEP: run it after any
+  manual change and before every zip. Manual 2.1 box lists it; README.md / README.txt point to it.
+  Test: layout (v1.60).

@@ -1,5 +1,9 @@
 # DCSCrew version history
 
+## v1.60 (built 1 Jan)
+
+- The manual comes in the download as a PDF: DCSCrew\DCSCrew_Manual.pdf (Saved Games\DCS\DCSCrew\ after installing). A fresh PDF is made from the Word manual in every build (tools/make_manual_pdf.sh).
+
 ## v1.59 (built 31 Dec; not yet tested in DCS)
 
 - The download has a third folder, DCSCrew\Maps, for strip-map MBTiles files: copy DCSCrew, Mods and Scripts into Saved Games\DCS. DCSCrew also makes Saved Games\DCS\DCSCrew\Maps when DCS starts (before, only with the first strip map).
