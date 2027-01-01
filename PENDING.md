@@ -2218,3 +2218,12 @@ only, from the v1.43 key-list log.  4. OH-6A ADF: documented; copilot bearing ca
     Games folder, DCS + DCS.openbeta, .bak / .bakN, adds only what is missing, keeps line ends, no BOM).
   - "Install Python for DCSCrew.bat": winget only; without winget it opens the python.org download page.
   Tests: layout (runs setup_autoexec.py on sample files), python_bundle (v1.58).
+
+## v1.59 (BUILT 31 Dec)
+
+- Saved Games\DCS\DCSCrew\Maps (Toni, 31 Dec: no place for map files before the first strip map):
+  - the package has a third folder, DCSCrew\Maps\ with "Put MBTiles map files here.txt";
+    build with: cd mod && zip -qrX <zip> DCSCrew Mods Scripts
+  - StripMap.lua makes DCSCrew, DCSCrew\Maps and DCSCrew\StripMap at DCS start (was: first build).
+  - README.md, README.txt, manual 2.1 / 2.2: copy the three folders.
+  Tests: layout, stripmap_any (v1.58 checks).

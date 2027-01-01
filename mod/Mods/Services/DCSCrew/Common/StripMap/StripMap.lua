@@ -2414,5 +2414,8 @@ return function(ctx)
         clock = CK.clock and CK.clock.state() or nil, clockShown = M.clockShown(), winH = M.winH(),
         clockWin = CK.vis, clockMade = CK.win and true or false, clockPanel = M.clockPanel(), clockW = M.clockW() } end
 
+    -- v1.58 (Toni, 31 Dec): Saved Games\DCS\DCSCrew\Maps (and StripMap) at DCS start, so map files can go
+    -- in before the first strip map is built
+    pcall(mkdirs)
     return M
 end

@@ -1,5 +1,9 @@
 # DCSCrew version history
 
+## v1.59 (built 31 Dec; not yet tested in DCS)
+
+- The download has a third folder, DCSCrew\Maps, for strip-map MBTiles files: copy DCSCrew, Mods and Scripts into Saved Games\DCS. DCSCrew also makes Saved Games\DCS\DCSCrew\Maps when DCS starts (before, only with the first strip map).
+
 ## v1.58 (built 31 Dec; not yet tested in DCS)
 
 - Windows Defender: the two .bat files no longer use PowerShell (Defender removed the download as a trojan). "Set up autoexec.cfg for DCSCrew.bat" now runs Common\Tools\setup_autoexec.py with the Python that comes with DCSCrew (same job: backup, adds only what is missing; without Python it shows the lines to add). "Install Python for DCSCrew.bat" installs with winget, or opens the python.org download page.

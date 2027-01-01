@@ -283,6 +283,10 @@ def csv(e):
     p = e.root + "/DCSCrew/StripMap/route.csv"
     return open(p, encoding="utf-8").read().split("\n") if os.path.isfile(p) else []
 
+print("== 5b. v1.58: Saved Games\\DCS\\DCSCrew\\Maps made at DCS start (before any mission or strip map)")
+_r0 = make_root(); _e0 = Env(_r0); _e0.frames(1)
+check("v1.58: DCSCrew, DCSCrew\\Maps and DCSCrew\\StripMap exist after DCS start",
+      all(os.path.isdir(_r0 + "/DCSCrew/" + d) for d in ("", "Maps", "StripMap")))
 print("== 6. F-16 (no profile), single player: Ctrl+Shift+v opens the strip map with the mission route")
 e = env_with("F-16C_50")
 check("nothing of the crew loaded (no crew script sent)", e.scripts_sent() == [])

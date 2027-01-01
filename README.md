@@ -30,7 +30,7 @@ Every crew speaks its calls aloud and shows them as text. The crew can be switch
 ## Installation
 
 1. Download the latest zip from [Releases](../../releases).
-2. Copy its two folders, `Mods` and `Scripts`, into `Saved Games\DCS\` (merge with the folders already there). Nothing in the DCS game folder is changed.
+2. Copy its three folders, `DCSCrew`, `Mods` and `Scripts`, into `Saved Games\DCS\` (merge with the folders already there). Nothing in the DCS game folder is changed. Strip-map MBTiles files go in `Saved Games\DCS\DCSCrew\Maps\`.
 3. Double-click `Mods\Services\DCSCrew\Set up autoexec.cfg for DCSCrew.bat` once. It adds the two entries the mission bridge needs to `Config\autoexec.cfg`, keeps your own entries and makes a backup first.
 4. Start DCS. Settings are on DCS Options > Special > DCSCrew.
 

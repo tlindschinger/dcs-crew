@@ -27,7 +27,7 @@ def reload(why="test"):
 def hot_live(): return sorted(k for k in dict(live()[-1].hot).keys()) if live() else []
 
 print("== 1. Loader + core")
-check("loader exposes DCSCREW_LOADER v1.58", e.ev("DCSCREW_LOADER and DCSCREW_LOADER.version") == "1.58")
+check("loader exposes DCSCREW_LOADER v1.59", e.ev("DCSCREW_LOADER and DCSCREW_LOADER.version") == "1.59")
 check("one callback set: 7 handlers (dispatcher + MosquitoAuto + MosquitoMagVar + HueyMagVar + Mi8MagVar + OH6MagVar + SA342MagVar)", len(e.ev("CALLBACKS")) == 7)
 check("one window", len(windows()) == 1 and len(live()) == 1)
 hot0 = hot_live(); print("    hotkeys:", hot0)
@@ -35,7 +35,7 @@ check("window hotkeys set", all(k in hot0 for k in HOT))
 
 print("== 2. Reload three times in the main menu")
 for i in range(3): reload("main menu %d" % i)
-check("3 reloads, each logged 'DCSCrew v1.58 reloaded'", reloads() == 3 and len(e.logs("DCSCrew v1.58 reloaded")) >= 3)
+check("3 reloads, each logged 'DCSCrew v1.59 reloaded'", reloads() == 3 and len(e.logs("DCSCrew v1.59 reloaded")) >= 3)
 check("DCS.setUserCallbacks not called again (still 7)", len(e.ev("CALLBACKS")) == 7)
 print("    windows spawned:", len(windows()), "killed:", e.ev("KILLED"))
 check("exactly one live window, the old ones killed and hidden",
@@ -56,7 +56,7 @@ check("Navigator not sent again after two reloads", len(e.scripts_sent()) == sen
 check("still one live window, callbacks 7", len(live()) == 1 and len(e.ev("CALLBACKS")) == 7)
 check("status keeps 'Navigator: v3.30 loaded by mod'", "Navigator: v3.30 loaded by mod" in e.text() or
       "Navigator: v3.30" in e.text())
-check("mission told 'DCSCrew v1.58 reloaded'", any("DCSCrew v1.58 reloaded" in x for x in e.out()))
+check("mission told 'DCSCrew v1.59 reloaded'", any("DCSCrew v1.59 reloaded" in x for x in e.out()))
 n_frame = len(e.logs("onSimulationFrame error"))
 e.frames(2)
 check("no frame errors after the reload", len(e.logs("onSimulationFrame error")) == n_frame == 0)

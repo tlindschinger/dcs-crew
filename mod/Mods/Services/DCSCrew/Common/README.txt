@@ -5,6 +5,10 @@ shared core; each aircraft has a profile with its own crew script, modules and
 sounds. The behaviour in each aircraft is the same as in the old mod.
 Not yet tested in DCS (the offline tests in the repository pass).
 
+## v1.59 (built 31 Dec; not yet tested in DCS)
+
+- The download has a third folder, DCSCrew\Maps, for strip-map MBTiles files: copy DCSCrew, Mods and Scripts into Saved Games\DCS. DCSCrew also makes Saved Games\DCS\DCSCrew\Maps when DCS starts (before, only with the first strip map).
+
 ## v1.58 (built 31 Dec; not yet tested in DCS)
 
 - Windows Defender: the two .bat files no longer use PowerShell (Defender removed the download as a trojan). "Set up autoexec.cfg for DCSCrew.bat" now runs Common\Tools\setup_autoexec.py with the Python that comes with DCSCrew (same job: backup, adds only what is missing; without Python it shows the lines to add). "Install Python for DCSCrew.bat" installs with winget, or opens the python.org download page.
@@ -1012,8 +1016,9 @@ INSTALL
    "old MosquitoCrew hook found - delete it, DCSCrew replaces it" once per mission.
    If the old hook is actually running, DCSCrew leaves that aircraft to it (no
    second window, no second crew script).
-2. Unzip the zip anywhere and copy its two folders, Mods and Scripts, into
-   Saved Games\DCS\ (merge with the folders already there; v1.23):
+2. Unzip the zip anywhere and copy its three folders, DCSCrew, Mods and Scripts,
+   into Saved Games\DCS\ (merge with the folders already there; v1.23, DCSCrew v1.58):
+     DCSCrew\Maps\                       (your strip-map MBTiles files go here)
      Mods\Services\DCSCrew\entry.lua, Options\   (DCS Options > Special > DCSCrew)
      Mods\Services\DCSCrew\Common\...     (loader, core, window, strip map, MIST, wheel, tools, shared sounds)
      Mods\Services\DCSCrew\Aircraft\...   (one folder per aircraft)

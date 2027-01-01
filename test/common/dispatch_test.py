@@ -49,7 +49,7 @@ check("OH-6A: device ids table (v1.35: the updated mod of Toni's 16 Dec 2026 dcs
 print("== 2. Hook load: profiles listed, callbacks registered once by the core")
 root = make_root(sounds=SND)
 e = Env(root)
-check("log: DCSCrew hook v1.58 loaded", e.logs("DCSCrew hook v1.58 loaded") == ["DCSCrew hook v1.58 loaded"])
+check("log: DCSCrew hook v1.59 loaded", e.logs("DCSCrew hook v1.59 loaded") == ["DCSCrew hook v1.59 loaded"])
 check("log: Mosquito profile: Navigator v3.30", "Mosquito profile: Navigator v3.30" in e.log())
 check("log: UH-1H profile: Copilot v0.14", "UH-1H profile: Copilot v0.14" in e.log())
 check("v1.08 log: Mi-8MT profile: Copilot v0.08", "Mi-8MT profile: Copilot v0.08" in e.log())

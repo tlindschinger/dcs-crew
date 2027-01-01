@@ -49,7 +49,9 @@ check("no old hooks or old folders in the tree", not os.path.exists(os.path.join
       and not os.path.exists(os.path.join(MODTOP, "Scripts", "HueyCrew"))
       and sorted(os.listdir(HOOKS)) == ["DCSCrew_hook.lua"])
 # v1.23: two folders, copied into Saved Games\DCS (merge): Mods\Services\DCSCrew and Scripts\Hooks
-check("v1.23: mod/ is Mods + Scripts", sorted(os.listdir(MODTOP)) == ["Mods", "Scripts"])
+check("v1.58: mod/ is DCSCrew (Maps folder with its note) + Mods + Scripts", sorted(os.listdir(MODTOP)) == ["DCSCrew", "Mods", "Scripts"]
+      and os.listdir(os.path.join(MODTOP, "DCSCrew")) == ["Maps"]
+      and os.listdir(os.path.join(MODTOP, "DCSCrew", "Maps")) == ["Put MBTiles map files here.txt"])
 check("v1.23: mod/Scripts holds only Hooks (no Scripts/DCSCrew)", sorted(os.listdir(os.path.join(MODTOP, "Scripts"))) == ["Hooks"])
 check("v1.23: mod/Mods holds only Services/DCSCrew", sorted(os.listdir(os.path.join(MODTOP, "Mods"))) == ["Services"]
       and sorted(os.listdir(os.path.join(MODTOP, "Mods", "Services"))) == ["DCSCrew"])
@@ -179,7 +181,8 @@ if os.path.isfile(Z):
     z = zipfile.ZipFile(Z)
     names = z.namelist()
     # v1.23: two folders: Mods/ (Mods/Services/DCSCrew, the mod) and Scripts/ (Scripts/Hooks, the loader)
-    check("zip: top level is Mods/ and Scripts/", sorted({x.split("/")[0] for x in names}) == ["Mods", "Scripts"])
+    check("zip: top level is DCSCrew/, Mods/ and Scripts/ (v1.58: DCSCrew/Maps)", sorted({x.split("/")[0] for x in names}) == ["DCSCrew", "Mods", "Scripts"]
+          and "DCSCrew/Maps/Put MBTiles map files here.txt" in names)
     check("zip: no Scripts/DCSCrew (v1.23: the mod is in Mods/Services/DCSCrew)", not [x for x in names if x.startswith("Scripts/DCSCrew")])
     roots = [r for r in ["Mods/Services/DCSCrew/"] if r + "Common/DCSCrew_core.lua" in names and r + "entry.lua" in names]
     check("zip: hook + both profiles", roots and all(x in names for x in ["Scripts/Hooks/DCSCrew_hook.lua",

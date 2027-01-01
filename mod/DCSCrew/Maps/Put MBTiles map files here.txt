@@ -1,0 +1,2 @@
+Put strip-map MBTiles files here, for example the maps from the DCSCrew maps-1 release.
+See the manual, section 5.1.2. You can delete this note.
